@@ -336,3 +336,5 @@ docker run --rm -p 8501:8501 lumencad
 Open `http://localhost:8501`. Upload at least three overlapping views of the same stationary object. The app runs feature extraction, matching, sparse reconstruction, image undistortion, dense stereo fusion, and optional Poisson meshing. Outputs are packaged as a ZIP. COLMAP requires textured, overlapping views and sufficient parallax; glossy, transparent, textureless, moving, and occluded regions can remain incomplete. Metric scale is not inferred from an uncalibrated image set.
 
 The Docker image is the reproducible full-runtime path. A generic Streamlit-only host will not necessarily have COLMAP installed; the app reports that dependency when reconstruction is requested.
+
+The app also exposes an optional single-image visual mesh route through a separately installed Stable Fast 3D backend. This is a learned visual inference result, not measured hidden geometry or a metric CAD solid. Configure the local backend path in the app; model installation and license review are operator-managed.
