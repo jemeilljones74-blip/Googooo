@@ -13,6 +13,7 @@ from .pointcloud import backproject_depth_to_ply
 from .segmentation import run_sam2_segmentation
 from .mesh_validation import validate_triangle_mesh
 from .step_export import export_mesh_to_step
+from .geometry_analysis import analyze_mesh_geometry
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -58,6 +59,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--step-mesh", help="Input mesh path for STEP export; defaults to --mesh-file")
     parser.add_argument("--freecad-cmd", help="Path to FreeCADCmd/freecadcmd executable")
     parser.add_argument("--step-tolerance", type=float, default=0.1, help="Mesh-to-B-rep tolerance in source model units")
+    parser.add_argument("--analyze-geometry", action="store_true", help="Measure mesh principal dimensions and candidate planar regions")
+    parser.add_argument("--geometry-plane-distance", type=float, default=0.01, help="RANSAC plane threshold in mesh coordinate units")
     return parser
 
 
@@ -105,6 +108,16 @@ def main() -> None:
             tolerance=args.step_tolerance,
         )
         result["outputs"].append("mesh.step")
+
+    if args.analyze_geometry:
+        geometry_mesh = args.mesh_file or args.step_mesh
+        if not geometry_mesh:
+            raise SystemExit("--analyze-geometry requires --mesh-file or --step-mesh.")
+        result["geometry_analysis"] = analyze_mesh_geometry(
+            geometry_mesh, out / "geometry_analysis",
+            plane_distance=args.geometry_plane_distance,
+        )
+        result["outputs"].append("geometry_analysis/geometry_analysis.json")
 
     if args.validate_mesh:
         if not args.mesh_file:
