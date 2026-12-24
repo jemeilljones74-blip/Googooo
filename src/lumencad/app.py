@@ -60,7 +60,7 @@ def main() -> None:
         )
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
-    st.caption(f"Authenticated identity: {principal.issuer} / {principal.subject}")
+    st.caption(f"Signed in as {principal.email or 'authenticated user'}")
 
     st.header("Multi-view 3D reconstruction")
     st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
