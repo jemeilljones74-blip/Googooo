@@ -317,3 +317,21 @@ Inspection of the failing unit-test workflow identified a malformed PostgreSQL d
 - Found the regression test itself expected the malformed single-dollar terminator `$;`, causing the CI failure despite the migration being correct.
 - Corrected the test to assert the exact `$$;` terminator and complete following DROP TRIGGER statement.
 - The next CI run must pass before this change is considered verified. No live Supabase migration or production tenant-isolation test has been performed.
+
+
+## 18. Commercial billing verification foundation — 2026-12-24
+
+**Commits:**
+- `df1bccf856ab3fd7b07fb4b13bd9029f72300a49` — add `src/lumencad/billing.py`.
+- `b31652ce5ba20bbf6f07ff04332dd795a75183fa` — add `tests/test_billing.py`.
+
+Implemented a standard-library Stripe webhook verification foundation:
+- Verifies timestamped HMAC-SHA256 signatures using constant-time comparison.
+- Enforces a bounded timestamp tolerance and a 1 MB payload limit.
+- Rejects missing secrets, malformed signatures, invalid JSON, and unsupported event types.
+- Extracts provider event/customer/object identifiers and configured Price IDs only after signature verification.
+- Resolves paid plans only from server-side configured Stripe Price IDs; unknown IDs do not grant a plan.
+
+**Explicit limitation:** this is signature verification and event parsing, not a complete billing integration. Durable event-id idempotency, subscription-state persistence, Stripe customer/account binding, checkout creation, cancellation/refund handling, reconciliation, and live provider acceptance tests remain unimplemented. No paid entitlements are granted by this module. Keep checkout disabled until those controls are complete.
+
+GitHub Actions runs `51675764223`, `51675769275`, and `51675771275` were queued for these commits when this record was written; their final results must be checked separately.
