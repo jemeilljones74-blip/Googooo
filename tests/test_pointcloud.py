@@ -1,12 +1,12 @@
 import numpy as np
 import pytest
-from PIL import Image
+import cv2
 from lumencad.pointcloud import backproject_depth_to_ply
 
 
 def test_backproject_creates_point_cloud_and_manifest(tmp_path):
     image = tmp_path / "rgb.png"
-    Image.new("RGB", (4, 3), (20, 40, 60)).save(image)
+    assert cv2.imwrite(str(image), np.full((3, 4, 3), (60, 40, 20), dtype=np.uint8))
     depth = tmp_path / "depth.npy"
     np.save(depth, np.ones((3, 4), dtype=np.float32) * 2)
     result = backproject_depth_to_ply(image, depth, tmp_path / "out", fx=2, stride=1)
@@ -18,7 +18,7 @@ def test_backproject_creates_point_cloud_and_manifest(tmp_path):
 
 def test_backproject_rejects_shape_mismatch(tmp_path):
     image = tmp_path / "rgb.png"
-    Image.new("RGB", (4, 3)).save(image)
+    assert cv2.imwrite(str(image), np.zeros((3, 4, 3), dtype=np.uint8))
     depth = tmp_path / "depth.npy"
     np.save(depth, np.ones((2, 2), dtype=np.float32))
     with pytest.raises(ValueError, match="does not match"):
