@@ -315,3 +315,5 @@ streamlit run src/lumencad/app.py
 
 The browser workspace accepts a single photograph and produces a reviewed 2D outline profile, SVG, OpenSCAD extrusion script, and provenance manifest. It is an operational first-stage interface; single-image hidden-surface reconstruction, multi-view COLMAP, parametric feature recognition, and manufacturing qualification remain separate workflows and are not represented as completed by this interface.
 
+
+The image-to-profile app displays `profile_preview.png`, an overlay of detected contours on the original image, so users can visually review false and missed edges before downloading. The preview is included in the complete ZIP package.
