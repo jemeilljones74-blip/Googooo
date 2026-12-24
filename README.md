@@ -1,45 +1,84 @@
 # LUMEN CAD — Vision-to-Engineering
 
-An image-to-CAD starter project that converts a supplied image into a traced 2D SVG profile and an editable OpenSCAD extrusion.
+LUMEN CAD is being developed as a unified image-to-geometry workflow. It preserves the original image and records which geometry is directly traced, model-inferred, calibrated, or still unknown.
 
-## Current working scope
+## Working modules
 
-- Load a local raster image (PNG, JPEG, BMP, TIFF supported by OpenCV).
+### 1. Deterministic 2D profile path
+- Load a local raster image.
 - Detect visible boundaries and extract closed contours.
-- Export an SVG profile with even-odd fill handling.
-- Generate an OpenSCAD file that imports the SVG and creates a configurable linear extrusion.
-- Record the source image SHA-256, pixel dimensions, processing settings, and calibration metadata in a JSON manifest.
+- Export an SVG profile and editable OpenSCAD extrusion.
+- Optionally export STL when OpenSCAD is installed.
+- Record source SHA-256, image dimensions, processing settings, calibration metadata, and output artifacts.
 
-## Important geometry limits
-
-This first module reconstructs **visible 2D outlines**, not a complete physical object. A single uncalibrated image does not establish real-world scale, hidden surfaces, depth, material, or manufacturing tolerances. The default output is an unscaled profile. If a known reference length is supplied, the tool records the calibration and scales the profile accordingly. The extrusion depth is a user-selected modeling parameter, not a depth inferred from the photograph.
-
-Multi-view reconstruction, camera calibration, feature recognition, editable parametric constraints, and validated engineering drawings are later milestones.
-
-## Quick start
-
+Run:
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
 python -m lumencad.cli input.jpg --out-dir output --extrusion 5
 ```
 
-Open `output/profile.scad` in OpenSCAD. The generated SCAD imports `profile.svg` from the same output directory.
-
-Optional scale calibration: if a known object length spans 420 pixels and is 84 mm long:
-
+Optional reference scale (only when the reference is in a compatible plane and perspective is handled):
 ```bash
 python -m lumencad.cli input.jpg --out-dir output --reference-pixels 420 --reference-mm 84
 ```
 
-## Repository layout
+### 2. Optional single-image 3D mesh path
+An adapter now invokes the official Stable Fast 3D repository as an optional backend. It is intentionally not bundled into the lightweight core because the model has separate PyTorch/CUDA requirements, model-weight access conditions, and license terms.
 
-- `src/lumencad/`: image processing and export code
+1. Review the SF3D source and model terms: https://github.com/Stability-AI/stable-fast-3d and https://huggingface.co/stabilityai/stable-fast-3d
+2. Set up its documented environment and obtain authorized model access.
+3. Run:
+```bash
+python -m lumencad.cli input.jpg --out-dir output --single-image-3d --sf3d-repo /path/to/stable-fast-3d
+```
+4. Inspect `output/single_image_3d/` for the generated GLB and reconstruction manifest.
+
+The adapter verifies that a non-empty GLB was produced and records source provenance, model backend, and inference limits. It does not silently claim that a generated mesh is a dimensionally accurate CAD solid.
+
+## Mathematical reconstruction sequence
+
+For camera intrinsics (K=(f_x,f_y,c_x,c_y)) and estimated depth (D(u,v)), back-project image pixels:
+```
+X = (u - cx) D(u,v) / fx
+Y = (v - cy) D(u,v) / fy
+Z = D(u,v)
+```
+
+The resulting points can be processed into surfaces and then fitted to CAD features. Depth and shape inferred from one image are prior-dependent. Absolute scale requires a metric depth source or defensible calibration. Hidden surfaces are not observed in the photograph.
+
+The full equations, uncertainty handling, plugin architecture, and acceptance gates are in `docs/SINGLE_IMAGE_3D_MATHEMATICS.md`.
+
+## Research software integration candidates
+
+- Stable Fast 3D: single-image textured mesh generation.
+- Depth Anything V2: monocular depth estimation; distinguish relative-depth checkpoints from metric-depth variants and check model-specific licenses.
+- Segment Anything 2: foreground/object masks and operator correction.
+- Open3D: point-cloud processing and surface reconstruction.
+- FreeCAD / Open CASCADE: downstream parametric CAD and STEP workflows.
+
+These are integration candidates, not all installed dependencies. Each model/runtime must be installed and license-reviewed separately. The SF3D adapter is implemented; depth fusion, segmentation integration, mesh-to-parametric-CAD fitting, and STEP round-trip validation remain in development.
+
+## Evidence and engineering limits
+
+- A single photograph does not uniquely determine hidden geometry or absolute scale.
+- The generated 3D mesh is a model-inferred visual reconstruction, not a measured engineering drawing.
+- The current 2D extrusion is a user-selected profile extrusion, not inferred object depth.
+- No vehicle geometry is declared manufacturing-ready from a single image.
+- Preserve original source images, intermediate masks/depth maps, generated meshes, and manifests as separate artifacts.
+- Distinguish synthetic CI fixtures, model outputs, owner-selected requirements, and physical measurements.
+
+## Tests
+
+```bash
+pip install -r requirements.txt
+pip install -e .
+pytest -q
+```
+
+The GitHub Actions workflow checks the 2D image-to-STL route and unit tests, including a mocked contract test for the optional SF3D adapter. It does not download model weights or claim a live GPU reconstruction test.
+
+## Project layout
+
+- `src/lumencad/`: image processing, export, and optional 3D backend adapter
 - `tests/`: automated tests
-- `docs/ROADMAP.md`: staged development and verification gates
-
-## Project status
-
-MVP foundation. The software outputs are editable profile geometry, not manufacturing-release CAD. Each generated manifest explicitly records assumptions and limitations.
+- `docs/ROADMAP.md`: staged development
+- `docs/SINGLE_IMAGE_3D_MATHEMATICS.md`: reconstruction math, plugin architecture, and validation requirements
