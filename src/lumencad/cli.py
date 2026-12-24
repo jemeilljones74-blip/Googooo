@@ -66,7 +66,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--geometry-plane-distance", type=float, default=0.01, help="RANSAC plane threshold in mesh coordinate units")
     parser.add_argument("--compare-clouds", action="store_true", help="Register and compare two existing point clouds")
     parser.add_argument("--register-correspondences", action="store_true", help="Rigidly register explicitly paired 3D control points")
-    parser.add_argument("--correspondence-file", help="JSON file containing coordinate_units, source_points, and reference_points")
+    parser.add_argument("--correspondence-file", help="JSON file containing coordinate_units and paired source/reference XYZ points")
+    parser.add_argument("--registration-cloud-csv", help="Optional source XYZ CSV to register (overrides source_cloud_csv in JSON)")
     parser.add_argument("--source-cloud", help="Source PLY point cloud")
     parser.add_argument("--reference-cloud", help="Reference PLY point cloud")
     parser.add_argument("--coordinate-units", choices=["mm", "cm", "m", "in", "ft"], help="Explicit shared coordinate units for point-cloud comparison")
@@ -165,6 +166,23 @@ def main() -> None:
             voxel_size=args.comparison_voxel_size,
         )
         result["outputs"].append("deviation_analysis/deviation_report.json")
+
+
+    if args.register_correspondences:
+        if not args.correspondence_file:
+            raise SystemExit("--register-correspondences requires --correspondence-file.")
+        if args.registration_cloud_csv:
+            correspondence_data = json.loads(Path(args.correspondence_file).read_text(encoding="utf-8"))
+            correspondence_data["source_cloud_csv"] = str(Path(args.registration_cloud_csv).expanduser().resolve())
+            staged = out / "registration" / "correspondence_input.json"
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            staged.write_text(json.dumps(correspondence_data), encoding="utf-8")
+            correspondence_input = staged
+        else:
+            correspondence_input = args.correspondence_file
+        registration = register_corresponding_points(correspondence_input, out / "registration")
+        result["registration"] = registration
+        result["outputs"].extend("registration/" + name for name in registration["outputs"])
 
     if args.build_cscan:
         if not args.sonar_scan_manifest or args.sonar_sample_rate is None or args.sonar_velocity is None:
