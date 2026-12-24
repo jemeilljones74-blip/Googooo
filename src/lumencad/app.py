@@ -11,12 +11,15 @@ from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload
+from lumencad.auth import require_authenticated_user
 
 
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
+    principal = require_authenticated_user()
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
+    st.caption(f"Authenticated identity: {principal.issuer} / {principal.subject}")
 
     st.header("Multi-view 3D reconstruction")
     st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
