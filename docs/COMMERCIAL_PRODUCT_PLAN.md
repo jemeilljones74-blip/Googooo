@@ -1,0 +1,99 @@
+# LUMEN CAD — Commercial Product Plan
+
+## Product definition
+
+**LUMEN CAD** is a browser-based engineering workspace for turning customer-supplied images and scan data into reviewable geometry candidates and traceable project packages.
+
+The first paid product is deliberately narrower than the long-term LUMEN platform:
+
+1. Create and manage a project.
+2. Upload supported source images.
+3. Extract visible 2D contours.
+4. Review the source image and contour overlay.
+5. Export SVG, OpenSCAD, a provenance manifest, and a complete source/output package.
+6. Keep the source, assumptions, calibration inputs, and generated files distinguishable.
+
+Multi-view reconstruction and advanced geometry tools remain separately gated capabilities until their hosted runtimes, accuracy evidence, and customer workflows are validated.
+
+## Initial customer and use case
+
+Start with a narrow pilot audience that already works with reference images and needs a faster starting point for CAD profile work: independent CAD designers, prototyping studios, and small product-development teams.
+
+The first offer is a **reviewable profile-conversion service/workspace**, not a promise that one photograph becomes a production-ready engineering drawing. Customer jobs must have a defined input format, expected output, review step, delivery time, and acceptance criteria.
+
+## Customer journey
+
+1. Public product page explains supported inputs, outputs, limitations, privacy posture, and pilot contact.
+2. Customer requests access; an operator approves the account.
+3. Customer creates a project and uploads permitted source material.
+4. LUMEN processes the image and shows a contour overlay.
+5. Customer reviews and adjusts settings; uncertain or inferred information remains labeled.
+6. Customer downloads a versioned deliverable package.
+7. Customer can request a human-reviewed refinement or a repeat conversion.
+
+## Packaging and pricing experiments
+
+These are **pricing hypotheses for customer interviews**, not published prices, commitments, or validated willingness-to-pay.
+
+| Package | Proposed scope | Pricing experiment |
+|---|---|---|
+| Evaluation | Limited sample workflow using non-confidential test material | Free, capped evaluation |
+| Project | One defined profile-conversion project and its deliverable package | Test a one-time per-project fee |
+| Studio | Multiple projects, shared team workspace, and priority processing | Test a monthly subscription |
+| Assisted review | Operator review/refinement with documented scope | Quote per scoped engagement |
+
+Do not enable checkout or advertise a fixed price until pilot interviews establish demand, delivery time, support cost, refund/acceptance terms, and a sustainable margin. Avoid promising unlimited processing.
+
+## Product boundary and claims
+
+- A contour is extracted from visible image boundaries; it is not a semantic understanding of the entire object.
+- A single image does not determine hidden surfaces or absolute scale.
+- A user-entered reference length is an input, not independent calibration proof.
+- An extrusion depth is a user-selected parameter, not a measured object depth.
+- Mesh/STEP export does not establish parametric design intent, dimensional accuracy, material suitability, or manufacturing readiness.
+- Human review and independent engineering approval remain separate from successful software processing.
+
+## Release gates before taking customer money
+
+### Gate A — secure customer access
+- Private repository and private deployment.
+- Managed authentication with MFA/passkeys.
+- Server-side authorization for every project and artifact.
+- Tenant-isolation and cross-tenant denial tests.
+- Private object storage and database with encryption and managed keys.
+- Malware scanning, upload quotas, isolated processing, and rate limits.
+- External append-only audit retention.
+- Tested encrypted backup and restore.
+- Monitoring, dependency/container/secret scanning, incident response, privacy/retention terms, and independent security review.
+
+### Gate B — dependable deliverables
+- Processing jobs linked to project IDs and immutable job IDs.
+- Versioned artifact storage with source/output hashes and provenance.
+- Reproducible job settings and software-version records.
+- Human review and customer acceptance/supersession records.
+- Golden-image regression suite and representative customer pilot results.
+- Documented support, correction, retention, export, and deletion procedures.
+
+### Gate C — commercial operations
+- Pilot acceptance criteria and delivery service definition.
+- Validated pricing and unit economics.
+- Payment provider integration using hosted checkout; never store card data in LUMEN.
+- Subscription/payment lifecycle, invoices/receipts, refunds, cancellations, and account closure.
+- Quotas, usage metering, billing reconciliation, and support escalation.
+- Terms, privacy notice, IP/data handling terms, and jurisdiction-specific legal review.
+
+## Immediate implementation sequence
+
+1. Keep the current local app as a development prototype; do not use it for confidential customer uploads.
+2. Build project-linked processing jobs and versioned deliverable records.
+3. Replace local-only SQLite and temporary-file assumptions with tenant-aware durable storage behind server-side authorization.
+4. Add a managed authentication layer and security tests before inviting external users.
+5. Run a limited pilot using synthetic, public, or contractually approved non-sensitive material.
+6. Validate pricing and delivery economics.
+7. Add hosted checkout and subscription controls only after the security and pilot gates pass.
+
+## Current status
+
+The repository currently contains functional research/engineering modules and a Streamlit interface. Its local SQLite registry is metadata-only; the current application does not yet provide customer accounts, tenant isolation, durable private customer-file storage, hosted billing, or production support operations.
+
+**Commercial status: prototype / pre-pilot. Not yet safe to onboard paying customers or confidential customer files.**
