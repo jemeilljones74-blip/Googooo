@@ -102,6 +102,18 @@ python -m lumencad.cli input.jpg --out-dir output \
 
 The report records vertex/triangle counts, axis-aligned bounds, watertightness, manifold checks, and self-intersection status. These are mesh-quality diagnostics, not proof of dimensional accuracy, material performance, or manufacturing readiness.
 
+### LUMEN-SONAR pulse-echo screening
+
+The initial acoustic module processes a recorded one-dimensional NumPy A-scan and reports a candidate amplitude-threshold arrival with a conditional pulse-echo depth estimate. It requires explicit sample rate and calibrated material sound velocity:
+
+```bash
+python -m lumencad.cli room.jpg --out-dir output \
+  --analyze-sonar --sonar-waveform recorded_ascan.npy \
+  --sonar-sample-rate 25000000 --sonar-velocity 4000
+```
+
+This is signal screening, not a validated flaw detector or hardware integration. See `docs/LUMEN_SONAR_SPEC.md` for assumptions and validation gates. It does not classify cracks/voids, perform phased-array beamforming, or make structural-safety determinations.
+
 ### Registered point-cloud comparison
 
 With Open3D installed, compare a site capture point cloud against a reference point cloud:
