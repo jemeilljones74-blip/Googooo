@@ -12,7 +12,7 @@ from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
-from lumencad.workspace import create_project, list_projects, update_project
+from lumencad.workspace import create_project, list_project_events, list_projects, update_project
 
 
 def main() -> None:
@@ -46,6 +46,24 @@ def main() -> None:
             selected_label = st.selectbox("Open project", list(project_labels))
             selected_project = project_labels[selected_label]
             st.write(f"Project ID: {selected_project['project_id']} | Revision: {selected_project['revision']}")
+            with st.expander("Project change history"):
+                events = list_project_events(selected_project["project_id"], workspace_db)
+                if events:
+                    st.dataframe(
+                        [
+                            {
+                                "Revision": event["project_revision"],
+                                "Event": event["event_type"],
+                                "Recorded (UTC)": event["event_at"],
+                                "Details": event["event_data"],
+                            }
+                            for event in events
+                        ],
+                        use_container_width=True,
+                        hide_index=True,
+                    )
+                else:
+                    st.info("No project events are recorded yet.")
             with st.form("update_lumencad_project"):
                 edit_name = st.text_input("Project name", value=selected_project["project_name"], max_chars=120)
                 edit_description = st.text_area("Project description", value=selected_project["description"], max_chars=2000)
