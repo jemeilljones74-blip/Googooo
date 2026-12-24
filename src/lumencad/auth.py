@@ -60,9 +60,39 @@ def require_authenticated_user() -> AuthenticatedPrincipal:
 
     if not getattr(st.user, "is_logged_in", False):
         st.title("LUMEN CAD")
+        # Streamlit's OIDC provider is configured in .streamlit/secrets.toml.
+        # Check before rendering a sign-in action so a missing provider never
+        # becomes an uncaught StreamlitAuthError/traceback for end users.
+        try:
+            auth_config = st.secrets.get("auth", {})
+            has_provider = bool(
+                auth_config.get("client_id")
+                and auth_config.get("client_secret")
+                and auth_config.get("server_metadata_url")
+                and auth_config.get("redirect_uri")
+                and auth_config.get("cookie_secret")
+            )
+        except Exception:
+            has_provider = False
+
+        if not has_provider:
+            st.error("Sign-in is not configured for this deployment.")
+            st.info(
+                "The deployment administrator must register an OpenID Connect "
+                "application with an identity provider and configure the "
+                "[auth] settings in .streamlit/secrets.toml before sign-in "
+                "can be enabled. No workspace data is exposed until "
+                "authentication is configured."
+            )
+            st.stop()
+
         st.info("Sign in with the configured identity provider to access the workspace.")
         if st.button("Sign in", type="primary"):
-            st.login()
+            try:
+                st.login()
+            except Exception as exc:
+                st.error("The identity provider could not start sign-in. Check the deployment's OIDC configuration.")
+                st.caption(f"Authentication setup error: {type(exc).__name__}")
         st.stop()
 
     try:
