@@ -2,6 +2,10 @@
 
 LUMEN CAD is being developed as a unified image-to-geometry workflow. It preserves the original image and records which geometry is directly traced, model-inferred, calibrated, or still unknown.
 
+
+
+**Customer data isolation foundation:** The Supabase tenant schema and private Storage policies are provided as a reviewed migration draft in [Supabase Tenant Foundation](docs/SUPABASE_TENANT_FOUNDATION.md). The migration has not been applied to a live Supabase project; the current Streamlit/SQLite workspace remains development-only.
+
 **Commercial product direction:** See [the LUMEN CAD Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the initial customer workflow and packaging experiments, and the [Product Capability and Release Matrix](docs/PRODUCT_CAPABILITY_AND_RELEASE_MATRIX.md) for the exact distinction between implemented development capabilities, optional integrations, planned features, and production gates. The current app remains a prototype and is not yet ready for confidential customer files or paid customer onboarding. See [Deployment and Production Readiness](docs/DEPLOYMENT_READINESS.md) for the supported container runtime and the controls required before customer onboarding.
 
 ## Working modules
