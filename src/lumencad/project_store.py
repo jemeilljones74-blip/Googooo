@@ -156,7 +156,7 @@ class UserProjectStore:
             return rows[0]
         except ProjectStoreError:
             raise
-    
+
     def list_project_events(self, project_id: str) -> list[dict[str, Any]]:
         """List event records for a project; RLS enforces ownership."""
         try:
