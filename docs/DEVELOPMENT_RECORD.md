@@ -335,3 +335,18 @@ Implemented a standard-library Stripe webhook verification foundation:
 **Explicit limitation:** this is signature verification and event parsing, not a complete billing integration. Durable event-id idempotency, subscription-state persistence, Stripe customer/account binding, checkout creation, cancellation/refund handling, reconciliation, and live provider acceptance tests remain unimplemented. No paid entitlements are granted by this module. Keep checkout disabled until those controls are complete.
 
 GitHub Actions runs `51675764223`, `51675769275`, and `51675771275` were queued for these commits when this record was written; their final results must be checked separately.
+
+
+## 18. Commercial subscription activation path implemented in source — 2026-12-24
+
+**Implementation commits:** `1247e0c`, `88d4c1d`, `e0f893d`, `32657b8`, `0c52c4f`, `e5f870f`, `b099d64`, `dfa002a`, `e417879`, `b47b0aa`, `25041b3`, `3a53c3a`, `64ee81a`.
+
+- Added private per-user subscription state with RLS and a service-role-only RPC to apply subscription events idempotently.
+- Added authenticated Stripe Checkout Edge Function for Project and Studio plans using server-side configured Price IDs and authenticated Supabase identity.
+- Added Stripe webhook Edge Function with timestamp tolerance and HMAC signature verification; paid plan is derived from server-side Price ID configuration, not browser claims.
+- Configured checkout to require JWT and webhook to bypass Supabase JWT only because it validates Stripe's signature itself.
+- Connected the Streamlit app to read the signed-in account's server-written subscription row; missing, inactive, or unavailable billing state resolves to Free.
+- Added tests for active, trialing, past-due, missing, and unavailable subscription state.
+- Added secret-name documentation only; no credentials or real Price IDs were added to the repository.
+
+**Verification boundary:** GitHub Actions for the current implementation commits are queued/in progress; no green result for the final head is claimed. The Supabase migration and Edge Functions have not been deployed to a live project. Stripe test-mode checkout and webhook delivery have not been executed. Production payments, customer billing management, refund reconciliation, and invoice-failure reconciliation remain disabled/unverified. The repository is still public and the pull request remains draft. Do not accept customer payments or confidential customer data until live integration and security acceptance tests pass.
