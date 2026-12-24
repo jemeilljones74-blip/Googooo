@@ -37,8 +37,8 @@ The product uses a free-to-start model. The free tier demonstrates the core valu
 
 | Tier | Included capabilities | Commercial purpose |
 |---|---|---|
-| Free | Project organization, basic 2D profile processing, on-screen contour preview, multi-view 3D reconstruction | Low-friction product discovery and 3D product adoption |
-| Project | SVG export, OpenSCAD export, provenance manifest, complete CAD package | Primary paid conversion: customers pay to take usable files and evidence out of the workspace |
+| Free | Project organization, basic 2D profile processing, on-screen contour preview, multi-view 3D reconstruction | Low-friction product discovery, trust-building, and 3D product adoption |
+| Project | Everything in Free plus SVG export, OpenSCAD export, provenance manifest, complete CAD package | Primary paid conversion: customers pay to take usable files and evidence out of the workspace |
 | Studio | Everything in Project plus single-image AI 3D inference, team workspace, priority processing, and advanced reports | Premium tier for high-value inference and collaborative workflows |
 
 **Recommended monetization focus:** keep basic processing and preview free; make the downloadable CAD deliverable package the main Project upgrade value; keep multi-view reconstruction free; reserve single-image AI 3D inference and team/advanced workflows for Studio. This creates a clear reason to upgrade without making the free experience useless.
@@ -110,7 +110,7 @@ Feature access is enforced through the server-side entitlement module (`lumencad
 | Basic contour extraction and on-screen preview | Included | Included | Included |
 | SVG export | Locked | Included | Included |
 | OpenSCAD and provenance exports | Locked | Included | Included |
-| Multi-view 3D reconstruction | Locked | Included | Included |
+| Multi-view 3D reconstruction | Included | Included | Included |
 | Single-image 3D inference | Locked | Locked | Included |
 | Team workspace and priority processing | Locked | Locked | Included |
 
