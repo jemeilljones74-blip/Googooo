@@ -90,3 +90,30 @@ def test_signed_url_is_short_lived():
         "verified-user/projects/abc/model.stl", 60
     )
     assert "ttl=60" in url
+
+
+def test_upload_rejects_extension_signature_mismatch():
+    client = FakeClient([{"id": "11111111-1111-1111-1111-111111111111"}])
+    store = SimpleNamespace(client=client, owner_id="verified-user")
+    with pytest.raises(ValueError, match="PNG signature"):
+        PrivateProjectStorage(store).upload(
+            "11111111-1111-1111-1111-111111111111", "fake.png", b"not a png", "image/png"
+        )
+
+
+def test_upload_rejects_active_svg():
+    client = FakeClient([{"id": "11111111-1111-1111-1111-111111111111"}])
+    store = SimpleNamespace(client=client, owner_id="verified-user")
+    with pytest.raises(ValueError, match="active"):
+        PrivateProjectStorage(store).upload(
+            "11111111-1111-1111-1111-111111111111", "active.svg",
+            b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+            "image/svg+xml",
+        )
+
+
+def test_upload_rejects_malformed_project_uuid_before_query():
+    client = FakeClient([{"id": "11111111-1111-1111-1111-111111111111"}])
+    store = SimpleNamespace(client=client, owner_id="verified-user")
+    with pytest.raises(ValueError, match="UUID"):
+        PrivateProjectStorage(store).upload("not-a-uuid", "model.stl", b"solid test", "application/octet-stream")
