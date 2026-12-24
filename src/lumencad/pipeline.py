@@ -154,6 +154,21 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
             "coordinate_unit": "mm" if calibrated else "source_pixel_units",
             "scale_is_independently_verified": False,
         },
+        "calculation_feedback": {
+            "status": "calculated_reference_scale_pending_independent_verification" if calibrated else "outline_calculated_scale_unresolved",
+            "message": (
+                "Outline extraction and reference-scale calculation completed. "
+                "The supplied reference still needs independent measurement verification."
+                if calibrated else
+                "Outline extraction completed successfully. Real-world scale remains unresolved; add a measured reference to calculate millimetres per pixel."
+            ),
+            "scale_formula": "mm_per_pixel = reference_length_mm / reference_length_pixels",
+            "reference_length_pixels": cfg.reference_pixels,
+            "reference_length_mm": cfg.reference_mm,
+            "calculated_mm_per_pixel": mm_per_pixel if calibrated else None,
+            "extrusion_depth_mm_user_input": cfg.extrusion_mm,
+            "extrusion_depth_is_measured": False,
+        },
         "extrusion_depth_mm": cfg.extrusion_mm,
         "processing": asdict(cfg),
         "outputs": ["profile.svg", "profile.scad", "profile_preview.png"],
