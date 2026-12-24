@@ -86,3 +86,24 @@ def test_invalid_image_is_rejected(tmp_path):
     source.write_text("not image bytes")
     with pytest.raises(ValueError, match="Could not read image"):
         run_pipeline(source, tmp_path / "out")
+
+
+def test_calculation_feedback_reports_success_and_unresolved_scale(tmp_path):
+    source = tmp_path / "source.png"
+    make_test_image(source)
+    uncalibrated = run_pipeline(source, tmp_path / "uncalibrated")
+    feedback = uncalibrated["calculation_feedback"]
+    assert feedback["status"] == "outline_calculated_scale_unresolved"
+    assert "completed successfully" in feedback["message"]
+    assert feedback["calculated_mm_per_pixel"] is None
+    assert feedback["extrusion_depth_is_measured"] is False
+
+    calibrated = run_pipeline(
+        source,
+        tmp_path / "calibrated",
+        PipelineConfig(reference_pixels=200, reference_mm=20),
+    )
+    feedback = calibrated["calculation_feedback"]
+    assert feedback["status"] == "calculated_reference_scale_pending_independent_verification"
+    assert feedback["calculated_mm_per_pixel"] == pytest.approx(0.1)
+    assert "independent measurement verification" in feedback["message"]
