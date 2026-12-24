@@ -205,3 +205,8 @@ The GitHub Actions workflow checks the 2D image-to-STL route and unit tests, inc
 - `tests/`: automated tests
 - `docs/ROADMAP.md`: staged development
 - `docs/SINGLE_IMAGE_3D_MATHEMATICS.md`: reconstruction math, plugin architecture, and validation requirements
+
+
+### Acoustic C-scan point-cloud export
+
+After creating a multi-position C-scan, export its measured candidate points to PLY and CSV with `--export-sonar-point-cloud`. Use it with `--build-cscan` to generate and export in one run, or pass an existing report with `--sonar-cscan-report`. The output is a candidate-point cloud only; it does not interpolate, create a surface, or register to camera/LiDAR coordinates. See [LUMEN Sonar Specification](docs/LUMEN_SONAR_SPEC.md).
