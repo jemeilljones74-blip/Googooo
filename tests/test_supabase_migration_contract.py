@@ -11,7 +11,7 @@ MIGRATION = (
 def test_project_event_trigger_uses_valid_postgres_dollar_quoting():
     sql = MIGRATION.read_text(encoding="utf-8")
     assert "as $$\nbegin" in sql
-    assert "end;\n$;\n\ndrop trigger if exists projects_record_event on public.projects;" in sql
+    assert "end;\n$$;\n\ndrop trigger if exists projects_record_event on public.projects;" in sql
     assert "as $\nbegin" not in sql
 
 
