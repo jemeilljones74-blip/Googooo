@@ -13,7 +13,7 @@ The first paid product is deliberately narrower than the long-term LUMEN platfor
 5. Export SVG, OpenSCAD, a provenance manifest, and a complete source/output package.
 6. Keep the source, assumptions, calibration inputs, and generated files distinguishable.
 
-Multi-view reconstruction and advanced geometry tools remain separately gated capabilities until their hosted runtimes, accuracy evidence, and customer workflows are validated.
+Multi-view reconstruction is included in the Free tier to encourage exploration and product adoption. Single-image 3D inference, team collaboration, priority processing, and advanced reports remain premium capabilities until their hosted runtimes, accuracy evidence, and customer workflows are validated.
 
 ## Initial customer and use case
 
@@ -37,11 +37,11 @@ The product uses a free-to-start model. The free tier demonstrates the core valu
 
 | Tier | Included capabilities | Commercial purpose |
 |---|---|---|
-| Free | Project organization, basic 2D profile processing, on-screen contour preview | Low-friction product discovery |
+| Free | Project organization, basic 2D profile processing, on-screen contour preview, multi-view 3D reconstruction | Low-friction product discovery and 3D product adoption |
 | Project | SVG export, OpenSCAD export, provenance manifest, complete CAD package | Primary paid conversion: customers pay to take usable files and evidence out of the workspace |
-| Studio | Everything in Project plus multi-view reconstruction, single-image AI 3D inference, team workspace, priority processing, and advanced reports | Premium tier for high-value, compute-intensive and collaborative workflows |
+| Studio | Everything in Project plus single-image AI 3D inference, team workspace, priority processing, and advanced reports | Premium tier for high-value inference and collaborative workflows |
 
-**Recommended monetization focus:** keep basic processing and preview free; make the downloadable CAD deliverable package the main Project upgrade value; reserve 3D reconstruction and team/advanced workflows for Studio. This creates a clear reason to upgrade without making the free experience useless.
+**Recommended monetization focus:** keep basic processing and preview free; make the downloadable CAD deliverable package the main Project upgrade value; keep multi-view reconstruction free; reserve single-image AI 3D inference and team/advanced workflows for Studio. This creates a clear reason to upgrade without making the free experience useless.
 
 Specific dollar prices are not set yet. Treat price points as hypotheses to validate through interviews and pilot conversions. Do not publish a price, accept payment, or promise a service level until delivery cost, demand, support effort, refund/acceptance terms, and unit economics are known.
 
