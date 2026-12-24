@@ -120,7 +120,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   insert into public.project_events
     (project_id, owner_id, project_revision, event_type, event_data)
@@ -133,8 +133,8 @@ begin
        'revision', new.revision
      ));
   return new;
-end;
-$;
+end;$$
+;
 
 drop trigger if exists projects_record_event on public.projects;
 create trigger projects_record_event
