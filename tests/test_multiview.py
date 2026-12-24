@@ -46,3 +46,34 @@ def test_multiview_stops_when_colmap_stage_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(multiview.subprocess, 'run', fail)
     with pytest.raises(RuntimeError, match='feature_extractor'):
         multiview.run_multiview_reconstruction(image_dir, tmp_path / 'out')
+
+
+
+def test_multiview_can_generate_poisson_surface_mesh(tmp_path, monkeypatch):
+    image_dir = tmp_path / "images"
+    _images(image_dir)
+    monkeypatch.setattr(multiview.shutil, "which", lambda _: "/usr/bin/colmap")
+    calls = []
+
+    def fake_run(command, **kwargs):
+        stage = command[1]
+        calls.append(stage)
+        if stage == "mapper":
+            (tmp_path / "out" / "sparse" / "0").mkdir(parents=True)
+        if stage == "stereo_fusion":
+            target = Path(command[command.index("--output_path") + 1])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"ply-cloud")
+        if stage == "poisson_mesher":
+            target = Path(command[command.index("--output_path") + 1])
+            target.write_bytes(b"ply-mesh")
+        return subprocess.CompletedProcess(command, 0, "ok", "")
+
+    monkeypatch.setattr(multiview.subprocess, "run", fake_run)
+    result = multiview.run_multiview_reconstruction(
+        image_dir, tmp_path / "out", create_mesh=True
+    )
+    assert calls[-1] == "poisson_mesher"
+    assert result["surface_mesh"] == "dense/meshed-poisson.ply"
+    assert result["surface_mesh_status"] == "poisson_mesh_generated_pending_review"
+    assert (tmp_path / "out" / "dense" / "meshed-poisson.ply").read_bytes() == b"ply-mesh"
