@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import os
 import tempfile
 import zipfile
 from pathlib import Path
@@ -12,11 +13,52 @@ from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload
 from lumencad.auth import require_authenticated_user
+from lumencad.storage import ProjectStore
+
+
+def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
+    project_id = store.create_project(principal.issuer, principal.subject, title)
+    for name, payload, content_type in artifacts:
+        store.add_artifact(principal.issuer, principal.subject, project_id, name, payload, content_type)
+    return project_id
+
+
+def _render_saved_projects(store: ProjectStore, principal) -> None:
+    with st.sidebar.expander("Saved projects", expanded=False):
+        projects = store.list_projects(principal.issuer, principal.subject)
+        if not projects:
+            st.caption("No saved projects yet.")
+        for project in projects[:30]:
+            with st.expander(project["title"], expanded=False):
+                try:
+                    artifacts = store.list_artifacts(principal.issuer, principal.subject, project["id"])
+                    if not artifacts:
+                        st.caption("No saved outputs.")
+                    for artifact in artifacts:
+                        metadata, payload = store.read_artifact(
+                            principal.issuer, principal.subject, artifact["id"]
+                        )
+                        st.download_button(
+                            f"Download {metadata['display_name']}",
+                            payload,
+                            file_name=metadata["display_name"],
+                            mime=metadata["content_type"],
+                            key=f"saved-{metadata['id']}",
+                        )
+                except (PermissionError, OSError, IOError) as exc:
+                    st.error(f"Saved project could not be opened: {exc}")
 
 
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
+    store = ProjectStore.from_environment()
+    _render_saved_projects(store, principal)
+    if not os.environ.get("LUMENCAD_DATA_DIR"):
+        st.sidebar.warning(
+            "Using the local default data folder. Set LUMENCAD_DATA_DIR to a private, "
+            "persistent mounted volume before hosted production use."
+        )
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     st.caption(f"Authenticated identity: {principal.issuer} / {principal.subject}")
@@ -73,9 +115,15 @@ def main() -> None:
                             for path in output.rglob("*"):
                                 if path.is_file() and path.name != "database.db":
                                     archive.write(path, arcname=str(path.relative_to(output)))
+                        package_bytes = package.getvalue()
+                        project_id = _save_generated_project(
+                            store, principal, "Multi-view reconstruction",
+                            [("lumen-multiview-reconstruction.zip", package_bytes, "application/zip")],
+                        )
+                        st.success(f"Saved project {project_id} to your private workspace.")
                         st.download_button(
                             "Download multi-view reconstruction package",
-                            package.getvalue(),
+                            package_bytes,
                             "lumen-multiview-reconstruction.zip",
                             "application/zip",
                             type="primary",
@@ -122,7 +170,13 @@ def main() -> None:
                     mesh_path = root / "output" / result["backend_output"]
                     st.success("Single-image visual mesh generated.")
                     st.json({key: value for key, value in result.items() if key not in {"command", "stdout_tail"}})
-                    st.download_button("Download inferred GLB mesh", mesh_path.read_bytes(), "lumen-single-image-inferred.glb", "model/gltf-binary")
+                    mesh_bytes = mesh_path.read_bytes()
+                    project_id = _save_generated_project(
+                        store, principal, "Single-image 3D preview",
+                        [("lumen-single-image-inferred.glb", mesh_bytes, "model/gltf-binary")],
+                    )
+                    st.success(f"Saved project {project_id} to your private workspace.")
+                    st.download_button("Download inferred GLB mesh", mesh_bytes, "lumen-single-image-inferred.glb", "model/gltf-binary")
             except Exception as exc:
                 st.error(f"Single-image 3D inference failed: {exc}")
                 st.info("Install the Stable Fast 3D backend, its model weights, and a compatible PyTorch environment on the machine running LUMEN CAD.")
@@ -182,9 +236,21 @@ def main() -> None:
             with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
                     archive.write(output / filename, arcname=filename)
+            package_bytes = package.getvalue()
+            project_id = _save_generated_project(
+                store, principal, "Image-to-profile CAD project",
+                [
+                    ("profile.svg", (output / "profile.svg").read_bytes(), "image/svg+xml"),
+                    ("profile.scad", (output / "profile.scad").read_bytes(), "text/plain"),
+                    ("profile_preview.png", (output / "profile_preview.png").read_bytes(), "image/png"),
+                    ("manifest.json", (output / "manifest.json").read_bytes(), "application/json"),
+                    ("lumencad-project.zip", package_bytes, "application/zip"),
+                ],
+            )
+            st.success(f"Saved project {project_id} to your private workspace.")
             st.download_button(
                 "Download complete CAD package",
-                package.getvalue(),
+                package_bytes,
                 "lumencad-project.zip",
                 "application/zip",
                 type="primary",
