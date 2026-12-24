@@ -17,7 +17,8 @@ RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --no-deps .
 
 ENV PATH="/opt/venv/bin:${PATH}"
-EXPOSE 8501
+# Cloud Run injects PORT (default 8080). Local Docker uses the same default.
+EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)" || exit 1
-CMD ["streamlit", "run", "src/lumencad/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+  CMD python -c "import os,urllib.request; p=os.environ.get('PORT','8080'); urllib.request.urlopen(f'http://127.0.0.1:{p}/_stcore/health', timeout=3)" || exit 1
+CMD ["sh", "-c", "streamlit run src/lumencad/app.py --server.address=0.0.0.0 --server.port=${PORT:-8080} --server.headless=true"]
