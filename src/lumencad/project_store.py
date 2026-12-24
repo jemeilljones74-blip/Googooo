@@ -20,6 +20,7 @@ class ProjectStoreError(RuntimeError):
 class UserProjectStore:
     client: Any
     identity: VerifiedIdentity
+    access_token: str = ""
 
     @classmethod
     def from_access_token(cls, access_token: str, *,
@@ -39,7 +40,7 @@ class UserProjectStore:
                 factory = client_factory
             client = factory(url, key)
             client.postgrest.auth(access_token)
-            return cls(client, identity)
+            return cls(client, identity, access_token)
         except Exception as exc:
             raise ProjectStoreError("Could not create a user-scoped Supabase client.") from exc
 
