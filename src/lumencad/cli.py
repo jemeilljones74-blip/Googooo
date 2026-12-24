@@ -14,6 +14,7 @@ from .segmentation import run_sam2_segmentation
 from .mesh_validation import validate_triangle_mesh
 from .step_export import export_mesh_to_step
 from .geometry_analysis import analyze_mesh_geometry
+from .deviation_analysis import compare_registered_point_clouds
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -61,6 +62,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--step-tolerance", type=float, default=0.1, help="Mesh-to-B-rep tolerance in source model units")
     parser.add_argument("--analyze-geometry", action="store_true", help="Measure mesh principal dimensions and candidate planar regions")
     parser.add_argument("--geometry-plane-distance", type=float, default=0.01, help="RANSAC plane threshold in mesh coordinate units")
+    parser.add_argument("--compare-clouds", action="store_true", help="Register and compare two existing point clouds")
+    parser.add_argument("--source-cloud", help="Source PLY point cloud")
+    parser.add_argument("--reference-cloud", help="Reference PLY point cloud")
+    parser.add_argument("--coordinate-units", choices=["mm", "cm", "m", "in", "ft"], help="Explicit shared coordinate units for point-cloud comparison")
+    parser.add_argument("--icp-distance", type=float, default=10.0, help="ICP maximum correspondence distance in declared coordinate units")
+    parser.add_argument("--project-tolerance", type=float, help="Optional project-supplied comparison tolerance in declared coordinate units")
+    parser.add_argument("--comparison-voxel-size", type=float, help="Optional point-cloud downsampling size in declared coordinate units")
     return parser
 
 
@@ -118,6 +126,18 @@ def main() -> None:
             plane_distance=args.geometry_plane_distance,
         )
         result["outputs"].append("geometry_analysis/geometry_analysis.json")
+
+    if args.compare_clouds:
+        if not args.source_cloud or not args.reference_cloud or not args.coordinate_units:
+            raise SystemExit("--compare-clouds requires --source-cloud, --reference-cloud, and --coordinate-units.")
+        result["deviation_analysis"] = compare_registered_point_clouds(
+            args.source_cloud, args.reference_cloud, out / "deviation_analysis",
+            max_correspondence_distance=args.icp_distance,
+            coordinate_units=args.coordinate_units,
+            project_tolerance=args.project_tolerance,
+            voxel_size=args.comparison_voxel_size,
+        )
+        result["outputs"].append("deviation_analysis/deviation_report.json")
 
     if args.validate_mesh:
         if not args.mesh_file:
