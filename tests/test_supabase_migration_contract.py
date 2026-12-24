@@ -34,7 +34,7 @@ def test_private_storage_bucket_is_not_public_and_is_user_scoped():
 
 def test_project_event_history_has_no_client_mutation_policy():
     sql = MIGRATION.read_text(encoding="utf-8")
-    assert 'create policy "project_events_insert_own"' in sql
     assert 'create policy "project_events_select_own"' in sql
+    assert 'create policy "project_events_insert_own"' not in sql
     assert 'create policy "project_events_update_own"' not in sql
     assert 'create policy "project_events_delete_own"' not in sql
