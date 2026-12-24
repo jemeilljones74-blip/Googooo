@@ -253,3 +253,13 @@ For the security-hardening changes, runs `51668765513` and `51668756932` were st
 **CI:** Workflow runs `51670016802` and `51670010059` for the SQL fix were queued when this record was written. The regression-test commit is the current branch head; its run must complete successfully before this increment is marked verified.
 
 **Deployment boundary:** Repository visibility is still public, branch protection is disabled, the pull request remains draft, and the Supabase project has not been configured or migrated. No customer onboarding or paid billing is enabled.
+
+
+### Audit-history write boundary correction
+
+**Commits:** `9b459306a5037671250a924189f6d831dd31e968` and `81dd3fa7fe4a93e4a7957597a7f2b45dc3b015db`
+
+- Removed the authenticated-client INSERT policy on `project_events`. Owners can read their own project history, but cannot manufacture audit rows directly through the client API.
+- The database trigger remains the intended event writer for project creation and updates.
+- Updated the migration-contract test to fail if a client INSERT policy is reintroduced.
+- This does not make the event table independently immutable against database administrators or privileged service-role access; production audit retention still needs a separately administered append-only destination.
