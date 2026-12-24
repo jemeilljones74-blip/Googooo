@@ -14,7 +14,15 @@ from lumencad.cloud_storage import CloudProjectStore
 
 
 def migrate(source_dir: str) -> tuple[int, int]:
-    source = ProjectStore(source_dir)
+    # Refuse to let ProjectStore create a new empty source directory/database.
+    source_root = Path(source_dir).expanduser().resolve()
+    source_db = source_root / "lumencad.sqlite3"
+    source_blobs = source_root / "artifacts"
+    if not source_db.is_file() or not source_blobs.is_dir():
+        raise FileNotFoundError(
+            f"Expected an existing LUMEN CAD data directory with {source_db} and artifacts/"
+        )
+    source = ProjectStore(source_root)
     target = CloudProjectStore.from_environment()
     target.initialize_schema()
     db = sqlite3.connect(source.database)
@@ -48,7 +56,17 @@ def migrate(source_dir: str) -> tuple[int, int]:
                         raise IOError(f"Source artifact integrity failed: {artifact['id']}")
                     object_name = f"lumencad-artifacts/{artifact['id']}.blob"
                     blob = target._bucket.blob(object_name)
-                    if not blob.exists():
+                    if blob.exists():
+                        # A prior interrupted run may have left an object behind.
+                        # Reuse it only when its bytes exactly match the source.
+                        existing_payload = blob.download_as_bytes()
+                        if (len(existing_payload) != len(payload)
+                                or hashlib.sha256(existing_payload).hexdigest()
+                                != hashlib.sha256(payload).hexdigest()):
+                            raise IOError(
+                                f"Destination object conflicts with source artifact: {artifact['id']}"
+                            )
+                    else:
                         blob.upload_from_string(
                             payload, content_type=artifact["content_type"],
                             if_generation_match=0,
