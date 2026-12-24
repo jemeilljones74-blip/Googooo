@@ -171,16 +171,10 @@ def main() -> None:
     if args.register_correspondences:
         if not args.correspondence_file:
             raise SystemExit("--register-correspondences requires --correspondence-file.")
-        if args.registration_cloud_csv:
-            correspondence_data = json.loads(Path(args.correspondence_file).read_text(encoding="utf-8"))
-            correspondence_data["source_cloud_csv"] = str(Path(args.registration_cloud_csv).expanduser().resolve())
-            staged = out / "registration" / "correspondence_input.json"
-            staged.parent.mkdir(parents=True, exist_ok=True)
-            staged.write_text(json.dumps(correspondence_data), encoding="utf-8")
-            correspondence_input = staged
-        else:
-            correspondence_input = args.correspondence_file
-        registration = register_corresponding_points(correspondence_input, out / "registration")
+        registration = register_corresponding_points(
+            args.correspondence_file, out / "registration",
+            source_cloud_csv=args.registration_cloud_csv,
+        )
         result["registration"] = registration
         result["outputs"].extend("registration/" + name for name in registration["outputs"])
 
