@@ -1,4 +1,4 @@
-"""One-way migration from the local SQLite store to PostgreSQL + GCS.
+"""One-way migration from the local SQLite store to PostgreSQL + S3-compatible object storage.
 
 Run only after a database and private bucket have been provisioned and backed
 up. This script is intentionally not invoked by application startup.
@@ -6,8 +6,11 @@ up. This script is intentionally not invoked by application startup.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sqlite3
 from pathlib import Path
+
+from botocore.exceptions import ClientError
 
 from lumencad.storage import ProjectStore
 from lumencad.cloud_storage import CloudProjectStore
@@ -50,27 +53,36 @@ def migrate(source_dir: str) -> tuple[int, int]:
                 ).fetchall()
                 for artifact in artifacts:
                     payload = (source.blob_root / artifact["storage_name"]).read_bytes()
-                    import hashlib
                     if (len(payload) != artifact["size_bytes"]
                             or hashlib.sha256(payload).hexdigest() != artifact["sha256"]):
                         raise IOError(f"Source artifact integrity failed: {artifact['id']}")
                     object_name = f"lumencad-artifacts/{artifact['id']}.blob"
-                    blob = target._bucket.blob(object_name)
-                    if blob.exists():
-                        # A prior interrupted run may have left an object behind.
-                        # Reuse it only when its bytes exactly match the source.
-                        existing_payload = blob.download_as_bytes()
+                    try:
+                        target._s3.head_object(Bucket=target._bucket_name, Key=object_name)
+                    except ClientError as exc:
+                        status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+                        code = exc.response.get("Error", {}).get("Code")
+                        if status != 404 and code not in {"404", "NoSuchKey", "NotFound"}:
+                            raise
+                        target._s3.put_object(
+                            Bucket=target._bucket_name,
+                            Key=object_name,
+                            Body=payload,
+                            ContentType=artifact["content_type"],
+                            IfNoneMatch="*",
+                        )
+                    else:
+                        # Reuse an object left by an interrupted migration only
+                        # when its bytes exactly match the verified source.
+                        existing_payload = target._s3.get_object(
+                            Bucket=target._bucket_name, Key=object_name
+                        )["Body"].read()
                         if (len(existing_payload) != len(payload)
                                 or hashlib.sha256(existing_payload).hexdigest()
                                 != hashlib.sha256(payload).hexdigest()):
                             raise IOError(
                                 f"Destination object conflicts with source artifact: {artifact['id']}"
                             )
-                    else:
-                        blob.upload_from_string(
-                            payload, content_type=artifact["content_type"],
-                            if_generation_match=0,
-                        )
                     cur.execute(
                         """INSERT INTO lumencad_artifacts
                            (id, project_id, display_name, storage_name, content_type,
@@ -87,7 +99,7 @@ def migrate(source_dir: str) -> tuple[int, int]:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Migrate local LUMEN CAD data to PostgreSQL/GCS")
+    parser = argparse.ArgumentParser(description="Migrate local LUMEN CAD data to PostgreSQL/S3-compatible storage")
     parser.add_argument("--source-dir", required=True, help="Existing LUMENCAD_DATA_DIR")
     args = parser.parse_args()
     projects, artifacts = migrate(args.source_dir)
