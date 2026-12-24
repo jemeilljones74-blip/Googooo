@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Mapping
+import time
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,7 @@ class AuthenticatedPrincipal:
     issuer: str
     subject: str
     email: str | None = None
+    expires_at: int = 0
 
 
 def principal_from_verified_claims(
@@ -30,6 +32,17 @@ def principal_from_verified_claims(
         raise ValueError("Verified OIDC issuer claim is required")
     if not isinstance(subject, str) or not subject.strip():
         raise ValueError("Verified OIDC subject claim is required")
+    expires_at = claims.get("exp")
+    if isinstance(expires_at, bool) or not isinstance(expires_at, (int, float)):
+        raise ValueError("Verified OIDC expiration claim is required")
+    if expires_at <= time.time():
+        raise ValueError("OIDC identity token has expired")
+    not_before = claims.get("nbf")
+    if not_before is not None:
+        if isinstance(not_before, bool) or not isinstance(not_before, (int, float)):
+            raise ValueError("OIDC not-before claim must be numeric")
+        if not_before > time.time():
+            raise ValueError("OIDC identity token is not active yet")
     email = claims.get("email")
     if not isinstance(email, str) or not email.strip():
         email = None
@@ -37,6 +50,7 @@ def principal_from_verified_claims(
         issuer=issuer.strip(),
         subject=subject.strip(),
         email=email,
+        expires_at=int(expires_at),
     )
 
 
@@ -56,6 +70,8 @@ def require_authenticated_user() -> AuthenticatedPrincipal:
             "iss": getattr(st.user, "iss", None),
             "sub": getattr(st.user, "sub", None),
             "email": getattr(st.user, "email", None),
+            "exp": getattr(st.user, "exp", None),
+            "nbf": getattr(st.user, "nbf", None),
         }
     )
     with st.sidebar:
