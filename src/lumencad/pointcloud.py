@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+import cv2
 
 
 def backproject_depth_to_ply(image_path, depth_path, output_dir, fx, fy=None,
@@ -24,7 +24,7 @@ def backproject_depth_to_ply(image_path, depth_path, output_dir, fx, fy=None,
     if stride < 1:
         raise ValueError("stride must be at least 1.")
 
-    rgb = np.asarray(Image.open(image_file).convert("RGB"))
+    bgr = cv2.imread(str(image_file), cv2.IMREAD_COLOR)\n    if bgr is None:\n        raise ValueError(f"Could not read source image: {image_file}")\n    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
     depth = np.load(depth_file).astype(np.float32)
     h, w = rgb.shape[:2]
     if depth.shape != (h, w):
@@ -34,7 +34,7 @@ def backproject_depth_to_ply(image_path, depth_path, output_dir, fx, fy=None,
         mask_file = Path(mask_path).expanduser().resolve()
         if not mask_file.is_file():
             raise FileNotFoundError(mask_file)
-        mask = np.asarray(Image.open(mask_file).convert("L")) > 0
+        mask_image = cv2.imread(str(mask_file), cv2.IMREAD_GRAYSCALE)\n        if mask_image is None:\n            raise ValueError(f"Could not read mask image: {mask_file}")\n        mask = mask_image > 0
         if mask.shape != (h, w):
             raise ValueError("Mask dimensions must match the source image.")
         valid &= mask
