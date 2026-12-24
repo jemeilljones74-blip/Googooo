@@ -41,3 +41,48 @@ def test_nonpositive_extrusion_rejected(tmp_path):
     make_test_image(source)
     with pytest.raises(ValueError, match="extrusion_mm"):
         run_pipeline(source, tmp_path / "out", PipelineConfig(extrusion_mm=0))
+
+
+
+@pytest.mark.parametrize(
+    "config, message",
+    [
+        (PipelineConfig(canny_low=160, canny_high=60), "Canny thresholds"),
+        (PipelineConfig(canny_low=-1), "Canny thresholds"),
+        (PipelineConfig(canny_high=256), "Canny thresholds"),
+        (PipelineConfig(blur_kernel=0), "blur_kernel"),
+        (PipelineConfig(blur_kernel=32), "blur_kernel"),
+        (PipelineConfig(min_contour_area_px=-1), "min_contour_area_px"),
+        (PipelineConfig(simplify_epsilon_px=-1), "simplify_epsilon_px"),
+        (PipelineConfig(extrusion_mm=float("inf")), "extrusion_mm"),
+        (PipelineConfig(reference_pixels=100), "both reference_pixels"),
+        (PipelineConfig(reference_pixels=100, reference_mm=float("nan")), "both reference_pixels"),
+    ],
+)
+def test_invalid_processing_configuration_rejected(tmp_path, config, message):
+    source = tmp_path / "source.png"
+    make_test_image(source)
+    with pytest.raises(ValueError, match=message):
+        run_pipeline(source, tmp_path / "out", config)
+
+
+def test_calibration_records_explicit_unit_and_unverified_status(tmp_path):
+    source = tmp_path / "source.png"
+    output = tmp_path / "out"
+    make_test_image(source)
+    result = run_pipeline(
+        source,
+        output,
+        PipelineConfig(reference_pixels=200, reference_mm=20),
+    )
+    calibration = result["calibration"]
+    assert calibration["mm_per_pixel"] == pytest.approx(0.1)
+    assert calibration["coordinate_unit"] == "mm"
+    assert calibration["scale_is_independently_verified"] is False
+
+
+def test_invalid_image_is_rejected(tmp_path):
+    source = tmp_path / "not-an-image.png"
+    source.write_text("not image bytes")
+    with pytest.raises(ValueError, match="Could not read image"):
+        run_pipeline(source, tmp_path / "out")
