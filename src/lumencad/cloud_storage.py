@@ -1,8 +1,6 @@
-"""Managed PostgreSQL + private Google Cloud Storage persistence backend.
+"""Managed PostgreSQL + private S3-compatible object storage persistence backend.
 
-The bucket must have uniform bucket-level access, public access prevention,
-and an organization-approved encryption/retention policy. This module never
-creates buckets, databases, IAM bindings, or billing resources.
+The bucket must remain private and use an organization-approved encryption/retention policy. This module never creates buckets, databases, access policies, or billing resources.
 """
 from __future__ import annotations
 
@@ -18,11 +16,11 @@ _SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,119}$")
 
 
 class CloudProjectStore:
-    """PostgreSQL metadata with private, generation-guarded GCS object blobs."""
+    """PostgreSQL metadata with private, conditional-write S3-compatible object blobs."""
 
     def __init__(self, database_url: str, bucket_name: str):
         if not database_url or not bucket_name:
-            raise ValueError("DATABASE_URL and LUMENCAD_GCS_BUCKET are required")
+            raise ValueError("DATABASE_URL and LUMENCAD_S3_BUCKET are required")
         import psycopg
         import boto3
 
