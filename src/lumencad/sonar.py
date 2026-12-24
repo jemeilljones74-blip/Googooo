@@ -230,3 +230,83 @@ def build_c_scan(
     }
     (out / "c_scan_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
+
+
+def export_c_scan_point_cloud(
+    c_scan_report_path: str | Path,
+    output_dir: str | Path,
+) -> dict:
+    """Export measured C-scan locations as an ASCII PLY point cloud.
+
+    The scan plane is XY and candidate reflector depth is mapped to negative Z.
+    Millimetre coordinates are converted to metres. No interpolation, meshing,
+    surface fitting, or claim of volumetric reconstruction is performed.
+    """
+    report_path = Path(c_scan_report_path).expanduser().resolve()
+    out = Path(output_dir).expanduser().resolve()
+    if not report_path.is_file():
+        raise FileNotFoundError(report_path)
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("C-scan report must be valid readable JSON.") from exc
+    units = report.get("coordinate_units")
+    if units not in {"m", "mm"}:
+        raise ValueError("C-scan report must declare coordinate_units as 'm' or 'mm'.")
+    points = report.get("points")
+    if not isinstance(points, list) or not points:
+        raise ValueError("C-scan report must contain a non-empty points list.")
+    scale = 0.001 if units == "mm" else 1.0
+    vertices = []
+    for index, point in enumerate(points):
+        if not isinstance(point, dict):
+            raise ValueError(f"C-scan point {index} must be an object.")
+        try:
+            x = float(point["x"]) * scale
+            y = float(point["y"]) * scale
+            depth = float(point["candidate_depth_m"])
+            amplitude = float(point["peak_amplitude"])
+            scan_index = int(point["scan_index"])
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"C-scan point {index} is missing valid coordinate/depth/amplitude fields.") from exc
+        if not all(np.isfinite(v) for v in (x, y, depth, amplitude)) or depth < 0:
+            raise ValueError(f"C-scan point {index} contains non-finite values or negative depth.")
+        if scan_index < 0:
+            raise ValueError(f"C-scan point {index} has a negative scan_index.")
+        vertices.append((x, y, -depth, amplitude, depth, scan_index))
+
+    out.mkdir(parents=True, exist_ok=True)
+    ply_path = out / "acoustic_candidate_points.ply"
+    with ply_path.open("w", encoding="ascii", newline="\\n") as handle:
+        handle.write("ply\\nformat ascii 1.0\\n")
+        handle.write(f"element vertex {len(vertices)}\\n")
+        handle.write("property double x\\nproperty double y\\nproperty double z\\n")
+        handle.write("property double peak_amplitude\\nproperty double candidate_depth_m\\n")
+        handle.write("property int scan_index\\nend_header\\n")
+        for x, y, z, amplitude, depth, scan_index in vertices:
+            handle.write(f"{x:.12g} {y:.12g} {z:.12g} {amplitude:.12g} {depth:.12g} {scan_index}\\n")
+    csv_path = out / "acoustic_candidate_points.csv"
+    import csv
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["x_m", "y_m", "z_m", "peak_amplitude", "candidate_depth_m", "scan_index"])
+        writer.writerows(vertices)
+    result = {
+        "method": "measured_C_scan_candidate_point_export",
+        "coordinate_frame": {"x": "scan horizontal", "y": "scan vertical", "z": "negative candidate reflector depth"},
+        "output_coordinate_units": "m",
+        "input_coordinate_units": units,
+        "point_count": len(vertices),
+        "source_report": report_path.name,
+        "source_report_sha256": hashlib.sha256(report_path.read_bytes()).hexdigest(),
+        "outputs": ["acoustic_candidate_points.ply", "acoustic_candidate_points.csv"],
+        "status": "candidate_points_only_not_a_surface_or_structural_model",
+        "limitations": [
+            "Each vertex corresponds to one measured A-scan position; no interpolation is performed.",
+            "Z is the negative threshold-derived candidate depth, conditional on calibrated pulse-echo assumptions.",
+            "The point cloud is not a volumetric reconstruction, defect boundary, mesh, or structural assessment.",
+            "Coordinate-frame registration to camera, LiDAR, CAD, or building coordinates is not included.",
+        ],
+    }
+    (out / "acoustic_point_cloud_report.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return result
