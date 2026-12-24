@@ -16,7 +16,7 @@ def test_free_plan_only_has_basic_profile():
         require_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
 
 
-def test_project_plan_unlocks_exports_and_multiview():
+def test_project_plan_unlocks_downloadable_deliverables_only():
     entitlement = replace(development_free_entitlement(), plan=Plan.PROJECT)
     assert has_feature(entitlement, Feature.SVG_EXPORT)
     assert has_feature(entitlement, Feature.OPENSCAD_EXPORT)
