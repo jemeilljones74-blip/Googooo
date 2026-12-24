@@ -212,3 +212,16 @@ The private upload service was hardened beyond extension and client-declared MIM
 The documentation-only commits `840092b`, `29f635c`, and `24a80b5` have successful workflow runs recorded as `51668378034`, `51668382447`, and `51668386923` respectively. The application/private-storage run for `c8f7760` completed successfully as `51668069548`.
 
 For the security-hardening changes, runs `51668765513` and `51668756932` were still in progress at the time of this entry; follow-up runs `51668779059` and `51668773635` were queued for commit `f9d88bd`. Do not mark the hardening increment verified until the latest relevant runs complete successfully.
+
+
+## 11. Interim proprietary-work protection — 2026-12-24
+
+**Commits:** `ada6b12` and `0414170`
+
+- Added `docs/PROPRIETARY_WORK_PROTECTION.md`, establishing an interim proprietary-handling policy while formal ownership paperwork remains pending.
+- Added `.github/CODEOWNERS` requesting the project owner account as reviewer for all paths.
+- Linked the protection policy from the README.
+- Recorded the critical limitation: the repository is public; notices, CODEOWNERS, and ignore rules do not make it private or erase prior commit history.
+- Documented release gates for branch protection, access control, secret handling, third-party license review, customer-data isolation, and incident response.
+
+**Enforcement status:** CODEOWNERS is present, but review enforcement requires repository rules/branch protection to be enabled by an authorized administrator. Repository visibility has not been changed by this commit. Treat all public repository content as publicly viewable until an administrator confirms private visibility.
