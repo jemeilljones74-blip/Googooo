@@ -244,3 +244,29 @@ python -m lumencad.cli --out-dir output \\
 ```
 
 Outputs include `registration/registered_source_cloud.csv` and `.ply`, transformed with the same 4x4 rigid source-to-reference matrix. Alternatively pass `--registration-cloud-csv path/to/scan.csv` to override the JSON path. All coordinates must already share the declared units and compatible axis conventions. No scale, non-rigid deformation, or hidden geometry is inferred.
+
+
+### Multi-sensor point-cloud fusion
+
+Fuse two or more CSV point clouds only after each input has been independently registered into the same named coordinate frame. The manifest paths are relative to the manifest file:
+
+```json
+{
+  "coordinate_units": "m",
+  "coordinate_frame_id": "building-grid-v1",
+  "clouds": [
+    {"name": "camera", "file": "camera_registered.csv"},
+    {"name": "lidar", "file": "lidar_registered.csv"},
+    {"name": "sonar", "file": "sonar_registered.csv"}
+  ]
+}
+```
+
+Each CSV must contain finite numeric `x,y,z` columns. Run:
+
+```bash
+python -m lumencad.cli --out-dir output \\
+  --fuse-registered-clouds --fusion-manifest fusion.json
+```
+
+Outputs are `cloud_fusion/fused_registered_cloud.csv`, `fused_registered_cloud.ply`, and `fusion_report.json`. The CSV preserves a source label per point. This is a measured-point concatenation operation, not automatic sensor calibration, ICP registration, surface reconstruction, or validation that the declared frames really match. Confirm each sensor's extrinsics, units, axes, timestamps, and control-point residuals before fusion.
