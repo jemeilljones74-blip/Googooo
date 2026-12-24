@@ -306,3 +306,14 @@ Inspection of the failing unit-test workflow identified a malformed PostgreSQL d
 - Inspected the committed migration and confirmed the function is closed by `$$;` and the following trigger statement is syntactically complete.
 - Corrected the regression test to assert the exact complete SQL statement instead of the truncated expectation.
 - A fresh workflow was triggered by this test-only correction. Its result must be checked before treating CI as green.
+
+
+## 17. PostgreSQL delimiter assertion repaired — 2026-12-24
+
+**Commit:** `7c9a9ee24176c5f227302069a795825613e1052a`
+
+- Re-read the failing CI log and the exact committed migration and test source.
+- Confirmed the migration function correctly closes with the PostgreSQL dollar-quote delimiter `$$;`.
+- Found the regression test itself expected the malformed single-dollar terminator `$;`, causing the CI failure despite the migration being correct.
+- Corrected the test to assert the exact `$$;` terminator and complete following DROP TRIGGER statement.
+- The next CI run must pass before this change is considered verified. No live Supabase migration or production tenant-isolation test has been performed.
