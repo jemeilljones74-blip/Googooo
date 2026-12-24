@@ -24,29 +24,28 @@ def _save_generated_project(store: ProjectStore, principal, title: str, artifact
 
 
 def _render_saved_projects(store: ProjectStore, principal) -> None:
-    with st.sidebar.expander("Saved projects", expanded=False):
-        projects = store.list_projects(principal.issuer, principal.subject)
-        if not projects:
-            st.caption("No saved projects yet.")
-        for project in projects[:30]:
-            with st.expander(project["title"], expanded=False):
-                try:
-                    artifacts = store.list_artifacts(principal.issuer, principal.subject, project["id"])
-                    if not artifacts:
-                        st.caption("No saved outputs.")
-                    for artifact in artifacts:
-                        metadata, payload = store.read_artifact(
-                            principal.issuer, principal.subject, artifact["id"]
-                        )
-                        st.download_button(
-                            f"Download {metadata['display_name']}",
-                            payload,
-                            file_name=metadata["display_name"],
-                            mime=metadata["content_type"],
-                            key=f"saved-{metadata['id']}",
-                        )
-                except (PermissionError, OSError, IOError) as exc:
-                    st.error(f"Saved project could not be opened: {exc}")
+    projects = store.list_projects(principal.issuer, principal.subject)
+    if not projects:
+        st.sidebar.caption("No saved projects yet.")
+    for project in projects[:30]:
+        with st.sidebar.expander(project["title"], expanded=False):
+            try:
+                artifacts = store.list_artifacts(principal.issuer, principal.subject, project["id"])
+                if not artifacts:
+                    st.caption("No saved outputs.")
+                for artifact in artifacts:
+                    metadata, payload = store.read_artifact(
+                        principal.issuer, principal.subject, artifact["id"]
+                    )
+                    st.download_button(
+                        f"Download {metadata['display_name']}",
+                        payload,
+                        file_name=metadata["display_name"],
+                        mime=metadata["content_type"],
+                        key=f"saved-{metadata['id']}",
+                    )
+            except (PermissionError, OSError, IOError) as exc:
+                st.error(f"Saved project could not be opened: {exc}")
 
 
 def main() -> None:
