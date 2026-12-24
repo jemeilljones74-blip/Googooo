@@ -225,3 +225,18 @@ For the security-hardening changes, runs `51668765513` and `51668756932` were st
 - Documented release gates for branch protection, access control, secret handling, third-party license review, customer-data isolation, and incident response.
 
 **Enforcement status:** CODEOWNERS is present, but review enforcement requires repository rules/branch protection to be enabled by an authorized administrator. Repository visibility has not been changed by this commit. Treat all public repository content as publicly viewable until an administrator confirms private visibility.
+
+
+## 12. Qualification dossier resource-safety hardening — 2026-12-24
+
+**Commits:** `ec5e9ed9` (implementation) and `52c67904` (tests)
+
+- Qualification manifests are now limited to 1 MiB before parsing.
+- Duplicate JSON object keys are rejected to prevent ambiguous evidence declarations.
+- Evidence files are size-checked before hashing; the screening limit is 250 MiB per evidence file.
+- SHA-256 calculation now streams in 1 MiB chunks rather than loading an entire evidence file into memory.
+- Added regression tests for duplicate manifest keys, oversized manifests, and oversized evidence files.
+- The dossier's existing path-containment checks remain in place; evidence outside the dossier is rejected.
+- These controls improve parser and resource-exhaustion resilience. They do not replace malware scanning, isolated parsing, authenticated evidence custody, or independent engineering review.
+
+**Verification:** GitHub Actions runs `51669530000` and `51669524661` for implementation commit `ec5e9ed9` and run `51669538576` for test commit `52c67904` were queued/in progress when this entry was written. Do not mark this increment verified until the latest head's workflow completes successfully.
