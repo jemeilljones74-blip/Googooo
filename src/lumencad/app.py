@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import tempfile
+import zipfile
 from pathlib import Path
 
 import streamlit as st
@@ -39,7 +41,8 @@ def main() -> None:
             return
         with tempfile.TemporaryDirectory(prefix="lumencad-") as tmp:
             root = Path(tmp)
-            source = root / upload.name
+            suffix = Path(upload.name).suffix.lower()
+            source = root / ("source" + suffix)
             source.write_bytes(upload.getvalue())
             output = root / "output"
             try:
@@ -62,10 +65,21 @@ def main() -> None:
 
             st.success(f"Generated {manifest['contour_count']} candidate contours.")
             st.write("Scale status:", manifest["calibration"]["status"])
-            st.image(str(output / "profile.svg"), caption="Extracted 2D profile", use_container_width=True)
+            st.caption("Generated vector profile is available as an SVG download; inspect it before using the extrusion script.")
             st.download_button("Download SVG profile", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
             st.download_button("Download OpenSCAD model", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
             st.download_button("Download provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
+            package = io.BytesIO()
+            with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                for filename in ("profile.svg", "profile.scad", "manifest.json"):
+                    archive.write(output / filename, arcname=filename)
+            st.download_button(
+                "Download complete CAD package",
+                package.getvalue(),
+                "lumencad-project.zip",
+                "application/zip",
+                type="primary",
+            )
             st.warning("This is a 2D outline extruded to a user-selected depth. It is not automatic recovery of hidden 3D geometry, editable feature recognition, dimensional inspection, or manufacturing qualification.")
 
 
