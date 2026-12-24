@@ -102,6 +102,26 @@ python -m lumencad.cli input.jpg --out-dir output \
 
 The report records vertex/triangle counts, axis-aligned bounds, watertightness, manifold checks, and self-intersection status. These are mesh-quality diagnostics, not proof of dimensional accuracy, material performance, or manufacturing readiness.
 
+### 5. Optional faceted STEP export
+
+Install FreeCAD with its command-line executable (commonly `FreeCADCmd` or `freecadcmd`). Generate a mesh with the single-image backend, then export that mesh as a faceted STEP B-rep:
+
+```bash
+python -m lumencad.cli input.jpg --out-dir output \
+  --single-image-3d --sf3d-repo /path/to/stable-fast-3d \
+  --export-step --freecad-cmd /path/to/FreeCADCmd
+```
+
+Or export an existing mesh:
+
+```bash
+python -m lumencad.cli input.jpg --out-dir output \
+  --export-step --step-mesh path/to/model.glb \
+  --freecad-cmd /path/to/FreeCADCmd --step-tolerance 0.1
+```
+
+This path converts mesh triangles into planar B-rep faces and writes `output/mesh.step`. It is **not** parametric feature recognition: it does not infer editable sketches, hole features, fillets, design intent, or hidden geometry. The tolerance is expressed in the source mesh's model units, which must be independently established. Dense or noisy meshes can create very large STEP files. The backend writes a report with the face count and FreeCAD shape-validity result. STEP round-trip and target-CAD compatibility still require separate validation.
+
 ## Evidence and engineering limits
 
 - A single photograph does not uniquely determine hidden geometry or absolute scale.
