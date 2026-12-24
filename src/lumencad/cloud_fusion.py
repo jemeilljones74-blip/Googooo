@@ -62,6 +62,10 @@ def fuse_registered_clouds(manifest_path: str | Path, output_dir: str | Path) ->
         file_name = item.get("file")
         if not isinstance(file_name, str) or not file_name.strip():
             raise ValueError("Each cloud requires a non-empty CSV file path.")
+        if item.get("coordinate_units") != units:
+            raise ValueError(f"{item['name']}: coordinate_units must match the fusion manifest.")
+        if item.get("coordinate_frame_id") != frame:
+            raise ValueError(f"{item['name']}: coordinate_frame_id must match the fusion manifest.")
         path = Path(file_name).expanduser()
         if not path.is_absolute():
             path = manifest_file.parent / path
@@ -70,6 +74,8 @@ def fuse_registered_clouds(manifest_path: str | Path, output_dir: str | Path) ->
         merged.append(points)
         source_records.append({
             "name": item["name"],
+            "coordinate_units": item["coordinate_units"],
+            "coordinate_frame_id": item["coordinate_frame_id"],
             "input": str(path),
             "point_count": int(len(points)),
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
