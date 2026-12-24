@@ -318,6 +318,15 @@ The browser workspace accepts a single photograph and produces a reviewed 2D out
 
 The image-to-profile app displays `profile_preview.png`, an overlay of detected contours on the original image, so users can visually review false and missed edges before downloading. The preview is included in the complete ZIP package.
 
+### Hosted backend configuration
+
+- `LUMENCAD_COLMAP_EXECUTABLE`: trusted host path/name for the COLMAP executable (defaults to `colmap`).
+- `LUMENCAD_SF3D_REPO`: trusted host path to the separately installed Stable Fast 3D repository. Leave unset to disable the single-image backend.
+- `LUMENCAD_SF3D_PYTHON`: optional trusted Python interpreter for the Stable Fast 3D environment.
+- `LUMEN_AUDIT_HMAC_KEY`: externally managed secret of at least 32 bytes for HMAC-linked audit events; never commit this value.
+
+Do not expose arbitrary executable paths or backend repository paths as browser inputs. The Streamlit interface treats backend paths as deployment configuration, not customer-supplied data.
+
 ### Deploy the browser app
 
 The repository includes `requirements.txt` and `.streamlit/config.toml` for a reproducible Streamlit deployment. In Streamlit Community Cloud, create an app from this repository, select branch `main`, and set the entrypoint to `src/lumencad/app.py`. The deployment installs dependencies from `requirements.txt`. For local use, run `python -m pip install -r requirements.txt` and then `streamlit run src/lumencad/app.py`.
@@ -337,7 +346,7 @@ Open `http://localhost:8501`. Upload at least three overlapping views of the sam
 
 The Docker image is the reproducible full-runtime path. A generic Streamlit-only host will not necessarily have COLMAP installed; the app reports that dependency when reconstruction is requested.
 
-The app also exposes an optional single-image visual mesh route through a separately installed Stable Fast 3D backend. This is a learned visual inference result, not measured hidden geometry or a metric CAD solid. Configure the local backend path in the app; model installation and license review are operator-managed.
+The app also exposes an optional single-image visual mesh route through a separately installed Stable Fast 3D backend. This is a learned visual inference result, not measured hidden geometry or a metric CAD solid. Configure the backend only through trusted hosting-environment variables: `LUMENCAD_SF3D_REPO` points to the operator-installed backend directory, and optional `LUMENCAD_SF3D_PYTHON` selects its Python interpreter. These values are deliberately not user-editable in the browser because the backend launches a local subprocess. Model installation, model weights, and license review remain operator-managed.
 
 
 ## Inventory and asset security baseline
