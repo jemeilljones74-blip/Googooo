@@ -210,3 +210,14 @@ The GitHub Actions workflow checks the 2D image-to-STL route and unit tests, inc
 ### Acoustic C-scan point-cloud export
 
 After creating a multi-position C-scan, export its measured candidate points to PLY and CSV with `--export-sonar-point-cloud`. Use it with `--build-cscan` to generate and export in one run, or pass an existing report with `--sonar-cscan-report`. The output is a candidate-point cloud only; it does not interpolate, create a surface, or register to camera/LiDAR coordinates. See [LUMEN Sonar Specification](docs/LUMEN_SONAR_SPEC.md).
+
+### Survey-control registration of acoustic points
+
+Register 3D source points to matching reference points with a rigid Kabsch/SVD solution (no scale change):
+
+```bash
+python -m lumencad.cli --out-dir output \\
+  --register-correspondences --correspondence-file control_pairs.json
+```
+
+Input JSON declares `coordinate_units` and equal-length `source_points` / `reference_points` arrays of XYZ triples. At least three non-collinear matches are required. Outputs include the 4x4 source-to-reference transform, per-pair residuals, RMS residual, and source hash. The operator must establish point correspondence and survey control; residuals alone do not establish global accuracy.
