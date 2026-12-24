@@ -84,3 +84,25 @@ The Cloudflare Git integration reported the preview for commit `e2c60cf8a3101e22
 **Selected deployment interface:** a managed container service or VM/container platform that supports the repository Dockerfile, HTTPS ingress, environment secret injection, health checks, persistent managed services, resource limits, and private networking. The host must expose the container's port 8501 behind HTTPS and probe `/_stcore/health`.
 
 **Current evidence:** GitHub Actions runs `51673765659` and `51673759673` completed successfully for commit `e2c60cf8a3101e22a5390238571c099a7e131326`. Those checks include repository test/build steps, not a live deployment. No production container host or live Supabase project has been configured or verified. Keep production mode fail-closed and checkout disabled until live acceptance gates pass.
+
+
+## Implementation audit — 2026-12-24
+
+This audit distinguishes repository code from a live production service.
+
+### Present in source
+- Supabase Auth token-verification adapter exists in `src/lumencad/auth_supabase.py`. It requires `SUPABASE_URL` and `SUPABASE_ANON_KEY` at runtime and verifies tokens against Supabase Auth. The Streamlit login/session wiring and live identity-provider configuration still require deployment verification.
+- Private Storage adapter exists in `src/lumencad/private_storage.py`. It validates selected file types and scopes object keys through a `UserProjectStore`. Its own module documentation explicitly says signature checks are not malware scanning; quarantine/scanning remains required before parsing.
+- Server-side entitlement definitions exist in `src/lumencad/entitlements.py`. They require a trusted billing adapter as source; no payment provider or webhook verifier is configured. Paid entitlements must therefore remain unavailable.
+- Free plan includes multi-view reconstruction; paid plans include exports and advanced features according to the server-side plan matrix.
+
+### Release blockers that cannot be completed by repository edits alone
+1. Apply and review the Supabase tenant/RLS and private-bucket migration in an owner-controlled project; execute cross-account denial tests against the live service.
+2. Configure Auth provider, MFA policy, redirect URLs, secret injection, and live sign-in/sign-out/session-expiry tests.
+3. Provision private bucket and managed encryption/retention settings; add isolated malware-scanning and geometry workers with resource limits.
+4. Select and configure a container host for the Docker image; attach HTTPS, health monitoring, logs, alerts, backups, and tested restore.
+5. Select a payment provider; implement signed webhook verification, idempotency, subscription lifecycle, reconciliation, refunds, and server-side entitlement tests. Keep checkout disabled until then.
+6. Change repository visibility and enable branch protection/review controls through the owner account before confidential work is stored here. The repository is currently public.
+
+### Current release decision
+**Not production approved.** The latest successful GitHub Actions checks validate repository tests/build/container smoke tests only. The pull request remains open and draft. Do not onboard customers, accept confidential files, claim production-grade security, or collect payment until the above live acceptance gates are evidenced.
