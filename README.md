@@ -270,3 +270,8 @@ python -m lumencad.cli --out-dir output \\
 ```
 
 Outputs are `cloud_fusion/fused_registered_cloud.csv`, `fused_registered_cloud.ply`, and `fusion_report.json`. The CSV preserves a source label per point. This is a measured-point concatenation operation, not automatic sensor calibration, ICP registration, surface reconstruction, or validation that the declared frames really match. Confirm each sensor's extrinsics, units, axes, timestamps, and control-point residuals before fusion.
+
+
+#### Sensor fusion manifest contract
+
+Each cloud entry must declare its own `coordinate_units` and `coordinate_frame_id`, and both must exactly match the manifest-level values. This guards against accidentally concatenating a camera-local cloud with a LiDAR-local cloud or mixing metres and millimetres. It does not calculate alignment: first register each sensor cloud using surveyed correspondences, then assign the shared frame ID only after reviewing the registration evidence.
