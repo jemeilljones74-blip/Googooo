@@ -275,3 +275,18 @@ Outputs are `cloud_fusion/fused_registered_cloud.csv`, `fused_registered_cloud.p
 #### Sensor fusion manifest contract
 
 Each cloud entry must declare its own `coordinate_units` and `coordinate_frame_id`, and both must exactly match the manifest-level values. This guards against accidentally concatenating a camera-local cloud with a LiDAR-local cloud or mixing metres and millimetres. It does not calculate alignment: first register each sensor cloud using surveyed correspondences, then assign the shared frame ID only after reviewing the registration evidence.
+
+
+### Evidence-based manufacturing qualification gate
+
+Prepare a JSON dossier that references the exact part revision and includes SHA-256 hashes for the geometry model, calibration evidence, dimensional inspection report, material certificate, manufacturing-process qualification evidence, and structural-validation report. The dossier must also state the dimensional acceptance criteria, calibration method and uncertainty, structural load cases, and independent engineering review details.
+
+Run the screening step without an input image:
+
+```bash
+python -m lumencad.cli --out-dir output \
+  --qualify-manifest path/to/qualification_dossier.json
+```
+
+The report is written to `output/manufacturing_qualification/manufacturing_qualification_report.json`. Missing evidence, missing hashes, hash mismatches, unapproved inspection/analysis, or incomplete review details block progression. A complete dossier is labeled only `ready_for_independent_release_authority_review`; the software always sets `manufacturing_release_authorized` to false. This automated screen is not a certification, regulatory approval, engineering sign-off, or manufacturing release. The responsible qualified authority must independently verify the design, evidence, applicable codes, and production controls.
+
