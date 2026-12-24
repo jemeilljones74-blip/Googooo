@@ -12,6 +12,7 @@ from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
+from lumencad.entitlements import Feature, development_free_entitlement, has_feature, require_feature, FeatureLockedError
 from lumencad.workspace import create_project, list_project_events, list_projects, update_project
 
 
@@ -19,6 +20,10 @@ def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
+    # Safe development default: FREE until a trusted authenticated billing adapter is installed.
+    entitlement = development_free_entitlement()
+    st.sidebar.caption(f"Development access: {entitlement.plan.value.upper()} plan")
+    st.sidebar.info("Paid capabilities remain locked until verified account billing is connected.")
 
     st.header("Project workspace")
     st.caption("Local project registry for organizing work. It stores project metadata only; it is not a secure multi-customer account or cloud storage system.")
@@ -91,74 +96,78 @@ def main() -> None:
         st.info("Check that the configured workspace database directory is writable.")
 
     st.header("Multi-view 3D reconstruction")
+    if not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
+        st.warning("🔒 Multi-view 3D reconstruction is a paid capability. Upgrade access will be available when customer accounts and billing are connected.")
+    if has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
     st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
-    multi_uploads = st.file_uploader(
-        "Upload 3 or more overlapping photographs",
-        type=["png", "jpg", "jpeg", "bmp", "tif", "tiff"],
-        accept_multiple_files=True,
-        key="multi_view_uploads",
-    )
-    multi_col1, multi_col2 = st.columns(2)
-    with multi_col1:
-        quality = st.selectbox("Reconstruction quality", ["low", "medium", "high"], index=1)
-        camera_model = st.selectbox("Camera model", ["OPENCV", "SIMPLE_RADIAL", "PINHOLE"], index=0)
-    with multi_col2:
-        colmap_executable = os.environ.get("LUMENCAD_COLMAP_EXECUTABLE", "colmap")
-        st.caption("COLMAP executable is configured by the hosting environment.")
-        scale_reference = st.text_input("Scale reference note (recorded only; does not calibrate)", placeholder="e.g. 100 mm calibration bar visible in every view", help="This text is stored as provenance only. It does not apply metric scale to the reconstruction; independently calibrate the resulting point cloud before dimensional use.")
-    run_mesh = st.checkbox("Attempt dense Poisson surface meshing", value=True)
-    if st.button("Run multi-view 3D reconstruction", type="primary", disabled=not multi_uploads):
-        if len(multi_uploads) < 3:
-            st.error("At least three overlapping photographs are required.")
-        elif len(multi_uploads) > 20:
-            st.error("A maximum of 20 photographs is allowed per reconstruction.")
-        else:
-            with st.spinner("Running camera calibration, feature matching, sparse reconstruction and dense stereo. This can take several minutes and may require a GPU."):
-                try:
-                    with tempfile.TemporaryDirectory(prefix="lumen-multiview-") as tmp:
-                        root = Path(tmp)
-                        image_dir = root / "images"
-                        image_dir.mkdir()
-                        allowed = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
-                        total_upload_bytes = 0
-                        for index, item in enumerate(multi_uploads):
-                            suffix = Path(item.name).suffix.lower()
-                            if suffix not in allowed:
-                                raise ValueError(f"Unsupported image type: {suffix}")
-                            payload = item.getvalue()
-                            validate_image_upload(item.name, payload, max_bytes=MAX_IMAGE_BYTES)
-                            total_upload_bytes += len(payload)
-                            if total_upload_bytes > 200 * 1024 * 1024:
-                                raise ValueError("Combined multi-view upload exceeds the 200 MiB session limit.")
-                            (image_dir / f"view_{index:04d}{suffix}").write_bytes(payload)
-                        output = root / "reconstruction"
-                        result = run_multiview_reconstruction(
-                            image_dir,
-                            output,
-                            colmap_executable=colmap_executable,
-                            camera_model=camera_model,
-                            quality=quality,
-                            scale_reference=scale_reference.strip() or None,
-                            create_mesh=run_mesh,
-                        )
-                        st.success(f"Reconstruction completed using {result['image_count']} photographs.")
-                        st.json({key: value for key, value in result.items() if key not in {"commands", "limitations"}})
-                        st.warning("The reconstruction uses arbitrary scale unless a physical reference is applied and independently verified. A point cloud or mesh is not automatically an editable parametric CAD model or manufacturing approval.")
-                        package = io.BytesIO()
-                        with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                            for path in output.rglob("*"):
-                                if path.is_file() and path.name != "database.db":
-                                    archive.write(path, arcname=str(path.relative_to(output)))
-                        st.download_button(
-                            "Download multi-view reconstruction package",
-                            package.getvalue(),
-                            "lumen-multiview-reconstruction.zip",
-                            "application/zip",
-                            type="primary",
-                        )
-                except Exception as exc:
-                    st.error(f"Multi-view reconstruction failed: {exc}")
-                    st.info("Confirm COLMAP is installed on the machine hosting this app and available on PATH. The standard hosted Streamlit service does not automatically include COLMAP.")
+        multi_uploads = st.file_uploader(
+            "Upload 3 or more overlapping photographs",
+            type=["png", "jpg", "jpeg", "bmp", "tif", "tiff"],
+            accept_multiple_files=True,
+            key="multi_view_uploads",
+        )
+        multi_col1, multi_col2 = st.columns(2)
+        with multi_col1:
+            quality = st.selectbox("Reconstruction quality", ["low", "medium", "high"], index=1)
+            camera_model = st.selectbox("Camera model", ["OPENCV", "SIMPLE_RADIAL", "PINHOLE"], index=0)
+        with multi_col2:
+            colmap_executable = os.environ.get("LUMENCAD_COLMAP_EXECUTABLE", "colmap")
+            st.caption("COLMAP executable is configured by the hosting environment.")
+            scale_reference = st.text_input("Scale reference note (recorded only; does not calibrate)", placeholder="e.g. 100 mm calibration bar visible in every view", help="This text is stored as provenance only. It does not apply metric scale to the reconstruction; independently calibrate the resulting point cloud before dimensional use.")
+        run_mesh = st.checkbox("Attempt dense Poisson surface meshing", value=True)
+        if st.button("Run multi-view 3D reconstruction", type="primary", disabled=not multi_uploads):
+            if len(multi_uploads) < 3:
+                st.error("At least three overlapping photographs are required.")
+            elif len(multi_uploads) > 20:
+                st.error("A maximum of 20 photographs is allowed per reconstruction.")
+            else:
+                with st.spinner("Running camera calibration, feature matching, sparse reconstruction and dense stereo. This can take several minutes and may require a GPU."):
+                    try:
+                        with tempfile.TemporaryDirectory(prefix="lumen-multiview-") as tmp:
+                            root = Path(tmp)
+                            image_dir = root / "images"
+                            image_dir.mkdir()
+                            allowed = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+                            total_upload_bytes = 0
+                            for index, item in enumerate(multi_uploads):
+                                suffix = Path(item.name).suffix.lower()
+                                if suffix not in allowed:
+                                    raise ValueError(f"Unsupported image type: {suffix}")
+                                payload = item.getvalue()
+                                validate_image_upload(item.name, payload, max_bytes=MAX_IMAGE_BYTES)
+                                total_upload_bytes += len(payload)
+                                if total_upload_bytes > 200 * 1024 * 1024:
+                                    raise ValueError("Combined multi-view upload exceeds the 200 MiB session limit.")
+                                (image_dir / f"view_{index:04d}{suffix}").write_bytes(payload)
+                            output = root / "reconstruction"
+                            result = run_multiview_reconstruction(
+                                image_dir,
+                                output,
+                                colmap_executable=colmap_executable,
+                                camera_model=camera_model,
+                                quality=quality,
+                                scale_reference=scale_reference.strip() or None,
+                                create_mesh=run_mesh,
+                            )
+                            st.success(f"Reconstruction completed using {result['image_count']} photographs.")
+                            st.json({key: value for key, value in result.items() if key not in {"commands", "limitations"}})
+                            st.warning("The reconstruction uses arbitrary scale unless a physical reference is applied and independently verified. A point cloud or mesh is not automatically an editable parametric CAD model or manufacturing approval.")
+                            package = io.BytesIO()
+                            with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                                for path in output.rglob("*"):
+                                    if path.is_file() and path.name != "database.db":
+                                        archive.write(path, arcname=str(path.relative_to(output)))
+                            st.download_button(
+                                "Download multi-view reconstruction package",
+                                package.getvalue(),
+                                "lumen-multiview-reconstruction.zip",
+                                "application/zip",
+                                type="primary",
+                            )
+                    except Exception as exc:
+                        st.error(f"Multi-view reconstruction failed: {exc}")
+                        st.info("Confirm COLMAP is installed on the machine hosting this app and available on PATH. The standard hosted Streamlit service does not automatically include COLMAP.")
+    
     st.divider()
 
     with st.sidebar:
@@ -194,7 +203,10 @@ def main() -> None:
         sf3d_python = os.environ.get("LUMENCAD_SF3D_PYTHON", "").strip() or None
         if not sf3d_repo:
             st.info("Single-image 3D inference is disabled until the hosting environment sets LUMENCAD_SF3D_REPO to an operator-managed backend directory.")
-        if st.button("Generate single-image 3D preview", disabled=not sf3d_repo):
+        if not has_feature(entitlement, Feature.SINGLE_IMAGE_3D):
+            st.info("🔒 Single-image 3D inference is reserved for the Studio plan.")
+        if st.button("Generate single-image 3D preview", disabled=(not sf3d_repo or not has_feature(entitlement, Feature.SINGLE_IMAGE_3D))):
+            require_feature(entitlement, Feature.SINGLE_IMAGE_3D)
             try:
                 with tempfile.TemporaryDirectory(prefix="lumen-single-view-") as tmp:
                     root = Path(tmp)
@@ -262,9 +274,17 @@ def main() -> None:
                 st.write("**Scale status:**", manifest["calibration"]["status"])
             st.image(str(output / "profile_preview.png"), caption="Detected contours overlaid on the source image — inspect for missed or false edges.", use_container_width=True)
             st.caption("Generated vector profile is available as an SVG download; inspect it before using the extrusion script.")
-            st.download_button("Download SVG profile", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
-            st.download_button("Download OpenSCAD model", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
-            st.download_button("Download provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
+            if has_feature(entitlement, Feature.SVG_EXPORT):
+                require_feature(entitlement, Feature.SVG_EXPORT)
+                st.download_button("Download SVG profile", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
+            else:
+                st.info("🔒 SVG export is included with the Project plan and above.")
+            if has_feature(entitlement, Feature.OPENSCAD_EXPORT):
+                require_feature(entitlement, Feature.OPENSCAD_EXPORT)
+                st.download_button("Download OpenSCAD model", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
+                st.download_button("Download provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
+            else:
+                st.info("🔒 OpenSCAD and provenance package exports are included with the Project plan and above.")
             package = io.BytesIO()
             with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
