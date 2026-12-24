@@ -345,3 +345,22 @@ The app also exposes an optional single-image visual mesh route through a separa
 The `lumencad.security` module provides upload filename normalization, image signature/size checks, SHA-256 file fingerprints, and an HMAC-linked JSONL audit chain. Supply `LUMEN_AUDIT_HMAC_KEY` from a deployment secret manager (minimum 32 bytes); never commit it or store it beside the log. The audit chain detects edits but is not immutable storage: production must export events to separately administered append-only/WORM storage.
 
 This is a security foundation, not a claim of a completed enterprise inventory vault. Before storing valuable inventory or confidential IP, deploy behind HTTPS and an identity provider with MFA, enforce least-privilege roles server-side, encrypt database/object storage and backups with managed keys, isolate production secrets, enable dependency/image scanning, rate limits, alerting, tested restores, and private repository access with branch protection and required reviews. Do not put passwords, API keys, recovery codes, or confidential asset records in Git.
+
+
+## Application sign-in (OIDC)
+
+The browser application now requires a verified OpenID Connect session before showing the CAD workspace. It uses Streamlit's maintained OIDC login flow; LUMEN CAD does not store passwords or implement its own token verification.
+
+1. Register a confidential OIDC web client with an identity provider that supports OpenID Connect discovery.
+2. Register the exact callback URL for the deployment, for example `https://YOUR_APP_HOST/oauth2callback`. For local development use `http://localhost:8501/oauth2callback`.
+3. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in the provider-issued values. Keep the real file out of Git.
+4. For hosted deployment, add the same values through the hosting platform's encrypted secret/configuration facility; do not commit them.
+5. Configure MFA and account lifecycle policies at the identity provider. Use separate OIDC clients and callback URLs for development, staging, and production.
+
+The app derives its stable principal from the OIDC `iss` and `sub` claims after Streamlit validates the OIDC session. Email is display-only and is not used as the account key. Missing issuer or subject claims fail closed.
+
+**Authorization and persistence boundary:** the app gates access through OIDC and persists projects/artifacts under a tenant key derived from the verified `iss` and `sub` claims. Project and artifact reads check that owner key; artifact names are constrained, stored under opaque generated filenames, and verified against SHA-256 on read. This local SQLite/filesystem backend is suitable for development or a single-instance deployment on a private persistent volume. It is not encrypted object storage, a horizontally scalable multi-region database, or a substitute for managed backups and key management. Do not store regulated or highly confidential material until encryption, access monitoring, backup/restore, retention/deletion, and deployment controls have been independently configured and tested.
+
+Set `LUMENCAD_DATA_DIR` to a private persistent mounted volume. If unset, the app uses `.lumencad-data` in the working directory; that default may be ephemeral on hosted platforms. The app warns when the variable is unset. Keep the directory private and out of Git. Project downloads are re-authorized on every read.
+
+**Still required before commercial production:** configure a real OIDC provider, MFA and encrypted deployment secrets; provision and test a persistent encrypted volume or managed database/private object store; implement and test backup/restore, retention/deletion/export and audit retention; deploy behind HTTPS with rate limits, monitoring and alerting; perform independent security review and tenant-isolation testing. Subscription billing and paid entitlements are not implemented.
