@@ -75,3 +75,61 @@ def test_pulse_echo_rejects_no_threshold_crossing_after_blanking(tmp_path):
             path, tmp_path / "out", sample_rate_hz=1_000_000,
             sound_velocity_m_s=4_000, blanking_time_s=0.0001,
         )
+
+
+import json
+
+
+def test_c_scan_builds_measured_position_map_without_interpolation(tmp_path):
+    first = np.zeros(1200)
+    first[500:503] = [0.6, 1.0, 0.4]
+    second = np.zeros(1200)
+    second[700:703] = [0.6, 1.0, 0.4]
+    np.save(tmp_path / "a.npy", first)
+    np.save(tmp_path / "b.npy", second)
+    manifest = {
+        "coordinate_units": "mm",
+        "scans": [
+            {"file": "a.npy", "x": 0, "y": 0},
+            {"file": "b.npy", "x": 25, "y": 0},
+        ],
+    }
+    manifest_path = tmp_path / "scans.json"
+    manifest_path.write_text(json.dumps(manifest))
+    report = build_c_scan(
+        manifest_path, tmp_path / "out",
+        sample_rate_hz=1_000_000, sound_velocity_m_s=4_000,
+        threshold_fraction=0.5,
+    )
+    assert report["scan_count"] == 2
+    assert report["points"][0]["candidate_depth_m"] == pytest.approx(1.0)
+    assert report["points"][1]["candidate_depth_m"] == pytest.approx(1.4)
+    csv_text = (tmp_path / "out" / "c_scan_points.csv").read_text()
+    assert "25.0" in csv_text
+    assert len(report["points"]) == 2
+
+
+def test_c_scan_rejects_missing_coordinate_units(tmp_path):
+    wave = np.zeros(100)
+    wave[50] = 1
+    np.save(tmp_path / "a.npy", wave)
+    manifest_path = tmp_path / "scans.json"
+    manifest_path.write_text(json.dumps({"scans": [{"file": "a.npy", "x": 0, "y": 0}]}))
+    with pytest.raises(ValueError, match="coordinate_units"):
+        build_c_scan(manifest_path, tmp_path / "out", 1_000_000, 4_000)
+
+
+def test_c_scan_rejects_inconsistent_acquisition_lengths(tmp_path):
+    a = np.zeros(100)
+    b = np.zeros(101)
+    a[50] = 1
+    b[50] = 1
+    np.save(tmp_path / "a.npy", a)
+    np.save(tmp_path / "b.npy", b)
+    manifest_path = tmp_path / "scans.json"
+    manifest_path.write_text(json.dumps({
+        "coordinate_units": "m",
+        "scans": [{"file": "a.npy", "x": 0, "y": 0}, {"file": "b.npy", "x": 1, "y": 0}],
+    }))
+    with pytest.raises(ValueError, match="same sample count"):
+        build_c_scan(manifest_path, tmp_path / "out", 1_000_000, 4_000)
