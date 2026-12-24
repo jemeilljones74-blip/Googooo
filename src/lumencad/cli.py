@@ -7,13 +7,15 @@ import subprocess
 from pathlib import Path
 
 from .pipeline import PipelineConfig, run_pipeline
-from .single_image import run_single_image_3d\nfrom .depth import run_depth_estimation\nfrom .pointcloud import backproject_depth_to_ply
+from .single_image import run_single_image_3d
+from .depth import run_depth_estimation
+from .pointcloud import backproject_depth_to_ply
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="lumencad",
-        description="Convert image outlines to SVG/SCAD and optionally infer a 3D mesh from one image."
+        description="Convert image outlines to SVG/SCAD and optionally infer 3D geometry."
     )
     parser.add_argument("image", help="Input image path")
     parser.add_argument("--out-dir", default="lumencad-output", help="Output directory")
@@ -25,10 +27,24 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-area", type=float, default=100.0)
     parser.add_argument("--simplify", type=float, default=1.5)
     parser.add_argument("--export-stl", action="store_true",
-                        help="Render the generated SCAD to STL using the OpenSCAD CLI")
+                        help="Render the generated SCAD to STL using OpenSCAD")
     parser.add_argument("--single-image-3d", action="store_true",
-                        help="Run the optional Stable Fast 3D single-image mesh backend")
-    parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")\n    parser.add_argument("--estimate-depth", action="store_true", help="Estimate relative monocular depth using Depth Anything V2")\n    parser.add_argument("--depth-model", default="depth-anything/Depth-Anything-V2-Small-hf", help="Hugging Face depth model ID")\n    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="Depth model inference device")\n    parser.add_argument("--backproject-depth", action="store_true", help="Back-project an existing depth .npy file into a PLY point cloud")\n    parser.add_argument("--depth-file", help="Depth .npy file; defaults to output/depth/depth_relative.npy")\n    parser.add_argument("--fx", type=float, help="Camera focal length fx in pixels, required for back-projection")\n    parser.add_argument("--fy", type=float, help="Camera focal length fy in pixels; defaults to fx")\n    parser.add_argument("--cx", type=float, help="Camera principal point x in pixels; defaults to image center")\n    parser.add_argument("--cy", type=float, help="Camera principal point y in pixels; defaults to image center")\n    parser.add_argument("--mask", help="Optional foreground mask image")\n    parser.add_argument("--point-stride", type=int, default=2, help="Pixel sampling stride for point cloud")
+                        help="Run optional Stable Fast 3D single-image mesh backend")
+    parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")
+    parser.add_argument("--estimate-depth", action="store_true",
+                        help="Estimate relative monocular depth using Depth Anything V2")
+    parser.add_argument("--depth-model", default="depth-anything/Depth-Anything-V2-Small-hf",
+                        help="Hugging Face depth model ID")
+    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    parser.add_argument("--backproject-depth", action="store_true",
+                        help="Back-project a depth .npy file into a PLY point cloud")
+    parser.add_argument("--depth-file", help="Depth .npy file; defaults to output/depth/depth_relative.npy")
+    parser.add_argument("--fx", type=float, help="Camera focal length fx in pixels, required for back-projection")
+    parser.add_argument("--fy", type=float, help="Camera focal length fy in pixels; defaults to fx")
+    parser.add_argument("--cx", type=float, help="Camera principal point x in pixels; defaults to image center")
+    parser.add_argument("--cy", type=float, help="Camera principal point y in pixels; defaults to image center")
+    parser.add_argument("--mask", help="Optional foreground mask image")
+    parser.add_argument("--point-stride", type=int, default=2, help="Pixel sampling stride for point cloud")
     return parser
 
 
@@ -44,11 +60,12 @@ def main() -> None:
         reference_mm=args.reference_mm,
     )
     result = run_pipeline(args.image, args.out_dir, cfg)
+    out = Path(args.out_dir).expanduser().resolve()
+
     if args.export_stl:
         openscad = shutil.which("openscad")
         if not openscad:
             raise SystemExit("--export-stl requires OpenSCAD installed and available on PATH.")
-        out = Path(args.out_dir).expanduser().resolve()
         stl = out / "profile.stl"
         completed = subprocess.run(
             [openscad, "-o", str(stl), str(out / "profile.scad")],
@@ -58,14 +75,38 @@ def main() -> None:
             raise SystemExit("OpenSCAD STL export failed:\\n" + completed.stderr[-4000:])
         result["outputs"].append("profile.stl")
         result["stl_export"] = "success"
+
     if args.single_image_3d:
         if not args.sf3d_repo:
             raise SystemExit("--single-image-3d requires --sf3d-repo pointing to an installed SF3D repository.")
         result["single_image_3d"] = run_single_image_3d(args.image, args.out_dir, args.sf3d_repo)
         result["outputs"].append(result["single_image_3d"]["backend_output"])
-    (Path(args.out_dir).expanduser().resolve() / "manifest.json").write_text(
-        json.dumps(result, indent=2), encoding="utf-8"
-    )
+
+    if args.estimate_depth:
+        depth_result = run_depth_estimation(
+            args.image, out / "depth", model_id=args.depth_model, device=args.device
+        )
+        result["depth_estimation"] = depth_result
+        result["outputs"].extend([f"depth/{name}" for name in depth_result["outputs"]])
+        result["outputs"].append("depth/depth_manifest.json")
+
+    if args.backproject_depth:
+        if args.fx is None:
+            raise SystemExit("--backproject-depth requires --fx (camera focal length in pixels).")
+        depth_path = Path(args.depth_file).expanduser() if args.depth_file else out / "depth" / "depth_relative.npy"
+        cloud_result = backproject_depth_to_ply(
+            args.image, depth_path, out / "point_cloud",
+            fx=args.fx, fy=args.fy, cx=args.cx, cy=args.cy,
+            mask_path=args.mask, stride=args.point_stride
+        )
+        result["point_cloud"] = cloud_result
+        result["outputs"].extend([
+            "point_cloud/depth_point_cloud.ply",
+            "point_cloud/point_cloud_manifest.json",
+        ])
+
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "manifest.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps(result, indent=2))
 
 
