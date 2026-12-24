@@ -20,6 +20,21 @@ def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
+
+    # Fail closed in production: this Streamlit UI still uses a local SQLite
+    # workspace and has no server-managed login/session boundary. Never expose
+    # that workspace as a multi-customer production service.
+    runtime_environment = os.environ.get("LUMENCAD_ENV", "development").strip().lower()
+    if runtime_environment in {"production", "prod"}:
+        st.error("LUMEN CAD customer access is not enabled on this deployment.")
+        st.warning(
+            "Production access is blocked until server-managed authentication, "
+            "tenant-scoped project persistence, private object storage, and "
+            "server-side entitlement checks are deployed and independently tested. "
+            "No local SQLite workspace or paid checkout is exposed in production mode."
+        )
+        st.stop()
+
     # Safe development default: FREE until a trusted authenticated billing adapter is installed.
     entitlement = development_free_entitlement()
     st.sidebar.caption(f"Current access: {entitlement.plan.value.upper()} plan")
