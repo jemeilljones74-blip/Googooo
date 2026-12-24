@@ -31,7 +31,6 @@ PLAN_FEATURES = {
     Plan.FREE: frozenset({Feature.BASIC_PROFILE}),
     Plan.PROJECT: frozenset({
         Feature.BASIC_PROFILE, Feature.SVG_EXPORT, Feature.OPENSCAD_EXPORT,
-        Feature.MULTIVIEW_RECONSTRUCTION,
     }),
     Plan.STUDIO: frozenset(Feature),
 }
@@ -70,6 +69,11 @@ def locked_features(entitlement: Entitlement) -> frozenset[Feature]:
     if not entitlement.active:
         return frozenset(Feature)
     return frozenset(Feature) - PLAN_FEATURES[entitlement.plan]
+
+
+def plan_summary() -> dict[Plan, frozenset[Feature]]:
+    """Return immutable server-defined plan capabilities for product UI."""
+    return {plan: features for plan, features in PLAN_FEATURES.items()}
 
 
 def development_free_entitlement() -> Entitlement:
