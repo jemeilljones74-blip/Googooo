@@ -12,6 +12,7 @@ dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9"]
 
 [project.optional-dependencies]
 app = ["streamlit>=1.36"]
+auth = ["supabase>=2.0"]
 vision = ["torch>=2.2", "transformers>=4.45", "pillow>=10"]
 geometry = ["open3d>=0.18"]
 
