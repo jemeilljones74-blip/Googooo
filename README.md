@@ -21,7 +21,23 @@ Optional reference scale (only when the reference is in a compatible plane and p
 python -m lumencad.cli input.jpg --out-dir output --reference-pixels 420 --reference-mm 84
 ```
 
-### 2. Optional single-image 3D mesh path
+### 2. Optional monocular depth path
+
+Install the optional vision dependencies:
+
+```bash
+pip install -e ".[vision]"
+```
+
+Estimate a relative depth map from one photograph:
+
+```bash
+python -m lumencad.cli input.jpg --out-dir output --estimate-depth --device auto
+```
+
+Artifacts are written to `output/depth/`: a float32 NumPy depth array, a 16-bit preview, and a JSON manifest. The default Depth Anything V2 Small model output is treated as relative model depth, not calibrated metric distance. The manifest records that distinction. GPU inference is optional; CPU inference may be slower.
+
+### 3. Optional single-image 3D mesh path
 An adapter now invokes the official Stable Fast 3D repository as an optional backend. It is intentionally not bundled into the lightweight core because the model has separate PyTorch/CUDA requirements, model-weight access conditions, and license terms.
 
 1. Review the SF3D source and model terms: https://github.com/Stability-AI/stable-fast-3d and https://huggingface.co/stabilityai/stable-fast-3d
@@ -55,7 +71,7 @@ The full equations, uncertainty handling, plugin architecture, and acceptance ga
 - Open3D: point-cloud processing and surface reconstruction.
 - FreeCAD / Open CASCADE: downstream parametric CAD and STEP workflows.
 
-These are integration candidates, not all installed dependencies. Each model/runtime must be installed and license-reviewed separately. The SF3D adapter is implemented; depth fusion, segmentation integration, mesh-to-parametric-CAD fitting, and STEP round-trip validation remain in development.
+These are integration candidates, not all installed dependencies. Each model/runtime must be installed and license-reviewed separately. The SF3D adapter and a separate Depth Anything V2 depth-estimation adapter are implemented. Their outputs are currently separate artifacts; automated depth/mesh fusion, segmentation integration, mesh-to-parametric-CAD fitting, and STEP round-trip validation remain in development.
 
 ## Evidence and engineering limits
 
