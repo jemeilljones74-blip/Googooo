@@ -86,13 +86,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    sonar_only = (args.analyze_sonar or args.build_cscan) and args.image is None
+    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud\n    sonar_only = sonar_operations and args.image is None
     image_operations = any((
         args.export_stl, args.single_image_3d, args.export_step,
         args.analyze_geometry, args.compare_clouds, args.validate_mesh,
-        args.segment, args.estimate_depth, args.backproject_depth, args.export_sonar_point_cloud,
+        args.segment, args.estimate_depth, args.backproject_depth,
     ))
-    if args.image is None and (not (args.analyze_sonar or args.build_cscan) or image_operations):
+    if args.image is None and (not sonar_operations or image_operations):
         raise SystemExit("An input image is required unless running sonar-only analysis.")
     out = Path(args.out_dir).expanduser().resolve()
     if sonar_only:
