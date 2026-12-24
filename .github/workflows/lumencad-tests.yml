@@ -39,3 +39,19 @@ jobs:
           PY
           lumencad ci-demo.png --out-dir ci-output --export-stl
           test -s ci-output/profile.stl
+      - name: Build container image
+        run: docker build -t lumencad-ci .
+      - name: Smoke-test container health endpoint
+        run: |
+          docker run -d --name lumencad-ci -p 8501:8501 lumencad-ci
+          for attempt in $(seq 1 30); do
+            if curl --fail http://127.0.0.1:8501/_stcore/health; then
+              docker logs lumencad-ci
+              docker rm -f lumencad-ci
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs lumencad-ci
+          docker rm -f lumencad-ci
+          exit 1
