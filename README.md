@@ -345,3 +345,18 @@ The app also exposes an optional single-image visual mesh route through a separa
 The `lumencad.security` module provides upload filename normalization, image signature/size checks, SHA-256 file fingerprints, and an HMAC-linked JSONL audit chain. Supply `LUMEN_AUDIT_HMAC_KEY` from a deployment secret manager (minimum 32 bytes); never commit it or store it beside the log. The audit chain detects edits but is not immutable storage: production must export events to separately administered append-only/WORM storage.
 
 This is a security foundation, not a claim of a completed enterprise inventory vault. Before storing valuable inventory or confidential IP, deploy behind HTTPS and an identity provider with MFA, enforce least-privilege roles server-side, encrypt database/object storage and backups with managed keys, isolate production secrets, enable dependency/image scanning, rate limits, alerting, tested restores, and private repository access with branch protection and required reviews. Do not put passwords, API keys, recovery codes, or confidential asset records in Git.
+
+
+## Application sign-in (OIDC)
+
+The browser application now requires a verified OpenID Connect session before showing the CAD workspace. It uses Streamlit's maintained OIDC login flow; LUMEN CAD does not store passwords or implement its own token verification.
+
+1. Register a confidential OIDC web client with an identity provider that supports OpenID Connect discovery.
+2. Register the exact callback URL for the deployment, for example `https://YOUR_APP_HOST/oauth2callback`. For local development use `http://localhost:8501/oauth2callback`.
+3. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in the provider-issued values. Keep the real file out of Git.
+4. For hosted deployment, add the same values through the hosting platform's encrypted secret/configuration facility; do not commit them.
+5. Configure MFA and account lifecycle policies at the identity provider. Use separate OIDC clients and callback URLs for development, staging, and production.
+
+The app derives its stable principal from the OIDC `iss` and `sub` claims after Streamlit validates the OIDC session. Email is display-only and is not used as the account key. Missing issuer or subject claims fail closed.
+
+**Authorization boundary:** this change gates the Streamlit workspace behind sign-in; it does not yet provide persistent tenant records, project-level ownership checks, private object storage, or paid entitlements. Those controls must be implemented before confidential multi-customer projects or paid downloads are enabled. Configure the provider and secrets before deploying this branch. The example values are placeholders and cannot authenticate anyone.
