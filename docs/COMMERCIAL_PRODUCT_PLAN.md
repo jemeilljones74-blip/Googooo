@@ -41,7 +41,7 @@ The product uses a free-to-start model. The free tier demonstrates the core valu
 | Project | Everything in Free plus SVG export, OpenSCAD export, provenance manifest, complete CAD package | Primary paid conversion: customers pay to take usable files and evidence out of the workspace |
 | Studio | Everything in Project plus single-image AI 3D inference, team workspace, priority processing, and advanced reports | Premium tier for high-value inference and collaborative workflows |
 
-**Recommended monetization focus:** keep basic processing and preview free; make the downloadable CAD deliverable package the main Project upgrade value; keep multi-view reconstruction free; reserve single-image AI 3D inference and team/advanced workflows for Studio. This creates a clear reason to upgrade without making the free experience useless.
+**Recommended monetization focus:** keep basic processing, on-screen previews, and multi-view reconstruction free; make SVG/OpenSCAD/provenance and reconstruction-package downloads the main Project upgrade value; reserve single-image AI 3D inference and team/advanced workflows for Studio. This creates a clear reason to upgrade without making the free experience useless.
 
 Specific dollar prices are not set yet. Treat price points as hypotheses to validate through interviews and pilot conversions. Do not publish a price, accept payment, or promise a service level until delivery cost, demand, support effort, refund/acceptance terms, and unit economics are known.
 
@@ -82,18 +82,18 @@ The current code has a server-defined entitlement matrix and the UI displays the
 - Validated pricing and unit economics.
 - Payment provider integration using hosted checkout; never store card data in LUMEN.
 - Subscription/payment lifecycle, invoices/receipts, refunds, cancellations, and account closure.
-- Quotas, usage metering, billing reconciliation, and support escalation.
+- Quotas, usage metering, billing reconciliation, and support escalation. Usage-based charges must be based on server-recorded completed jobs, transparent units and limits, idempotent billing events, and a customer-visible usage history; never charge for failed or duplicate jobs.
 - Terms, privacy notice, IP/data handling terms, and jurisdiction-specific legal review.
 
 ## Immediate implementation sequence
 
 1. Keep the current local app as a development prototype; do not use it for confidential customer uploads.
-2. Build project-linked processing jobs and versioned deliverable records.
-3. Replace local-only SQLite and temporary-file assumptions with tenant-aware durable storage behind server-side authorization.
-4. Add a managed authentication layer and security tests before inviting external users.
-5. Run a limited pilot using synthetic, public, or contractually approved non-sensitive material.
-6. Validate pricing and delivery economics.
-7. Add hosted checkout and subscription controls only after the security and pilot gates pass.
+2. Build project-linked processing jobs, versioned deliverable records, and a server-side usage ledger.\n3. Keep multi-view reconstruction available in Free, but gate downloadable reconstruction packages behind Project. Meter paid compute add-ons only after authenticated account identity, job lifecycle tracking, and billing reconciliation exist.
+4. Replace local-only SQLite and temporary-file assumptions with tenant-aware durable storage behind server-side authorization.
+5. Add a managed authentication layer and security tests before inviting external users.
+6. Run a limited pilot using synthetic, public, or contractually approved non-sensitive material.
+7. Validate pricing and delivery economics.
+8. Add hosted checkout and subscription controls only after the security and pilot gates pass.
 
 ## Current status
 
@@ -110,7 +110,8 @@ Feature access is enforced through the server-side entitlement module (`lumencad
 | Basic contour extraction and on-screen preview | Included | Included | Included |
 | SVG export | Locked | Included | Included |
 | OpenSCAD and provenance exports | Locked | Included | Included |
-| Multi-view 3D reconstruction | Included | Included | Included |
+| Multi-view 3D reconstruction (run + on-screen results) | Included | Included | Included |
+| Download multi-view reconstruction package | Locked | Included | Included |
 | Single-image 3D inference | Locked | Locked | Included |
 | Team workspace and priority processing | Locked | Locked | Included |
 
