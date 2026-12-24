@@ -47,6 +47,8 @@ def _read_image(path: Path) -> np.ndarray:
     image = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError(f"Could not read image: {path}")
+    if image.shape[0] * image.shape[1] > 50_000_000:
+        raise ValueError("Image exceeds the 50-megapixel processing limit.")
     return image
 
 
@@ -97,6 +99,7 @@ def _svg_text(contours: list[np.ndarray], size: tuple[int, int], scale: float) -
 def run_pipeline(image_path: str | Path, out_dir: str | Path,
                  config: PipelineConfig | None = None) -> dict:
     cfg = config or PipelineConfig()
+    _validate_config(cfg)
     source = Path(image_path).expanduser().resolve()
     destination = Path(out_dir).expanduser().resolve()
     if not source.is_file():
@@ -146,7 +149,9 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
             "status": "calibrated_from_user_reference" if calibrated else "uncalibrated",
             "reference_pixels": cfg.reference_pixels,
             "reference_mm": cfg.reference_mm,
-            "mm_per_pixel": mm_per_pixel,\n            "coordinate_unit": "mm" if calibrated else "source_pixel_units",\n            "scale_is_independently_verified": False,
+            "mm_per_pixel": mm_per_pixel,
+            "coordinate_unit": "mm" if calibrated else "source_pixel_units",
+            "scale_is_independently_verified": False,
         },
         "extrusion_depth_mm": cfg.extrusion_mm,
         "processing": asdict(cfg),
@@ -154,7 +159,8 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
         "limitations": [
             "Visible 2D contours only; no hidden geometry inferred.",
             "Extrusion depth is user-selected, not measured from the source image.",
-            "Uncalibrated profiles have no verified real-world scale.",\n            "A user-provided reference establishes a scale factor but is not independently verified by this software.",
+            "Uncalibrated profiles have no verified real-world scale.",
+            "A user-provided reference establishes a scale factor but is not independently verified by this software.",
             "Contours may include shadows, texture, or background edges and require review.",
             "Not a manufacturing-release engineering model.",
         ],
