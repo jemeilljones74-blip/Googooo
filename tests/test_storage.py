@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from lumencad.storage import ProjectStore
@@ -48,9 +46,10 @@ def test_artifact_integrity_is_checked(tmp_path):
     artifact = store.add_artifact(
         "issuer", "subject", project, "model.stl", b"correct", "model/stl"
     )
-    row = store._connect().execute(
-        "SELECT storage_name FROM artifacts WHERE id = ?", (artifact,)
-    ).fetchone()
+    with store._connect() as db:
+        row = db.execute(
+            "SELECT storage_name FROM artifacts WHERE id = ?", (artifact,)
+        ).fetchone()
     (store.blob_root / row["storage_name"]).write_bytes(b"tampered")
     with pytest.raises(IOError):
         store.read_artifact("issuer", "subject", artifact)
