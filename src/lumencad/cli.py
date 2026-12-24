@@ -17,6 +17,7 @@ from .geometry_analysis import analyze_mesh_geometry
 from .deviation_analysis import compare_registered_point_clouds
 from .sonar import analyze_pulse_echo, build_c_scan, export_c_scan_point_cloud
 from .registration import register_corresponding_points
+from .cloud_fusion import fuse_registered_clouds
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -68,6 +69,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--register-correspondences", action="store_true", help="Rigidly register explicitly paired 3D control points")
     parser.add_argument("--correspondence-file", help="JSON file containing coordinate_units and paired source/reference XYZ points")
     parser.add_argument("--registration-cloud-csv", help="Optional source XYZ CSV to register (overrides source_cloud_csv in JSON)")
+    parser.add_argument("--fuse-registered-clouds", action="store_true", help="Concatenate clouds already registered into one common coordinate frame")
+    parser.add_argument("--fusion-manifest", help="JSON manifest listing registered XYZ CSV clouds, shared units, and coordinate frame ID")
     parser.add_argument("--source-cloud", help="Source PLY point cloud")
     parser.add_argument("--reference-cloud", help="Reference PLY point cloud")
     parser.add_argument("--coordinate-units", choices=["mm", "cm", "m", "in", "ft"], help="Explicit shared coordinate units for point-cloud comparison")
@@ -90,7 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud or args.register_correspondences
+    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud or args.register_correspondences or args.fuse_registered_clouds
     sonar_only = sonar_operations and args.image is None
     image_operations = any((
         args.export_stl, args.single_image_3d, args.export_step,
@@ -177,6 +180,13 @@ def main() -> None:
         )
         result["registration"] = registration
         result["outputs"].extend("registration/" + name for name in registration["outputs"])
+
+    if args.fuse_registered_clouds:
+        if not args.fusion_manifest:
+            raise SystemExit("--fuse-registered-clouds requires --fusion-manifest.")
+        fusion = fuse_registered_clouds(args.fusion_manifest, out / "cloud_fusion")
+        result["cloud_fusion"] = fusion
+        result["outputs"].extend("cloud_fusion/" + name for name in fusion["outputs"])
 
     if args.build_cscan:
         if not args.sonar_scan_manifest or args.sonar_sample_rate is None or args.sonar_velocity is None:
