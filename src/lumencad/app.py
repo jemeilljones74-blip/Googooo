@@ -52,6 +52,8 @@ def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
     store = ProjectStore.from_environment()
+    if hasattr(store, "initialize_schema"):
+        store.initialize_schema()
     _render_saved_projects(store, principal)
     if not os.environ.get("LUMENCAD_DATA_DIR"):
         st.sidebar.warning(
