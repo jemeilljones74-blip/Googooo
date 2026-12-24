@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "project_id": "PROJECT-ID",
+  "capture_id": "CAPTURE-ID",
+  "captured_at": "ISO-8601 timestamp",
+  "coordinate_frame": {
+    "frame_id": "site-local",
+    "units": "unknown",
+    "right_handed": null,
+    "definition": "operator documented frame"
+  },
+  "sources": [
+    {
+      "artifact_id": "SOURCE-001",
+      "path_or_uri": "relative/path/or-controlled-uri",
+      "media_type": "image/jpeg",
+      "sha256": "64-character-lowercase-hex",
+      "capture_method": "phone_camera",
+      "measurement_class": "observed_image",
+      "model_or_device": null
+    }
+  ],
+  "calibration": {
+    "status": "not_calibrated",
+    "method": null,
+    "scale_reference": null,
+    "camera_intrinsics": null,
+    "uncertainty": {
+      "value": null,
+      "unit": null,
+      "status": "not_quantified"
+    }
+  },
+  "measurements": [
+    {
+      "measurement_id": "M-001",
+      "name": "example_dimension",
+      "value": null,
+      "unit": null,
+      "evidence_class": "unknown",
+      "uncertainty": {
+        "value": null,
+        "unit": null,
+        "status": "not_quantified"
+      },
+      "source_artifact_ids": [],
+      "method": null,
+      "review_status": "unreviewed"
+    }
+  ],
+  "limitations": [
+    "No physical dimensions are asserted without documented metric calibration.",
+    "Occluded and hidden conditions remain unknown."
+  ]
+}
