@@ -43,12 +43,13 @@ class ProjectStore:
 
     @classmethod
     def from_environment(cls):
-        # Cloud Run selects managed storage only when both services are configured.
+        # Railway managed storage is selected only when all service settings exist.
         database_url = os.environ.get("DATABASE_URL")
-        bucket_name = os.environ.get("LUMENCAD_GCS_BUCKET")
-        if database_url or bucket_name:
-            if not database_url or not bucket_name:
-                raise RuntimeError("DATABASE_URL and LUMENCAD_GCS_BUCKET must be configured together")
+        bucket_name = os.environ.get("LUMENCAD_S3_BUCKET")
+        s3_settings = ("LUMENCAD_S3_ENDPOINT", "LUMENCAD_S3_ACCESS_KEY_ID", "LUMENCAD_S3_SECRET_ACCESS_KEY")
+        if database_url or bucket_name or any(os.environ.get(k) for k in s3_settings):
+            if not database_url or not bucket_name or not all(os.environ.get(k) for k in s3_settings):
+                raise RuntimeError("DATABASE_URL and all LUMENCAD_S3_* settings must be configured together")
             from lumencad.cloud_storage import CloudProjectStore
             return CloudProjectStore(database_url, bucket_name)
         return cls(os.environ.get("LUMENCAD_DATA_DIR", ".lumencad-data"))
