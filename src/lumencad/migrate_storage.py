@@ -16,7 +16,7 @@ from lumencad.cloud_storage import CloudProjectStore
 def migrate(source_dir: str) -> tuple[int, int]:
     source = ProjectStore(source_dir)
     target = CloudProjectStore.from_environment()
-    target._initialize()
+    target.initialize_schema()
     db = sqlite3.connect(source.database)
     db.row_factory = sqlite3.Row
     projects = db.execute(
