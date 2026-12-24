@@ -102,6 +102,23 @@ python -m lumencad.cli input.jpg --out-dir output \
 
 The report records vertex/triangle counts, axis-aligned bounds, watertightness, manifold checks, and self-intersection status. These are mesh-quality diagnostics, not proof of dimensional accuracy, material performance, or manufacturing readiness.
 
+### Registered point-cloud comparison
+
+With Open3D installed, compare a site capture point cloud against a reference point cloud:
+
+```bash
+python -m lumencad.cli input.jpg --out-dir output \
+  --compare-clouds \
+  --source-cloud site_capture.ply \
+  --reference-cloud approved_reference.ply \
+  --coordinate-units mm \
+  --icp-distance 10
+```
+
+Optionally provide a project-approved comparison tolerance and downsampling size using `--project-tolerance` and `--comparison-voxel-size`. Both clouds must already use the same declared coordinate units and a compatible coordinate convention. ICP estimates a rigid alignment and reports fitness/RMSE; the deviation report includes one-way nearest-neighbor mean, RMS, P95, and maximum distances. Registration residual and surface deviation are separate quantities.
+
+No conformance determination is made without project-specific acceptance criteria and qualified review. One-way nearest-neighbor distances are not a symmetric Hausdorff distance. Poor overlap, incorrect coordinate units, or incorrect registration can invalidate the comparison.
+
 ### Mesh geometry measurements
 
 Install the optional geometry dependency:
