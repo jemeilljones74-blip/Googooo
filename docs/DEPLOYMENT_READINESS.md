@@ -75,3 +75,12 @@ Do not enable public paid-customer onboarding until each gate is implemented and
 The repository includes a Dockerfile, a Streamlit health endpoint, and a GitHub Actions workflow that runs unit tests, an image-to-STL integration check, a container build, and a container health smoke test. A passing workflow is evidence for those checks only; it does not establish tenant isolation, secure hosted storage, billing correctness, production security, or manufacturing suitability.
 
 The local workspace and usage ledger are development components. They do not provide authenticated customer accounts, production-grade multi-tenant isolation, or a payment system. No paid plan should be represented as active until those integrations are deployed and tested.
+
+
+## Deployment provider decision — 2026-12-24
+
+The Cloudflare Git integration reported the preview for commit `e2c60cf8a3101e22a5390238571c099a7e131326` as **Failed / Not deployed**. This repository's application entrypoint is Python/Streamlit and its supported runtime is the Docker image listening on port 8501. A JavaScript edge Worker is not a compatible runtime for this process. Do not interpret the Cloudflare preview as a deployed LUMEN CAD application or attempt to resolve it by publishing the local SQLite workspace.
+
+**Selected deployment interface:** a managed container service or VM/container platform that supports the repository Dockerfile, HTTPS ingress, environment secret injection, health checks, persistent managed services, resource limits, and private networking. The host must expose the container's port 8501 behind HTTPS and probe `/_stcore/health`.
+
+**Current evidence:** GitHub Actions runs `51673765659` and `51673759673` completed successfully for commit `e2c60cf8a3101e22a5390238571c099a7e131326`. Those checks include repository test/build steps, not a live deployment. No production container host or live Supabase project has been configured or verified. Keep production mode fail-closed and checkout disabled until live acceptance gates pass.
