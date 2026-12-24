@@ -41,7 +41,7 @@ class CloudProjectStore:
     def _connect(self):
         return self._psycopg.connect(self._database_url)
 
-    def _initialize(self) -> None:
+    def initialize_schema(self) -> None:
         with self._connect() as db:
             with db.cursor() as cur:
                 cur.execute("""
