@@ -8,7 +8,11 @@ version = "0.1.0"
 description = "Image-to-2D-profile and OpenSCAD extrusion pipeline"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9"]\n\n[project.optional-dependencies]\nvision = ["torch>=2.2", "transformers>=4.45", "pillow>=10"]\ngeometry = ["open3d>=0.18"]
+dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9"]
+
+[project.optional-dependencies]
+vision = ["torch>=2.2", "transformers>=4.45", "pillow>=10"]
+geometry = ["open3d>=0.18"]
 
 [project.scripts]
 lumencad = "lumencad.cli:main"
