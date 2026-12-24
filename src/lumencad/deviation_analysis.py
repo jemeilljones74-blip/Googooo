@@ -12,6 +12,7 @@ def compare_registered_point_clouds(
     reference_path: str | Path,
     output_dir: str | Path,
     max_correspondence_distance: float,
+    coordinate_units: str,
     project_tolerance: float | None = None,
     voxel_size: float | None = None,
 ) -> dict:
@@ -27,6 +28,8 @@ def compare_registered_point_clouds(
         raise FileNotFoundError(source)
     if not reference.is_file():
         raise FileNotFoundError(reference)
+    if coordinate_units not in {"mm", "cm", "m", "in", "ft"}:
+        raise ValueError("coordinate_units must be one of mm, cm, m, in, ft.")
     if not np.isfinite(max_correspondence_distance) or max_correspondence_distance <= 0:
         raise ValueError("max_correspondence_distance must be positive and finite.")
     if project_tolerance is not None and (not np.isfinite(project_tolerance) or project_tolerance <= 0):
@@ -67,7 +70,7 @@ def compare_registered_point_clouds(
     report = {
         "source": {"filename": source.name, "sha256": hashlib.sha256(source.read_bytes()).hexdigest()},
         "reference": {"filename": reference.name, "sha256": hashlib.sha256(reference.read_bytes()).hexdigest()},
-        "coordinate_units": "must_be_declared_metric_units_by_operator",
+        "coordinate_units": coordinate_units,
         "registration": {
             "algorithm": "Open3D point-to-point ICP",
             "transformation_source_to_reference": np.asarray(result.transformation).tolist(),
