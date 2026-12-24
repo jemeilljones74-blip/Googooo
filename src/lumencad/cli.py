@@ -10,6 +10,7 @@ from .pipeline import PipelineConfig, run_pipeline
 from .single_image import run_single_image_3d
 from .depth import run_depth_estimation
 from .pointcloud import backproject_depth_to_ply
+from .segmentation import run_sam2_segmentation
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -45,6 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cy", type=float, help="Camera principal point y in pixels; defaults to image center")
     parser.add_argument("--mask", help="Optional foreground mask image")
     parser.add_argument("--point-stride", type=int, default=2, help="Pixel sampling stride for point cloud")
+    parser.add_argument("--segment", action="store_true", help="Generate SAM2 segmentation mask candidates")
+    parser.add_argument("--sam2-checkpoint", help="Path to locally installed SAM2 checkpoint")
+    parser.add_argument("--sam2-config", help="SAM2 model config name/path from the official SAM2 installation")
+    parser.add_argument("--sam2-points-per-side", type=int, default=32)
     return parser
 
 
@@ -81,6 +86,20 @@ def main() -> None:
             raise SystemExit("--single-image-3d requires --sf3d-repo pointing to an installed SF3D repository.")
         result["single_image_3d"] = run_single_image_3d(args.image, args.out_dir, args.sf3d_repo)
         result["outputs"].append(result["single_image_3d"]["backend_output"])
+
+    if args.segment:
+        if not args.sam2_checkpoint or not args.sam2_config:
+            raise SystemExit("--segment requires --sam2-checkpoint and --sam2-config.")
+        segmentation = run_sam2_segmentation(
+            args.image, out / "segmentation", args.sam2_checkpoint,
+            args.sam2_config, device=args.device,
+            points_per_side=args.sam2_points_per_side,
+        )
+        result["segmentation"] = segmentation
+        result["outputs"].append("segmentation/segmentation_manifest.json")
+        result["outputs"].extend(
+            f"segmentation/{candidate[\"file\"]}" for candidate in segmentation["candidates"]
+        )
 
     if args.estimate_depth:
         depth_result = run_depth_estimation(
