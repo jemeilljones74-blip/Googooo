@@ -90,7 +90,7 @@ def main() -> None:
         args.analyze_geometry, args.compare_clouds, args.validate_mesh,
         args.segment, args.estimate_depth, args.backproject_depth,
     ))
-    if args.image is None and (not args.analyze_sonar or image_operations):
+    if args.image is None and (not (args.analyze_sonar or args.build_cscan) or image_operations):
         raise SystemExit("An input image is required unless running sonar-only analysis.")
     out = Path(args.out_dir).expanduser().resolve()
     if sonar_only:
