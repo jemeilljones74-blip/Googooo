@@ -251,6 +251,7 @@ def main() -> None:
             with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
                     archive.write(output / filename, arcname=filename)
+                archive.write(source, arcname=f"source/source_image{source.suffix.lower()}")
             st.download_button(
                 "Download complete CAD package",
                 package.getvalue(),
