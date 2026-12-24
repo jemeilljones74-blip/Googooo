@@ -25,7 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="lumencad",
         description="Convert image outlines to SVG/SCAD and optionally infer 3D geometry."
     )
-    parser.add_argument("image", nargs="?", help="Input image path (not required for sonar-only analysis)")
+    parser.add_argument("image", nargs="?", help="Input image path (not required for sonar, registration, or fusion-only operations)")
     parser.add_argument("--out-dir", default="lumencad-output", help="Output directory")
     parser.add_argument("--extrusion", type=float, default=5.0, help="User-selected extrusion depth in mm")
     parser.add_argument("--reference-pixels", type=float, help="Pixel span of a known reference length")
@@ -93,17 +93,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud or args.register_correspondences or args.fuse_registered_clouds
-    sonar_only = sonar_operations and args.image is None
+    data_operations = (args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud
+                       or args.register_correspondences or args.fuse_registered_clouds)
+    data_only = data_operations and args.image is None
     image_operations = any((
         args.export_stl, args.single_image_3d, args.export_step,
         args.analyze_geometry, args.compare_clouds, args.validate_mesh,
         args.segment, args.estimate_depth, args.backproject_depth,
     ))
-    if args.image is None and (not sonar_operations or image_operations):
+    if args.image is None and (not data_operations or image_operations):
         raise SystemExit("An input image is required unless running sonar-only analysis.")
     out = Path(args.out_dir).expanduser().resolve()
-    if sonar_only:
+    if data_only:
         result = {"outputs": []}
     else:
         cfg = PipelineConfig(
