@@ -10,7 +10,7 @@ SUPPORTED = {'.jpg', '.jpeg', '.png', '.tif', '.tiff', '.bmp'}
 
 def run_multiview_reconstruction(image_dir, output_dir, colmap_executable='colmap',
                                 camera_model='OPENCV', quality='medium',
-                                min_images=3, scale_reference=None):
+                                min_images=3, scale_reference=None, create_mesh=False):
     """Run COLMAP SfM and dense stereo on a folder of overlapping photographs.
     Output scale is arbitrary unless independently constrained by a measured reference.
     """
@@ -60,6 +60,16 @@ def run_multiview_reconstruction(image_dir, output_dir, colmap_executable='colma
     cloud = dense / 'fused.ply'
     if not cloud.is_file() or cloud.stat().st_size == 0:
         raise RuntimeError('COLMAP reported success but did not produce a non-empty fused point cloud.')
+    mesh_path = None
+    if create_mesh:
+        candidate_mesh = dense / 'meshed-poisson.ply'
+        command = [executable, 'poisson_mesher', '--input_path', str(cloud), '--output_path', str(candidate_mesh)]
+        run = subprocess.run(command, capture_output=True, text=True, check=False)
+        logs.append({'command': command, 'returncode': run.returncode, 'stdout_tail': run.stdout[-1500:], 'stderr_tail': run.stderr[-3000:]})
+        if run.returncode != 0 or not candidate_mesh.is_file() or candidate_mesh.stat().st_size == 0:
+            (out / 'reconstruction_log.json').write_text(json.dumps(logs, indent=2), encoding='utf-8')
+            raise RuntimeError(f'COLMAP Poisson meshing failed: {run.stderr[-3000:]}')
+        mesh_path = candidate_mesh
     digest = hashlib.sha256()
     for path in files:
         digest.update(path.name.encode('utf-8'))
@@ -71,10 +81,10 @@ def run_multiview_reconstruction(image_dir, output_dir, colmap_executable='colma
         'camera_model': camera_model,
         'quality': quality,
         'sparse_model': str(model.relative_to(out)),
-        'dense_point_cloud': str(cloud.relative_to(out)),
+        'dense_point_cloud': str(cloud.relative_to(out)),\n        'surface_mesh': str(mesh_path.relative_to(out)) if mesh_path else None,
         'scale_status': 'metric_reference_supplied_but_requires_independent_scale_verification' if scale_reference else 'arbitrary_scale_unless_independently_constrained',
         'scale_reference': scale_reference,
-        'manufacturing_status': 'not_manufacturing_verified',
+        'manufacturing_status': 'not_manufacturing_verified',\n        'surface_mesh_status': 'poisson_mesh_generated_pending_review' if mesh_path else 'not_requested',
         'limitations': ['Requires overlapping views with adequate parallax and texture.', 'Reflective, transparent, textureless, moving, and occluded surfaces may reconstruct poorly.', 'A successful reconstruction is not a dimensional inspection or CAD solid.', 'Scale reference is recorded but not automatically certified.'],
         'commands': logs,
     }
