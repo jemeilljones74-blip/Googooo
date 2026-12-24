@@ -23,7 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="lumencad",
         description="Convert image outlines to SVG/SCAD and optionally infer 3D geometry."
     )
-    parser.add_argument("image", help="Input image path")
+    parser.add_argument("image", nargs="?", help="Input image path (not required for sonar-only analysis)")
     parser.add_argument("--out-dir", default="lumencad-output", help="Output directory")
     parser.add_argument("--extrusion", type=float, default=5.0, help="User-selected extrusion depth in mm")
     parser.add_argument("--reference-pixels", type=float, help="Pixel span of a known reference length")
@@ -82,17 +82,28 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    cfg = PipelineConfig(
-        canny_low=args.canny_low,
-        canny_high=args.canny_high,
-        min_contour_area_px=args.min_area,
-        simplify_epsilon_px=args.simplify,
-        extrusion_mm=args.extrusion,
-        reference_pixels=args.reference_pixels,
-        reference_mm=args.reference_mm,
-    )
-    result = run_pipeline(args.image, args.out_dir, cfg)
+    sonar_only = args.analyze_sonar and args.image is None
+    image_operations = any((
+        args.export_stl, args.single_image_3d, args.export_step,
+        args.analyze_geometry, args.compare_clouds, args.validate_mesh,
+        args.segment, args.estimate_depth, args.backproject_depth,
+    ))
+    if args.image is None and (not args.analyze_sonar or image_operations):
+        raise SystemExit("An input image is required unless running sonar-only analysis.")
     out = Path(args.out_dir).expanduser().resolve()
+    if sonar_only:
+        result = {"outputs": []}
+    else:
+        cfg = PipelineConfig(
+            canny_low=args.canny_low,
+            canny_high=args.canny_high,
+            min_contour_area_px=args.min_area,
+            simplify_epsilon_px=args.simplify,
+            extrusion_mm=args.extrusion,
+            reference_pixels=args.reference_pixels,
+            reference_mm=args.reference_mm,
+        )
+        result = run_pipeline(args.image, args.out_dir, cfg)
 
     if args.export_stl:
         openscad = shutil.which("openscad")
