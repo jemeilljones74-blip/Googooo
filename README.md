@@ -21,7 +21,19 @@ Optional reference scale (only when the reference is in a compatible plane and p
 python -m lumencad.cli input.jpg --out-dir output --reference-pixels 420 --reference-mm 84
 ```
 
-### 2. Optional monocular depth path
+### 2. Optional object segmentation path
+
+Install the official Segment Anything 2 repository and its documented dependencies and obtain an authorized checkpoint. LUMEN CAD does not download model weights automatically.
+
+```bash
+python -m lumencad.cli input.jpg --out-dir output --segment \
+  --sam2-checkpoint /path/to/sam2_checkpoint.pt \
+  --sam2-config configs/sam2.1/sam2.1_hiera_l.yaml
+```
+
+The adapter exports multiple ranked mask candidates and a JSON manifest. It deliberately does not assume the largest region is the intended vehicle or object. Select the correct candidate mask for downstream depth-to-point-cloud filtering.
+
+### 3. Optional monocular depth path
 
 Install the optional vision dependencies:
 
@@ -37,7 +49,7 @@ python -m lumencad.cli input.jpg --out-dir output --estimate-depth --device auto
 
 Artifacts are written to `output/depth/`: a float32 NumPy depth array, a 16-bit preview, and a JSON manifest. The default Depth Anything V2 Small model output is treated as relative model depth, not calibrated metric distance. The manifest records that distinction. GPU inference is optional; CPU inference may be slower.
 
-### 3. Optional single-image 3D mesh path
+### 4. Optional single-image 3D mesh path
 An adapter now invokes the official Stable Fast 3D repository as an optional backend. It is intentionally not bundled into the lightweight core because the model has separate PyTorch/CUDA requirements, model-weight access conditions, and license terms.
 
 1. Review the SF3D source and model terms: https://github.com/Stability-AI/stable-fast-3d and https://huggingface.co/stabilityai/stable-fast-3d
