@@ -28,7 +28,7 @@ class Feature(str, Enum):
 
 
 PLAN_FEATURES = {
-    Plan.FREE: frozenset({Feature.BASIC_PROFILE}),
+    Plan.FREE: frozenset({Feature.BASIC_PROFILE, Feature.MULTIVIEW_RECONSTRUCTION}),
     Plan.PROJECT: frozenset({
         Feature.BASIC_PROFILE, Feature.SVG_EXPORT, Feature.OPENSCAD_EXPORT,
     }),
