@@ -11,7 +11,7 @@
 - The module uses the publishable/anon key only. Never substitute the service-role key.
 
 ## Current integration status
-This is a tested backend component, not a live hosted service. The Streamlit UI still uses the local SQLite workspace. No live Supabase project, user accounts, session lifecycle, database migration execution, or customer data migration has been configured. Do not advertise hosted account isolation as live until the migration is applied and the two-user RLS acceptance suite passes against the actual project.
+This repository is now wired into the Streamlit app: sign-in, sign-up, verified access-token use, refresh-token renewal, sign-out, and tenant-scoped project CRUD/history use the Supabase project store. The old local SQLite workspace is no longer used by the customer app path. This is application-code integration only: no live Supabase project credentials have been supplied, the SQL migration has not been applied, and no two-user RLS acceptance suite has run against a live project. Hosted customer access must remain disabled until those external deployment steps and tests are complete.
 
 ## Usage contract
 Construct the store only on a trusted server after receiving a user access token through a supported session boundary. Never accept the token from an arbitrary project form field, log it, store it in Git, or place it in a URL. Keep refresh-token handling in the authentication/session layer, not in the project repository.
