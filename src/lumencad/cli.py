@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from .pipeline import PipelineConfig, run_pipeline
-from .single_image import run_single_image_3d\nfrom .depth import run_depth_estimation
+from .single_image import run_single_image_3d\nfrom .depth import run_depth_estimation\nfrom .pointcloud import backproject_depth_to_ply
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Render the generated SCAD to STL using the OpenSCAD CLI")
     parser.add_argument("--single-image-3d", action="store_true",
                         help="Run the optional Stable Fast 3D single-image mesh backend")
-    parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")\n    parser.add_argument("--estimate-depth", action="store_true", help="Estimate relative monocular depth using Depth Anything V2")\n    parser.add_argument("--depth-model", default="depth-anything/Depth-Anything-V2-Small-hf", help="Hugging Face depth model ID")\n    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="Depth model inference device")
+    parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")\n    parser.add_argument("--estimate-depth", action="store_true", help="Estimate relative monocular depth using Depth Anything V2")\n    parser.add_argument("--depth-model", default="depth-anything/Depth-Anything-V2-Small-hf", help="Hugging Face depth model ID")\n    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="Depth model inference device")\n    parser.add_argument("--backproject-depth", action="store_true", help="Back-project an existing depth .npy file into a PLY point cloud")\n    parser.add_argument("--depth-file", help="Depth .npy file; defaults to output/depth/depth_relative.npy")\n    parser.add_argument("--fx", type=float, help="Camera focal length fx in pixels, required for back-projection")\n    parser.add_argument("--fy", type=float, help="Camera focal length fy in pixels; defaults to fx")\n    parser.add_argument("--cx", type=float, help="Camera principal point x in pixels; defaults to image center")\n    parser.add_argument("--cy", type=float, help="Camera principal point y in pixels; defaults to image center")\n    parser.add_argument("--mask", help="Optional foreground mask image")\n    parser.add_argument("--point-stride", type=int, default=2, help="Pixel sampling stride for point cloud")
     return parser
 
 
