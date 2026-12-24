@@ -12,7 +12,7 @@ from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
-from lumencad.entitlements import Feature, development_free_entitlement, has_feature, require_feature, FeatureLockedError
+from lumencad.entitlements import Feature, has_feature, require_feature, FeatureLockedError
 from lumencad.project_store import UserProjectStore, ProjectStoreError, ProjectStoreConfigurationError
 from lumencad.private_storage import PrivateProjectStorage
 from lumencad.auth_supabase import AuthenticationError, AuthenticationConfigurationError
@@ -115,7 +115,7 @@ def main() -> None:
         st.info("Sign in or create an account to use your private cloud project workspace. Multi-view reconstruction remains free.")
         return
 
-    entitlement = development_free_entitlement()
+    entitlement = store.get_entitlement()
     st.sidebar.caption(f"Current access: {entitlement.plan.value.upper()} plan")
     st.sidebar.info("Free access includes profile processing, on-screen review, and multi-view 3D reconstruction. Paid downloads remain disabled until verified billing and server-side entitlements are deployed.")
     with st.sidebar.expander("Compare plans", expanded=True):
@@ -125,7 +125,36 @@ def main() -> None:
         st.write("Planned SVG, OpenSCAD, provenance manifest, and complete CAD package downloads.")
         st.markdown("**STUDIO — premium (not yet available)**")
         st.write("Planned advanced inference, team workspace, priority processing, and advanced reports.")
-        st.caption("No checkout is enabled until billing verification and production entitlements are complete.")
+        st.caption("Subscriptions are activated only after a signed Stripe webhook updates your account entitlement. A checkout return URL alone never unlocks paid features.")
+        if entitlement.plan.value == "free":
+            st.markdown("**Upgrade your account**")
+            checkout_col1, checkout_col2 = st.columns(2)
+            with checkout_col1:
+                if st.button("Upgrade to Project", use_container_width=True):
+                    try:
+                        response = store.client.functions.invoke("create-checkout", options={"body": {"plan": "project"}})
+                        data = getattr(response, "data", None) or {}
+                        checkout_url = data.get("checkout_url") if isinstance(data, dict) else None
+                        if checkout_url and checkout_url.startswith("https://checkout.stripe.com/"):
+                            st.link_button("Continue to secure checkout", checkout_url, use_container_width=True)
+                        else:
+                            st.error("Checkout is not configured or did not return a trusted Stripe Checkout URL.")
+                    except Exception:
+                        st.error("Checkout is unavailable. The billing service may not yet be deployed or configured.")
+            with checkout_col2:
+                if st.button("Upgrade to Studio", use_container_width=True):
+                    try:
+                        response = store.client.functions.invoke("create-checkout", options={"body": {"plan": "studio"}})
+                        data = getattr(response, "data", None) or {}
+                        checkout_url = data.get("checkout_url") if isinstance(data, dict) else None
+                        if checkout_url and checkout_url.startswith("https://checkout.stripe.com/"):
+                            st.link_button("Continue to secure checkout", checkout_url, use_container_width=True)
+                        else:
+                            st.error("Checkout is not configured or did not return a trusted Stripe Checkout URL.")
+                    except Exception:
+                        st.error("Checkout is unavailable. The billing service may not yet be deployed or configured.")
+        else:
+            st.success(f"Your {entitlement.plan.value.upper()} subscription is active.")
 
     st.header("Private project workspace")
     st.caption("Projects are stored in the authenticated Supabase account. Database Row-Level Security remains the enforcement boundary.")
