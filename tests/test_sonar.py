@@ -133,3 +133,43 @@ def test_c_scan_rejects_inconsistent_acquisition_lengths(tmp_path):
     }))
     with pytest.raises(ValueError, match="same sample count"):
         build_c_scan(manifest_path, tmp_path / "out", 1_000_000, 4_000)
+
+
+def test_c_scan_point_cloud_converts_mm_to_m_and_maps_depth_to_negative_z(tmp_path):
+    from lumencad.sonar import export_c_scan_point_cloud
+
+    report_path = tmp_path / "c_scan_report.json"
+    report_path.write_text(json.dumps({
+        "coordinate_units": "mm",
+        "points": [
+            {"scan_index": 0, "x": 100, "y": 25, "candidate_depth_m": 0.4, "peak_amplitude": 1.0},
+            {"scan_index": 1, "x": 125, "y": 25, "candidate_depth_m": 0.6, "peak_amplitude": 0.8},
+        ],
+    }))
+    result = export_c_scan_point_cloud(report_path, tmp_path / "cloud")
+    ply = (tmp_path / "cloud" / "acoustic_candidate_points.ply").read_text()
+    assert result["point_count"] == 2
+    assert "0.1 0.025 -0.4 1 0.4 0" in ply
+    assert "0.125 0.025 -0.6 0.8 0.6 1" in ply
+    assert result["output_coordinate_units"] == "m"
+
+
+def test_c_scan_point_cloud_rejects_missing_units(tmp_path):
+    from lumencad.sonar import export_c_scan_point_cloud
+
+    report_path = tmp_path / "c_scan_report.json"
+    report_path.write_text(json.dumps({"points": [{"x": 0, "y": 0, "candidate_depth_m": 1, "peak_amplitude": 1, "scan_index": 0}]}))
+    with pytest.raises(ValueError, match="coordinate_units"):
+        export_c_scan_point_cloud(report_path, tmp_path / "cloud")
+
+
+def test_c_scan_point_cloud_rejects_negative_depth(tmp_path):
+    from lumencad.sonar import export_c_scan_point_cloud
+
+    report_path = tmp_path / "c_scan_report.json"
+    report_path.write_text(json.dumps({
+        "coordinate_units": "m",
+        "points": [{"x": 0, "y": 0, "candidate_depth_m": -0.1, "peak_amplitude": 1, "scan_index": 0}],
+    }))
+    with pytest.raises(ValueError, match="negative depth"):
+        export_c_scan_point_cloud(report_path, tmp_path / "cloud")
