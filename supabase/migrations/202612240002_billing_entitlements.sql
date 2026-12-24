@@ -29,7 +29,7 @@ create table if not exists public.stripe_webhook_events (
 alter table public.stripe_webhook_events enable row level security;
 
 create or replace function public.apply_lumen_stripe_subscription_event(
-  p_event_id text, p_event_type text, p_event jsonb
+  p_event_id text, p_event_type text, p_event jsonb, p_plan text
 ) returns boolean
 language plpgsql
 security definer
@@ -74,9 +74,8 @@ begin
     raise exception 'Unsupported Stripe subscription status';
   end if;
 
-  if v_price = current_setting('app.settings.stripe_project_price_id', true) then v_plan := 'project';
-  elsif v_price = current_setting('app.settings.stripe_studio_price_id', true) then v_plan := 'studio';
-  else raise exception 'Stripe price ID is not configured'; end if;
+  if p_plan not in ('project','studio') then raise exception 'Unsupported plan'; end if;
+  v_plan := p_plan;
 
   if nullif(obj->>'current_period_end','') is not null then
     v_period_end := to_timestamp((obj->>'current_period_end')::double precision);
@@ -96,7 +95,7 @@ begin
 end;
 $$;
 
-revoke all on function public.apply_lumen_stripe_subscription_event(text,text,jsonb) from public, anon, authenticated;
+revoke all on function public.apply_lumen_stripe_subscription_event(text,text,jsonb,text) from public, anon, authenticated;
 grant execute on function public.apply_lumen_stripe_subscription_event(text,text,jsonb) to service_role;
 grant select on public.billing_subscriptions to authenticated;
 commit;
