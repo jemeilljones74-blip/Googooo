@@ -21,6 +21,28 @@ class PipelineConfig:
     reference_mm: float | None = None
 
 
+def _validate_config(cfg: PipelineConfig) -> None:
+    if not isinstance(cfg.canny_low, int) or isinstance(cfg.canny_low, bool):
+        raise ValueError("canny_low must be an integer from 0 to 254")
+    if not isinstance(cfg.canny_high, int) or isinstance(cfg.canny_high, bool):
+        raise ValueError("canny_high must be an integer from 1 to 255")
+    if not (0 <= cfg.canny_low < cfg.canny_high <= 255):
+        raise ValueError("Canny thresholds must satisfy 0 <= canny_low < canny_high <= 255")
+    if not isinstance(cfg.blur_kernel, int) or isinstance(cfg.blur_kernel, bool) or not (1 <= cfg.blur_kernel <= 31):
+        raise ValueError("blur_kernel must be an integer from 1 to 31")
+    if cfg.min_contour_area_px < 0:
+        raise ValueError("min_contour_area_px must be non-negative")
+    if cfg.simplify_epsilon_px < 0:
+        raise ValueError("simplify_epsilon_px must be non-negative")
+    if not np.isfinite(cfg.extrusion_mm) or cfg.extrusion_mm <= 0:
+        raise ValueError("extrusion_mm must be finite and greater than zero")
+    if cfg.reference_pixels is not None or cfg.reference_mm is not None:
+        if (cfg.reference_pixels is None or cfg.reference_mm is None
+                or not np.isfinite(cfg.reference_pixels) or not np.isfinite(cfg.reference_mm)
+                or cfg.reference_pixels <= 0 or cfg.reference_mm <= 0):
+            raise ValueError("Provide positive finite values for both reference_pixels and reference_mm.")
+
+
 def _read_image(path: Path) -> np.ndarray:
     image = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if image is None:
@@ -124,7 +146,7 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
             "status": "calibrated_from_user_reference" if calibrated else "uncalibrated",
             "reference_pixels": cfg.reference_pixels,
             "reference_mm": cfg.reference_mm,
-            "mm_per_pixel": mm_per_pixel,
+            "mm_per_pixel": mm_per_pixel,\n            "coordinate_unit": "mm" if calibrated else "source_pixel_units",\n            "scale_is_independently_verified": False,
         },
         "extrusion_depth_mm": cfg.extrusion_mm,
         "processing": asdict(cfg),
@@ -132,7 +154,7 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
         "limitations": [
             "Visible 2D contours only; no hidden geometry inferred.",
             "Extrusion depth is user-selected, not measured from the source image.",
-            "Uncalibrated profiles have no verified real-world scale.",
+            "Uncalibrated profiles have no verified real-world scale.",\n            "A user-provided reference establishes a scale factor but is not independently verified by this software.",
             "Contours may include shadows, texture, or background edges and require review.",
             "Not a manufacturing-release engineering model.",
         ],
