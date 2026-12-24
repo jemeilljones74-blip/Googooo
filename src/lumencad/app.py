@@ -106,7 +106,7 @@ def main() -> None:
 
     st.header("Multi-view 3D reconstruction")
     if not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
-        st.warning("🔒 Multi-view 3D reconstruction is a Studio upgrade. This compute-intensive capability is reserved for the premium tier.")
+        st.warning("🔒 Multi-view 3D reconstruction is included in the Free plan. Explore reconstruction before upgrading for advanced inference and collaboration.")
     if has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
         st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
         multi_uploads = st.file_uploader(
