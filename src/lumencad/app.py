@@ -14,6 +14,7 @@ from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
 from lumencad.entitlements import Feature, development_free_entitlement, has_feature, require_feature, FeatureLockedError
 from lumencad.workspace import create_project, list_project_events, list_projects, update_project
+from lumencad.runtime import is_production_environment
 
 
 def main() -> None:
@@ -24,8 +25,8 @@ def main() -> None:
     # Fail closed in production: this Streamlit UI still uses a local SQLite
     # workspace and has no server-managed login/session boundary. Never expose
     # that workspace as a multi-customer production service.
-    runtime_environment = os.environ.get("LUMENCAD_ENV", "development").strip().lower()
-    if runtime_environment in {"production", "prod"}:
+    runtime_environment = os.environ.get("LUMENCAD_ENV", "development")
+    if is_production_environment(runtime_environment):
         st.error("LUMEN CAD customer access is not enabled on this deployment.")
         st.warning(
             "Production access is blocked until server-managed authentication, "
