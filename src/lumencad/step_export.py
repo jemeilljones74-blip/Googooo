@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -40,9 +41,9 @@ import json, os, sys, traceback
 import FreeCAD as App
 import Mesh, Part, Import
 
-mesh_path = sys.argv[-3]
-step_path = sys.argv[-2]
-report_path = sys.argv[-1]
+mesh_path = os.environ["LUMENCAD_STEP_SOURCE"]
+step_path = os.environ["LUMENCAD_STEP_TARGET"]
+report_path = os.environ["LUMENCAD_STEP_REPORT"]
 doc = App.newDocument("LumenFacetedSTEP")
 try:
     mesh = Mesh.Mesh(mesh_path)
@@ -83,6 +84,9 @@ finally:
         completed = subprocess.run(
             [executable, str(macro), str(source), str(target), str(macro_report)],
             capture_output=True, text=True, check=False,
+            env={**os.environ, "LUMENCAD_STEP_SOURCE": str(source),
+                 "LUMENCAD_STEP_TARGET": str(target),
+                 "LUMENCAD_STEP_REPORT": str(macro_report)},
         )
         if not macro_report.is_file():
             raise RuntimeError(
