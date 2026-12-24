@@ -31,18 +31,21 @@ The first offer is a **reviewable profile-conversion service/workspace**, not a 
 6. Customer downloads a versioned deliverable package.
 7. Customer can request a human-reviewed refinement or a repeat conversion.
 
-## Packaging and pricing experiments
+## Freemium packaging and pricing experiments
 
-These are **pricing hypotheses for customer interviews**, not published prices, commitments, or validated willingness-to-pay.
+The product uses a free-to-start model. The free tier demonstrates the core value by allowing a user to create projects, process an image, and inspect the contour preview. Downloadable engineering deliverables are the first paid conversion point.
 
-| Package | Proposed scope | Pricing experiment |
+| Tier | Included capabilities | Commercial purpose |
 |---|---|---|
-| Evaluation | Limited sample workflow using non-confidential test material | Free, capped evaluation |
-| Project | One defined profile-conversion project and its deliverable package | Test a one-time per-project fee |
-| Studio | Multiple projects, shared team workspace, and priority processing | Test a monthly subscription |
-| Assisted review | Operator review/refinement with documented scope | Quote per scoped engagement |
+| Free | Project organization, basic 2D profile processing, on-screen contour preview | Low-friction product discovery |
+| Project | SVG export, OpenSCAD export, provenance manifest, complete CAD package | Primary paid conversion: customers pay to take usable files and evidence out of the workspace |
+| Studio | Everything in Project plus multi-view reconstruction, single-image AI 3D inference, team workspace, priority processing, and advanced reports | Premium tier for high-value, compute-intensive and collaborative workflows |
 
-Do not enable checkout or advertise a fixed price until pilot interviews establish demand, delivery time, support cost, refund/acceptance terms, and a sustainable margin. Avoid promising unlimited processing.
+**Recommended monetization focus:** keep basic processing and preview free; make the downloadable CAD deliverable package the main Project upgrade value; reserve 3D reconstruction and team/advanced workflows for Studio. This creates a clear reason to upgrade without making the free experience useless.
+
+Specific dollar prices are not set yet. Treat price points as hypotheses to validate through interviews and pilot conversions. Do not publish a price, accept payment, or promise a service level until delivery cost, demand, support effort, refund/acceptance terms, and unit economics are known.
+
+The current code has a server-defined entitlement matrix and the UI displays the tier distinction. It defaults every session to local FREE access because authenticated accounts and a trusted billing adapter are not connected. The upgrade control is intentionally disabled; a browser-side button must never grant itself paid access.
 
 ## Product boundary and claims
 
