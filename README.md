@@ -85,6 +85,23 @@ The full equations, uncertainty handling, plugin architecture, and acceptance ga
 
 These are integration candidates, not all installed dependencies. Each model/runtime must be installed and license-reviewed separately. The SF3D adapter and a separate Depth Anything V2 depth-estimation adapter are implemented. Their outputs are currently separate artifacts; automated depth/mesh fusion, segmentation integration, mesh-to-parametric-CAD fitting, and STEP round-trip validation remain in development.
 
+### Mesh quality checks
+
+Install the optional Open3D dependency:
+
+```bash
+pip install -e ".[geometry]"
+```
+
+Validate a generated or externally supplied mesh:
+
+```bash
+python -m lumencad.cli input.jpg --out-dir output \
+  --validate-mesh --mesh-file output/single_image_3d/model.glb
+```
+
+The report records vertex/triangle counts, axis-aligned bounds, watertightness, manifold checks, and self-intersection status. These are mesh-quality diagnostics, not proof of dimensional accuracy, material performance, or manufacturing readiness.
+
 ## Evidence and engineering limits
 
 - A single photograph does not uniquely determine hidden geometry or absolute scale.
