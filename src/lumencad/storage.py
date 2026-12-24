@@ -42,7 +42,15 @@ class ProjectStore:
             os.chmod(self.database, 0o600)
 
     @classmethod
-    def from_environment(cls) -> "ProjectStore":
+    def from_environment(cls):
+        # Cloud Run selects managed storage only when both services are configured.
+        database_url = os.environ.get("DATABASE_URL")
+        bucket_name = os.environ.get("LUMENCAD_GCS_BUCKET")
+        if database_url or bucket_name:
+            if not database_url or not bucket_name:
+                raise RuntimeError("DATABASE_URL and LUMENCAD_GCS_BUCKET must be configured together")
+            from lumencad.cloud_storage import CloudProjectStore
+            return CloudProjectStore(database_url, bucket_name)
         return cls(os.environ.get("LUMENCAD_DATA_DIR", ".lumencad-data"))
 
     @contextmanager
