@@ -43,15 +43,18 @@ jobs:
         run: docker build -t lumencad-ci .
       - name: Smoke-test container health endpoint
         run: |
-          docker run -d --name lumencad-ci -p 8501:8501 lumencad-ci
+          # The image defaults to port 8080; set PORT explicitly to match this test mapping.
+          docker run -d --name lumencad-ci -e PORT=8501 -p 8501:8501 lumencad-ci
+          cleanup() { docker rm -f lumencad-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
           for attempt in $(seq 1 30); do
-            if curl --fail http://127.0.0.1:8501/_stcore/health; then
+            if curl --fail --silent --show-error http://127.0.0.1:8501/_stcore/health; then
+              echo "Container health endpoint passed."
               docker logs lumencad-ci
-              docker rm -f lumencad-ci
               exit 0
             fi
             sleep 2
           done
+          echo "Container did not become healthy on port 8501."
           docker logs lumencad-ci
-          docker rm -f lumencad-ci
           exit 1
