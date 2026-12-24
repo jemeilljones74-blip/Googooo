@@ -240,3 +240,16 @@ For the security-hardening changes, runs `51668765513` and `51668756932` were st
 - These controls improve parser and resource-exhaustion resilience. They do not replace malware scanning, isolated parsing, authenticated evidence custody, or independent engineering review.
 
 **Verification:** GitHub Actions runs `51669530000` and `51669524661` for implementation commit `ec5e9ed9` and run `51669538576` for test commit `52c67904` were queued/in progress when this entry was written. Do not mark this increment verified until the latest head's workflow completes successfully.
+
+
+## 13. Supabase migration correctness and regression coverage — 2026-12-24
+
+**Commits:** `ea1eb18ccfe5f9b9f2e5cbecbe6c8d11a828e22c` (SQL fix) and `ddafc7b261c9ff411be2785dc47509bafc8f02a6` (contract tests)
+
+- Corrected the PostgreSQL trigger function delimiter in `supabase/migrations/202612240001_tenant_foundation.sql` from an invalid single-dollar delimiter to valid `$$` quoting.
+- Added static migration-contract tests covering valid trigger quoting, row-level security on tenant tables, owner-scoped private Storage policies, and the absence of client update/delete policies for project-event history.
+- This is source-level validation only. It does not apply the migration to a live Supabase project or replace a live two-account isolation test.
+
+**CI:** Workflow runs `51670016802` and `51670010059` for the SQL fix were queued when this record was written. The regression-test commit is the current branch head; its run must complete successfully before this increment is marked verified.
+
+**Deployment boundary:** Repository visibility is still public, branch protection is disabled, the pull request remains draft, and the Supabase project has not been configured or migrated. No customer onboarding or paid billing is enabled.
