@@ -114,6 +114,33 @@ for insert to authenticated with check (
   )
 );
 
+-- Automatically create immutable project history rows for inserts and updates.
+create or replace function public.record_project_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  insert into public.project_events
+    (project_id, owner_id, project_revision, event_type, event_data)
+  values
+    (new.id, new.owner_id, new.revision,
+     case when tg_op = 'INSERT' then 'created' else 'updated' end,
+     jsonb_build_object(
+       'project_name', new.project_name,
+       'status', new.status,
+       'revision', new.revision
+     ));
+  return new;
+end;
+$;
+
+drop trigger if exists projects_record_event on public.projects;
+create trigger projects_record_event
+after insert or update on public.projects
+for each row execute function public.record_project_event();
+
 -- A private bucket is created explicitly. No public read policy is added.
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('lumen-cad-private', 'lumen-cad-private', false, 104857600)
