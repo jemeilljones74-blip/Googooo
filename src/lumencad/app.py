@@ -132,7 +132,7 @@ def main() -> None:
             with checkout_col1:
                 if st.button("Upgrade to Project", use_container_width=True):
                     try:
-                        response = store.client.functions.invoke("create-checkout", options={"body": {"plan": "project"}})
+                        response = store.client.functions.invoke("create-checkout", options={"body": {"plan": "project"}, "headers": {"Authorization": f"Bearer {store.access_token}"}})
                         data = getattr(response, "data", None) or {}
                         checkout_url = data.get("checkout_url") if isinstance(data, dict) else None
                         if checkout_url and checkout_url.startswith("https://checkout.stripe.com/"):
@@ -144,7 +144,7 @@ def main() -> None:
             with checkout_col2:
                 if st.button("Upgrade to Studio", use_container_width=True):
                     try:
-                        response = store.client.functions.invoke("create-checkout", options={"body": {"plan": "studio"}})
+                        response = store.client.functions.invoke("create-checkout", options={"body": {"plan": "studio"}, "headers": {"Authorization": f"Bearer {store.access_token}"}})
                         data = getattr(response, "data", None) or {}
                         checkout_url = data.get("checkout_url") if isinstance(data, dict) else None
                         if checkout_url and checkout_url.startswith("https://checkout.stripe.com/"):
