@@ -30,7 +30,6 @@ class CloudProjectStore:
         self._storage = storage.Client()
         self._bucket = self._storage.bucket(bucket_name)
         self._database_url = database_url
-        self._initialize()
 
     @classmethod
     def from_environment(cls) -> "CloudProjectStore":
