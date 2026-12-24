@@ -99,7 +99,7 @@ def main() -> None:
     if not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
         st.warning("🔒 Multi-view 3D reconstruction is a paid capability. Upgrade access will be available when customer accounts and billing are connected.")
     if has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
-    st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
+        st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
         multi_uploads = st.file_uploader(
             "Upload 3 or more overlapping photographs",
             type=["png", "jpg", "jpeg", "bmp", "tif", "tiff"],
