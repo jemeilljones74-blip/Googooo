@@ -31,7 +31,10 @@ Do not place real identity-provider credentials, database passwords, storage key
 
 ## CI verification boundary
 
-Commit `425ddf2` had a successful workflow run covering unit tests, image-to-STL integration, Docker build, and container health smoke test. That run predates later storage and UI changes. The latest branch head must receive its own successful run before merge.
+- Commit `c240821` passed unit tests, image-to-STL integration, and Docker image build, but its container health smoke test failed.
+- Root cause: the smoke test mapped host/container port 8501 but did not set the container's `PORT`; the image correctly defaulted to 8080, so the test probed the wrong port.
+- Commit `3deac55` corrects the test by setting `PORT=8501`, matching the port mapping, and guarantees container cleanup.
+- Workflow run [51682902252](https://github.com/jemeilljones74-blip/Googooo/actions/runs/51682902252) is queued for the corrected commit. Do not merge until that run completes successfully.
 
 ## Release rule
 
