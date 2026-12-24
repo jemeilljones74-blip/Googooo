@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY requirements.txt pyproject.toml README.md ./
 COPY src ./src
+COPY docker-entrypoint.sh /usr/local/bin/lumencad-entrypoint
+RUN chmod 0755 /usr/local/bin/lumencad-entrypoint
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt \
