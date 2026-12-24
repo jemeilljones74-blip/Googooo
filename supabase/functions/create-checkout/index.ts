@@ -15,13 +15,12 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
   const projectPrice = Deno.env.get("STRIPE_PROJECT_PRICE_ID");
   const studioPrice = Deno.env.get("STRIPE_STUDIO_PRICE_ID");
   const successUrl = Deno.env.get("STRIPE_SUCCESS_URL");
   const cancelUrl = Deno.env.get("STRIPE_CANCEL_URL");
-  if (![supabaseUrl, anonKey, serviceKey, stripeKey, projectPrice, studioPrice, successUrl, cancelUrl].every(Boolean)) {
+  if (![supabaseUrl, anonKey, stripeKey, projectPrice, studioPrice, successUrl, cancelUrl].every(Boolean)) {
     return Response.json({ error: "Billing service is not configured" }, { status: 503, headers: cors });
   }
 
