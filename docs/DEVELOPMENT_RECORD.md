@@ -285,3 +285,13 @@ Added `docs/OPERATIONS_RUNBOOK.md` covering:
 **Commit:** `24757fcd951801aa8a6a34a2e861f76a5bec0c71`
 
 Inspection of the failing unit-test workflow identified a malformed PostgreSQL dollar-quote terminator in `record_project_event()`: the function ended with `$;` instead of the matching `$$;`. Corrected the migration. The existing migration contract test explicitly checks the matching delimiter. This is a source correction only; the latest commit has not yet passed CI and the migration has not been applied to a live Supabase project.
+
+
+## 15. Tenant migration delimiter corrected — 2026-12-24
+
+**Commit:** `ff4de0e33d1e0235cd88e6f0903e3f41e1fbee6b`
+
+- Corrected the actual `record_project_event()` PL/pgSQL function terminator from `$;` to the matching `$$;`.
+- Re-read the committed migration from GitHub and verified the corrected delimiter is present.
+- GitHub Actions run `51672263755` was queued for this commit at the time of recording. CI verification remains pending.
+- This source correction does not mean the migration has been applied to a live Supabase project or that production tenant isolation has been validated.
