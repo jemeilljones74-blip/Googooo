@@ -74,10 +74,12 @@ Passing CI is necessary but not sufficient. A passing test suite does not prove 
 ## Current verified checkpoint
 
 - Current branch: `security/qualification-evidence-paths`.
-- Current commit: `5d9d609a93e63a139eda6f4169373145cda49576`.
-- GitHub Actions run `51655293084`: success. The run completed unit tests, image-to-STL integration, container image build, and container health endpoint smoke test.
+- Latest source commit at this checkpoint: `52c6790406edcad46a17f075c1d5ee8790886f7b`.
+- The latest code changes add bounded qualification-manifest parsing, duplicate-key rejection, streaming SHA-256 evidence hashing, and size limits for evidence files.
+- GitHub Actions runs `51669530000` and `51669524661` for implementation commit `ec5e9ed9`, plus `51669538576` for test commit `52c67904`, were queued/in progress at the time of this checkpoint. Verification is pending; update after completion.
+- Earlier latest-head runs `51668865165` and `51668862466` for commit `101d9c26` completed successfully. The upload-hardening runs through `51668816590` also completed successfully.
 - Pull request #1 remains open and draft. It is not merged and is not a manufacturing or production release.
-- The CI result verifies only the tests and smoke checks executed by that workflow. It does not validate arbitrary customer geometry, real-world measurement accuracy, hosted security, or manufacturing readiness.
+- Passing CI verifies only the tests and smoke checks executed by the workflow. It does not validate arbitrary customer geometry, real-world measurement accuracy, hosted security, or manufacturing readiness.
 
 ## Non-negotiable evidence rules
 
