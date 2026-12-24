@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 import tempfile
+from contextlib import contextmanager
 import uuid
 from pathlib import Path
 from typing import Iterable
@@ -33,18 +34,30 @@ class ProjectStore:
         self.blob_root = self.root / "artifacts"
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.blob_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.root, 0o700)
+        os.chmod(self.blob_root, 0o700)
         self.database = self.root / "lumencad.sqlite3"
         self._initialize()
+        if self.database.exists():
+            os.chmod(self.database, 0o600)
 
     @classmethod
     def from_environment(cls) -> "ProjectStore":
         return cls(os.environ.get("LUMENCAD_DATA_DIR", ".lumencad-data"))
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self):
         connection = sqlite3.connect(self.database, timeout=15)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
-        return connection
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
     def _initialize(self) -> None:
         with self._connect() as db:
