@@ -295,3 +295,14 @@ Inspection of the failing unit-test workflow identified a malformed PostgreSQL d
 - Re-read the committed migration from GitHub and verified the corrected delimiter is present.
 - GitHub Actions run `51672263755` was queued for this commit at the time of recording. CI verification remains pending.
 - This source correction does not mean the migration has been applied to a live Supabase project or that production tenant isolation has been validated.
+
+
+## 16. Migration contract CI assertion aligned to actual SQL — 2026-12-24
+
+**Commit:** `0dc612a0cc762e19acaed5100bec96498a54f4cd`
+
+- Retrieved the failed GitHub Actions job log for commit `809bdca0e16d005dd7a421d0edc655677c877e52`.
+- Confirmed 126 tests passed and one migration-contract test failed because its expected string omitted the actual `on public.projects;` clause from the valid DROP TRIGGER statement.
+- Inspected the committed migration and confirmed the function is closed by `$$;` and the following trigger statement is syntactically complete.
+- Corrected the regression test to assert the exact complete SQL statement instead of the truncated expectation.
+- A fresh workflow was triggered by this test-only correction. Its result must be checked before treating CI as green.
