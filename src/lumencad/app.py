@@ -9,6 +9,7 @@ import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
+from lumencad.single_image import run_single_image_3d
 
 
 def main() -> None:
@@ -98,6 +99,25 @@ def main() -> None:
         return
 
     st.image(upload, caption="Original source image", use_container_width=True)
+
+    with st.expander("Optional single-image AI 3D preview"):
+        st.write("This uses a separately installed Stable Fast 3D backend to infer a plausible visual mesh from one image. Hidden surfaces and absolute dimensions are model-inferred, not measured.")
+        sf3d_repo = st.text_input("Stable Fast 3D repository folder", placeholder="/path/to/stable-fast-3d")
+        if st.button("Generate single-image 3D preview", disabled=not sf3d_repo.strip()):
+            try:
+                with tempfile.TemporaryDirectory(prefix="lumen-single-view-") as tmp:
+                    root = Path(tmp)
+                    suffix = Path(upload.name).suffix.lower()
+                    source = root / ("source" + suffix)
+                    source.write_bytes(upload.getvalue())
+                    result = run_single_image_3d(source, root / "output", sf3d_repo)
+                    mesh_path = root / "output" / result["backend_output"]
+                    st.success("Single-image visual mesh generated.")
+                    st.json({key: value for key, value in result.items() if key not in {"command", "stdout_tail"}})
+                    st.download_button("Download inferred GLB mesh", mesh_path.read_bytes(), "lumen-single-image-inferred.glb", "model/gltf-binary")
+            except Exception as exc:
+                st.error(f"Single-image 3D inference failed: {exc}")
+                st.info("Install the Stable Fast 3D backend, its model weights, and a compatible PyTorch environment on the machine running LUMEN CAD.")
     if st.button("Reconstruct profile", type="primary"):
         if low >= high:
             st.error("Canny high threshold must be greater than the low threshold.")
