@@ -114,3 +114,10 @@ python -m lumencad.cli --out-dir output \\
 ```
 
 Outputs: `sonar_point_cloud/acoustic_candidate_points.ply`, `acoustic_candidate_points.csv`, and `acoustic_point_cloud_report.json`. The PLY retains candidate depth, peak amplitude, and scan index as vertex properties. This is a measured-point export only—not a reconstructed surface, volumetric image, defect boundary, or registered building model. Camera/LiDAR/CAD coordinate registration and geometric reconstruction remain separate tasks.
+
+
+## Survey-control registration
+
+The optional `--register-correspondences` workflow solves a rigid transform from paired 3D control points using the Kabsch/SVD least-squares method. The transform maps source coordinates into the reference coordinate frame and does not estimate scale. Input must be JSON with an explicit shared `coordinate_units` value and equally sized `source_points` and `reference_points` arrays, each containing XYZ triples. Three non-collinear pairs are the minimum; broader, well-distributed control points are preferred.
+
+The report contains the homogeneous 4x4 transform, determinant check, translation, per-pair residuals, RMS and maximum residual, and source SHA-256. The residuals only describe fit to supplied correspondences. They do not independently validate survey accuracy, acoustic depth calibration, or the quality of point selection. Review control-point provenance and spatial distribution before using the transform for sensor fusion.
