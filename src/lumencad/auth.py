@@ -58,22 +58,27 @@ def require_authenticated_user() -> AuthenticatedPrincipal:
     """Require a Streamlit-authenticated OIDC session or stop the app."""
     import streamlit as st
 
-    if not st.user.is_logged_in:
+    if not getattr(st.user, "is_logged_in", False):
         st.title("LUMEN CAD")
         st.info("Sign in with the configured identity provider to access the workspace.")
         if st.button("Sign in", type="primary"):
             st.login()
         st.stop()
 
-    principal = principal_from_verified_claims(
-        {
-            "iss": getattr(st.user, "iss", None),
-            "sub": getattr(st.user, "sub", None),
-            "email": getattr(st.user, "email", None),
-            "exp": getattr(st.user, "exp", None),
-            "nbf": getattr(st.user, "nbf", None),
-        }
-    )
+    try:
+        principal = principal_from_verified_claims(
+            {
+                "iss": getattr(st.user, "iss", None),
+                "sub": getattr(st.user, "sub", None),
+                "email": getattr(st.user, "email", None),
+                "exp": getattr(st.user, "exp", None),
+                "nbf": getattr(st.user, "nbf", None),
+            }
+        )
+    except ValueError as exc:
+        st.error(f"Your sign-in session cannot be accepted: {exc}")
+        st.logout()
+        st.stop()
     with st.sidebar:
         st.caption(f"Signed in: {principal.email or principal.subject}")
         if st.button("Sign out"):
