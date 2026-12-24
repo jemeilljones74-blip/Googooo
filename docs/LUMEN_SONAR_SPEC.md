@@ -43,6 +43,32 @@ python -m lumencad.cli room.jpg --out-dir output \
 
 The values above are illustrative command parameters, not recommended instrument settings or a validated material velocity. Sonar-only mode does not require an image input; combine it with an image path only when intentionally running both workflows.
 
+
+## Multi-position C-scan mapping
+
+The prototype also supports a coordinate-tagged map assembled from multiple A-scans. Create a JSON manifest alongside the waveform files:
+
+```json
+{
+  "coordinate_units": "mm",
+  "scans": [
+    {"file": "scan_001.npy", "x": 0.0, "y": 0.0},
+    {"file": "scan_002.npy", "x": 10.0, "y": 0.0},
+    {"file": "scan_003.npy", "x": 20.0, "y": 0.0}
+  ]
+}
+```
+
+Run without an image input:
+
+```bash
+python -m lumencad.cli --out-dir output \
+  --build-cscan --sonar-scan-manifest scans.json \
+  --sonar-sample-rate 25000000 --sonar-velocity 4000
+```
+
+Outputs are `sonar_c_scan/c_scan_points.csv` and `sonar_c_scan/c_scan_report.json`. Each row represents an actual supplied probe coordinate and includes peak amplitude and a candidate depth estimate. No spatial interpolation or image rendering is performed. All waveforms must have matching sample counts and acquisition windows. The manifest must explicitly declare coordinates in metres or millimetres.
+
 ## Critical limitations
 
 1. An amplitude threshold crossing is not a validated echo classifier. Ringing, noise, mode conversion, coupling artifacts, and earlier interfaces can be selected.
