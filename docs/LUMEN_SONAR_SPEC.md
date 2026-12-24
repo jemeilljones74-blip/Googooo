@@ -41,7 +41,7 @@ python -m lumencad.cli room.jpg --out-dir output \
   --sonar-sample-rate 25000000 --sonar-velocity 4000
 ```
 
-The values above are illustrative command parameters, not recommended instrument settings or a validated material velocity.
+The values above are illustrative command parameters, not recommended instrument settings or a validated material velocity. Sonar-only mode does not require an image input; combine it with an image path only when intentionally running both workflows.
 
 ## Critical limitations
 
