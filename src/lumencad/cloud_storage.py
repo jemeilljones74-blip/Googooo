@@ -19,13 +19,26 @@ class CloudProjectStore:
     """PostgreSQL metadata with private, conditional-write S3-compatible object blobs."""
 
     def __init__(self, database_url: str, bucket_name: str):
-        if not database_url or not bucket_name:
-            raise ValueError("DATABASE_URL and LUMENCAD_S3_BUCKET are required")
-        import psycopg
+        required = (
+            "LUMENCAD_S3_ENDPOINT",
+            "LUMENCAD_S3_ACCESS_KEY_ID",
+            "LUMENCAD_S3_SECRET_ACCESS_KEY",
+        )
+        missing = [name for name in required if not os.environ.get(name)]
+        if not database_url or not bucket_name or missing:
+            names = ["DATABASE_URL", "LUMENCAD_S3_BUCKET", *missing]
+            raise ValueError("Missing required storage configuration: " + ", ".join(names))
         import boto3
+        import psycopg
 
         self._psycopg = psycopg
-        self._s3 = boto3.client('s3', endpoint_url=os.environ['LUMENCAD_S3_ENDPOINT'], region_name=os.environ.get('LUMENCAD_S3_REGION', 'us-east-1'), aws_access_key_id=os.environ['LUMENCAD_S3_ACCESS_KEY_ID'], aws_secret_access_key=os.environ['LUMENCAD_S3_SECRET_ACCESS_KEY'])
+        self._s3 = boto3.client(
+            "s3",
+            endpoint_url=os.environ["LUMENCAD_S3_ENDPOINT"],
+            region_name=os.environ.get("LUMENCAD_S3_REGION", "us-east-1"),
+            aws_access_key_id=os.environ["LUMENCAD_S3_ACCESS_KEY_ID"],
+            aws_secret_access_key=os.environ["LUMENCAD_S3_SECRET_ACCESS_KEY"],
+        )
         self._bucket_name = bucket_name
         self._database_url = database_url
 
@@ -124,7 +137,7 @@ class CloudProjectStore:
                 )
                 if cur.fetchone() is None:
                     raise PermissionError("Project does not exist or access is denied")
-                # if_generation_match=0 prevents accidental overwrite.
+                # Conditional write prevents accidental overwrite.
                 self._s3.put_object(Bucket=self._bucket_name, Key=object_name, Body=payload, ContentType=content_type, IfNoneMatch='*')
                 try:
                     cur.execute(
