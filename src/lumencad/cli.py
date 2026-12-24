@@ -72,7 +72,7 @@ def main() -> None:
             cwd=out, capture_output=True, text=True, check=False
         )
         if completed.returncode != 0 or not stl.is_file() or stl.stat().st_size == 0:
-            raise SystemExit("OpenSCAD STL export failed:\\n" + completed.stderr[-4000:])
+            raise SystemExit("OpenSCAD STL export failed:\n" + completed.stderr[-4000:])
         result["outputs"].append("profile.stl")
         result["stl_export"] = "success"
 
