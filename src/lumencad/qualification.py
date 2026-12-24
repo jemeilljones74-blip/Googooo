@@ -5,6 +5,27 @@ import json
 import math
 from pathlib import Path
 
+_MAX_MANIFEST_BYTES = 1 * 1024 * 1024
+_MAX_EVIDENCE_BYTES = 250 * 1024 * 1024
+_HASH_CHUNK_BYTES = 1024 * 1024
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(_HASH_CHUNK_BYTES), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
 _REQUIRED_TEXT = {
     "part_number": "part_number",
     "revision": "revision",
@@ -44,7 +65,11 @@ def evaluate_manufacturing_qualification(
     out = Path(output_dir).expanduser().resolve()
     if not manifest_file.is_file():
         raise FileNotFoundError(manifest_file)
-    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    if manifest_file.stat().st_size > _MAX_MANIFEST_BYTES:
+        raise ValueError("Qualification manifest exceeds the 1 MiB safety limit.")
+    manifest = json.loads(
+        manifest_file.read_text(encoding="utf-8"), object_pairs_hook=_unique_object
+    )
     if not isinstance(manifest, dict):
         raise ValueError("Qualification manifest must be a JSON object.")
 
@@ -72,8 +97,11 @@ def evaluate_manufacturing_qualification(
         if not evidence.is_file():
             blockers.append(f"evidence_file_not_found:{section}.{field}:{value}")
             continue
+        if evidence.stat().st_size > _MAX_EVIDENCE_BYTES:
+            blockers.append(f"evidence_file_too_large:{section}.{field}")
+            continue
         expected_hash = record.get("sha256")
-        actual_hash = hashlib.sha256(evidence.read_bytes()).hexdigest()
+        actual_hash = _sha256_file(evidence)
         if not isinstance(expected_hash, str) or expected_hash.lower() != actual_hash:
             blockers.append(f"evidence_hash_missing_or_mismatched:{section}.{field}")
 
