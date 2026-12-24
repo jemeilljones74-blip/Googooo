@@ -67,14 +67,14 @@ def backproject_depth_to_ply(
     out.mkdir(parents=True, exist_ok=True)
     ply = out / "depth_point_cloud.ply"
     with ply.open("w", encoding="ascii") as stream:
-        stream.write("ply\\nformat ascii 1.0\\n")
-        stream.write(f"element vertex {len(points)}\\n")
-        stream.write("property float x\\nproperty float y\\nproperty float z\\n")
-        stream.write("property uchar red\\nproperty uchar green\\nproperty uchar blue\\nend_header\\n")
+        stream.write("ply\nformat ascii 1.0\n")
+        stream.write(f"element vertex {len(points)}\n")
+        stream.write("property float x\nproperty float y\nproperty float z\n")
+        stream.write("property uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n")
         for point, color in zip(points, colors):
             stream.write(
                 f"{point[0]:.7g} {point[1]:.7g} {point[2]:.7g} "
-                f"{int(color[0])} {int(color[1])} {int(color[2])}\\n"
+                f"{int(color[0])} {int(color[1])} {int(color[2])}\n"
             )
 
     result = {
