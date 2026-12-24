@@ -30,9 +30,9 @@ This matrix separates repository-backed capabilities from planned commercial fea
 | Sonar A-scan / C-scan screening | Implemented (local/development) | Research screening tools only; not a qualified NDT instrument or safety determination. |
 | Point-cloud comparison / registration | Implemented (local/development) | Requires compatible coordinate systems, units, control, and project acceptance criteria. |
 | Multi-view 3D reconstruction | Product direction / release-blocked | Intended free acquisition feature; do not advertise as generally available until a reproducible workflow, tests, and hosted capacity exist. |
-| Verified customer authentication | Partial foundation | Supabase token-verification adapter exists; not wired into application sessions or tenant authorization. |
-| Tenant-isolated customer workspace | Partial foundation | Account-scoped repository foundation exists; production identity-to-tenant mapping and database enforcement remain release gates. |
-| Secure customer file storage | Planned / release-blocked | No production private object-storage deployment is established by this document. |
+| Verified customer authentication | Partial implementation (development) | Supabase sign-up/sign-in UI, access/refresh-token session handling, refresh, and sign-out are integrated in the app; live provider configuration and production security acceptance remain unverified. |
+| Tenant-isolated customer workspace | Partial implementation (development) | Owner-scoped project repository and an RLS migration for profiles, projects, and project events are present; migration application and live cross-tenant denial tests remain release gates. |
+| Secure customer file storage | Partial implementation / release-blocked | Private Supabase bucket/policies, owner-checked upload service, randomized object keys, file type/size restrictions, short-lived signed URL logic, app UI, and mocked tests are committed; live provider integration, malware scanning/quarantine, backup/restore, and independent security review remain release gates. |
 | Paid downloads / subscriptions | Planned / release-blocked | No live checkout, verified payment webhook, or production entitlement service is established. |
 | Independent marketing page | Development draft | Static preview only; not a production customer portal and not evidence of public deployment. |
 
