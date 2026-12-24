@@ -20,6 +20,9 @@ def test_pipeline_writes_profile_and_manifest(tmp_path):
     result = run_pipeline(source, output)
     assert (output / "profile.svg").is_file()
     assert (output / "profile.scad").is_file()
+    assert (output / "profile_preview.png").is_file()
+    preview = cv2.imread(str(output / "profile_preview.png"))
+    assert preview is not None and preview.shape[:2] == (240, 320)
     assert result["contour_count"] >= 1
     saved = json.loads((output / "manifest.json").read_text())
     assert saved["calibration"]["status"] == "uncalibrated"
