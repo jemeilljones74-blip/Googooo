@@ -10,7 +10,7 @@ LUMEN CAD is being developed as a unified image-to-geometry workflow. It preserv
 
 ## Engineering history and release evidence
 
-The [LUMEN CAD Development Record](docs/DEVELOPMENT_RECORD.md) is the dated engineering journal for implementation milestones, commit evidence, CI status, security decisions, commercial product direction, and production boundaries. The [Proprietary Work Protection Policy](docs/PROPRIETARY_WORK_PROTECTION.md) records interim handling rules and repository safeguards while formal ownership paperwork is pending. Capability claims are tracked separately in the [Product Capability and Release Matrix](docs/PRODUCT_CAPABILITY_AND_RELEASE_MATRIX.md).
+The [LUMEN CAD Development Record](docs/DEVELOPMENT_RECORD.md) is the dated engineering journal for implementation milestones, commit evidence, CI status, security decisions, commercial product direction, and production boundaries. The [Proprietary Work Protection Policy](docs/PROPRIETARY_WORK_PROTECTION.md) records interim handling rules and repository safeguards while formal ownership paperwork is pending. Capability claims are tracked separately in the [Product Capability and Release Matrix](docs/PRODUCT_CAPABILITY_AND_RELEASE_MATRIX.md). The [Completion Master Plan](docs/COMPLETION_MASTER_PLAN.md) defines release exit conditions, and the [Manufacturing Qualification Dossier Guide](docs/MANUFACTURING_QUALIFICATION_DOSSIER.md) documents the evidence-screening workflow and its limits.
 
 ## Working modules
 
