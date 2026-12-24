@@ -1,0 +1,77 @@
+# LUMEN CAD — Deployment and Production Readiness
+
+**Current application:** Python 3 / Streamlit  
+**Container port:** 8501  
+**Health endpoint:** `/_stcore/health`  
+**Status:** Deployable development container; not yet approved for public paid-customer onboarding.
+
+## Supported deployment shape
+
+Run the supplied Docker image on a managed container host that supports a persistent volume, HTTPS termination, environment secrets, health checks, and resource limits. The container starts Streamlit on `0.0.0.0:8501` and includes COLMAP and OpenSCAD. A host that only runs JavaScript edge Workers is not a compatible runtime for this Python/Streamlit process. Do not configure this image as a Cloudflare Worker. Use a container-capable service or a VM/container platform instead.
+
+Build and run locally:
+
+```bash
+docker build -t lumencad:dev .
+docker run --rm -p 8501:8501 lumencad:dev
+```
+
+Open `http://localhost:8501`. Confirm health with:
+
+```bash
+curl --fail http://localhost:8501/_stcore/health
+```
+
+For a hosted container, configure the platform to:
+- build from the repository's Dockerfile;
+- expose TCP port 8501 behind HTTPS;
+- use `/_stcore/health` as the HTTP health check;
+- set CPU, memory, request, and execution-time limits appropriate for COLMAP workloads;
+- mount a persistent encrypted volume only for explicitly approved development data;
+- keep backups, logs, and uploads in access-controlled storage with retention limits.
+
+## Required production gates
+
+Do not enable public paid-customer onboarding until each gate is implemented and independently verified.
+
+1. **Repository and IP controls**
+   - Move proprietary source, designs, test assets, and internal documents to a private repository before placing additional confidential material in Git.
+   - Review Git history and repository artifacts for information that should not be public. Making a repository private does not erase copies already cloned or cached.
+   - Keep credentials, customer uploads, and private CAD deliverables out of source control.
+
+2. **Identity and tenant isolation**
+   - Integrate a supported authentication provider.
+   - Derive account and tenant IDs only from verified server-side identity claims.
+   - Enforce tenant ownership on every project, artifact, job, and usage query.
+   - Add authorization tests for cross-account access and session expiry.
+
+3. **Durable customer data**
+   - Replace local SQLite development registries with managed database and object storage designed for concurrent production use.
+   - Encrypt data in transit and at rest; define retention, deletion, backup, restore, and incident-response procedures.
+   - Never store uploaded source files in a shared local container filesystem as the production system of record.
+
+4. **Billing and entitlements**
+   - Select a payment provider and implement server-verified webhook processing, signature validation, replay protection, idempotency, cancellation, refunds, and reconciliation.
+   - Resolve plan entitlements from verified server-side subscription state. A browser button or client-supplied plan name must never unlock paid features.
+   - Keep multi-view reconstruction and on-screen review free. Gate paid exports and Studio-only features according to the approved product plan.
+   - Do not charge for failed, cancelled, or duplicate jobs. Display pricing and usage units before any billable action.
+   - Keep checkout disabled until provider credentials, policies, customer support, and required legal review are in place.
+
+5. **Compute and file safety**
+   - Run geometry and reconstruction jobs in isolated, resource-limited workers.
+   - Enforce file type, byte, image-count, pixel-count, CPU, memory, and wall-clock limits.
+   - Scan and validate uploads; use generated server-side filenames; do not execute uploaded content.
+   - Treat inferred meshes as review artifacts, not manufacturing certification.
+
+6. **Operational controls**
+   - Configure managed secrets; never paste secrets into source files, GitHub issues, or chat.
+   - Add structured logs without image contents or sensitive customer geometry.
+   - Add metrics, alerting, rate limits, abuse controls, and documented incident response.
+   - Perform dependency, container, application, and authorization security reviews.
+   - Test backup restoration and disaster recovery before onboarding customers.
+
+## Current verified boundary
+
+The repository includes a Dockerfile, a Streamlit health endpoint, and a GitHub Actions workflow that runs unit tests, an image-to-STL integration check, a container build, and a container health smoke test. A passing workflow is evidence for those checks only; it does not establish tenant isolation, secure hosted storage, billing correctness, production security, or manufacturing suitability.
+
+The local workspace and usage ledger are development components. They do not provide authenticated customer accounts, production-grade multi-tenant isolation, or a payment system. No paid plan should be represented as active until those integrations are deployed and tested.
