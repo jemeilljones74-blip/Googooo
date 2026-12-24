@@ -16,6 +16,7 @@ from .step_export import export_mesh_to_step
 from .geometry_analysis import analyze_mesh_geometry
 from .deviation_analysis import compare_registered_point_clouds
 from .sonar import analyze_pulse_echo, build_c_scan, export_c_scan_point_cloud
+from .registration import register_corresponding_points
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -64,6 +65,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--analyze-geometry", action="store_true", help="Measure mesh principal dimensions and candidate planar regions")
     parser.add_argument("--geometry-plane-distance", type=float, default=0.01, help="RANSAC plane threshold in mesh coordinate units")
     parser.add_argument("--compare-clouds", action="store_true", help="Register and compare two existing point clouds")
+    parser.add_argument("--register-correspondences", action="store_true", help="Rigidly register explicitly paired 3D control points")
+    parser.add_argument("--correspondence-file", help="JSON file containing coordinate_units, source_points, and reference_points")
     parser.add_argument("--source-cloud", help="Source PLY point cloud")
     parser.add_argument("--reference-cloud", help="Reference PLY point cloud")
     parser.add_argument("--coordinate-units", choices=["mm", "cm", "m", "in", "ft"], help="Explicit shared coordinate units for point-cloud comparison")
@@ -86,12 +89,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud
+    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud or args.register_correspondences
     sonar_only = sonar_operations and args.image is None
     image_operations = any((
         args.export_stl, args.single_image_3d, args.export_step,
         args.analyze_geometry, args.compare_clouds, args.validate_mesh,
-        args.segment, args.estimate_depth, args.backproject_depth,
+        args.segment, args.estimate_depth, args.backproject_depth, args.register_correspondences,
     ))
     if args.image is None and (not sonar_operations or image_operations):
         raise SystemExit("An input image is required unless running sonar-only analysis.")
