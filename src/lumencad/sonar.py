@@ -106,3 +106,127 @@ def analyze_pulse_echo(
     out.mkdir(parents=True, exist_ok=True)
     (out / "acoustic_echo_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
+
+
+def build_c_scan(
+    scan_manifest_path: str | Path,
+    output_dir: str | Path,
+    sample_rate_hz: float,
+    sound_velocity_m_s: float,
+    *,
+    coupling_delay_s: float = 0.0,
+    blanking_time_s: float = 0.0,
+    threshold_fraction: float = 0.2,
+) -> dict:
+    """Build a coordinate-tagged C-scan point map from a JSON list of A-scans.
+
+    Manifest schema: {"coordinate_units":"m","scans":[
+      {"file":"scan_001.npy","x":0.0,"y":0.0}, ...]}
+    Coordinates are measured probe positions; no interpolation is performed.
+    """
+    manifest_path = Path(scan_manifest_path).expanduser().resolve()
+    out = Path(output_dir).expanduser().resolve()
+    if not manifest_path.is_file():
+        raise FileNotFoundError(manifest_path)
+    if not np.isfinite(sample_rate_hz) or sample_rate_hz <= 0:
+        raise ValueError("sample_rate_hz must be finite and positive.")
+    if not np.isfinite(sound_velocity_m_s) or sound_velocity_m_s <= 0:
+        raise ValueError("sound_velocity_m_s must be finite and positive.")
+    if not np.isfinite(coupling_delay_s) or coupling_delay_s < 0:
+        raise ValueError("coupling_delay_s must be finite and non-negative.")
+    if not np.isfinite(blanking_time_s) or blanking_time_s < 0:
+        raise ValueError("blanking_time_s must be finite and non-negative.")
+    if not np.isfinite(threshold_fraction) or not 0 < threshold_fraction <= 1:
+        raise ValueError("threshold_fraction must be in (0, 1].")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("Scan manifest must be valid readable JSON.") from exc
+    if manifest.get("coordinate_units") not in {"m", "mm"}:
+        raise ValueError("coordinate_units must explicitly be 'm' or 'mm'.")
+    scans = manifest.get("scans")
+    if not isinstance(scans, list) or not scans:
+        raise ValueError("Manifest must contain a non-empty scans list.")
+    base = manifest_path.parent
+    points = []
+    hashes = []
+    expected_length = None
+    for number, entry in enumerate(scans):
+        if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
+            raise ValueError(f"Scan entry {number} must contain a file path.")
+        try:
+            x, y = float(entry["x"]), float(entry["y"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Scan entry {number} must contain numeric x and y coordinates.") from exc
+        if not np.isfinite(x) or not np.isfinite(y):
+            raise ValueError(f"Scan entry {number} coordinates must be finite.")
+        source = (base / entry["file"]).resolve()
+        if not source.is_file():
+            raise FileNotFoundError(source)
+        try:
+            wave = np.asarray(np.load(source, allow_pickle=False), dtype=np.float64).squeeze()
+        except Exception as exc:
+            raise ValueError(f"Invalid NumPy waveform for scan entry {number}.") from exc
+        if wave.ndim != 1 or wave.size < 4 or not np.isfinite(wave).all():
+            raise ValueError(f"Scan entry {number} must be a finite 1D waveform with at least four samples.")
+        if expected_length is None:
+            expected_length = wave.size
+        elif wave.size != expected_length:
+            raise ValueError("All A-scans must have the same sample count and acquisition window.")
+        envelope = np.abs(wave)
+        peak = float(envelope.max())
+        if peak <= 0:
+            raise ValueError(f"Scan entry {number} contains no signal.")
+        start = int(np.ceil(blanking_time_s * sample_rate_hz))
+        if start >= wave.size:
+            raise ValueError("blanking_time_s excludes the entire waveform.")
+        hits = np.flatnonzero(envelope[start:] >= threshold_fraction * peak)
+        if not hits.size:
+            raise ValueError(f"Scan entry {number} has no candidate threshold crossing.")
+        index = start + int(hits[0])
+        corrected = index / sample_rate_hz - coupling_delay_s
+        if corrected <= 0:
+            raise ValueError(f"Scan entry {number} arrival is not after coupling delay.")
+        points.append({
+            "scan_index": number,
+            "x": x, "y": y,
+            "coordinate_units": manifest["coordinate_units"],
+            "peak_amplitude": peak,
+            "candidate_echo_sample_index": index,
+            "candidate_depth_m": sound_velocity_m_s * corrected / 2.0,
+        })
+        hashes.append({
+            "file": str(source.relative_to(base)),
+            "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        })
+    out.mkdir(parents=True, exist_ok=True)
+    csv_path = out / "c_scan_points.csv"
+    import csv
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(points[0]))
+        writer.writeheader()
+        writer.writerows(points)
+    report = {
+        "method": "measured_position_A_scan_threshold_map",
+        "scan_count": len(points),
+        "coordinate_units": manifest["coordinate_units"],
+        "sample_rate_hz": float(sample_rate_hz),
+        "sound_velocity_m_s": float(sound_velocity_m_s),
+        "coupling_delay_s": float(coupling_delay_s),
+        "blanking_time_s": float(blanking_time_s),
+        "threshold_fraction": float(threshold_fraction),
+        "source_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+        "waveform_sources": hashes,
+        "points": points,
+        "outputs": ["c_scan_points.csv", "c_scan_report.json"],
+        "status": "candidate_acoustic_map_requires_qualified_inspection_review",
+        "limitations": [
+            "No interpolation is performed; points represent measured probe positions only.",
+            "Depth is conditional on a valid pulse-echo path and supplied calibrated material velocity.",
+            "Threshold crossing is not validated echo classification or flaw sizing.",
+            "Coordinate registration, probe footprint, scan pitch, coupling, and material anisotropy require separate validation.",
+            "This map is not a structural assessment or construction approval.",
+        ],
+    }
+    (out / "c_scan_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
