@@ -103,17 +103,6 @@ for select to authenticated using (
   )
 );
 
-drop policy if exists "project_events_insert_own" on public.project_events;
-create policy "project_events_insert_own" on public.project_events
-for insert to authenticated with check (
-  owner_id = (select auth.uid())
-  and exists (
-    select 1 from public.projects p
-    where p.id = project_events.project_id
-      and p.owner_id = (select auth.uid())
-  )
-);
-
 -- Automatically create immutable project history rows for inserts and updates.
 create or replace function public.record_project_event()
 returns trigger
