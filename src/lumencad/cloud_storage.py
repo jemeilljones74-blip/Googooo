@@ -1,0 +1,190 @@
+"""Managed PostgreSQL + private Google Cloud Storage persistence backend.
+
+The bucket must have uniform bucket-level access, public access prevention,
+and an organization-approved encryption/retention policy. This module never
+creates buckets, databases, IAM bindings, or billing resources.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import uuid
+from datetime import datetime, timezone
+
+from lumencad.storage import owner_key
+
+_SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,119}$")
+
+
+class CloudProjectStore:
+    """PostgreSQL metadata with private, generation-guarded GCS object blobs."""
+
+    def __init__(self, database_url: str, bucket_name: str):
+        if not database_url or not bucket_name:
+            raise ValueError("DATABASE_URL and LUMENCAD_GCS_BUCKET are required")
+        import psycopg
+        from google.cloud import storage
+
+        self._psycopg = psycopg
+        self._storage = storage.Client()
+        self._bucket = self._storage.bucket(bucket_name)
+        self._database_url = database_url
+        self._initialize()
+
+    @classmethod
+    def from_environment(cls) -> "CloudProjectStore":
+        return cls(
+            os.environ.get("DATABASE_URL", ""),
+            os.environ.get("LUMENCAD_GCS_BUCKET", ""),
+        )
+
+    def _connect(self):
+        return self._psycopg.connect(self._database_url)
+
+    def _initialize(self) -> None:
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS lumencad_projects (
+                        id UUID PRIMARY KEY,
+                        owner_key CHAR(64) NOT NULL,
+                        title VARCHAR(160) NOT NULL,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS lumencad_projects_owner_created
+                    ON lumencad_projects(owner_key, created_at DESC)
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS lumencad_artifacts (
+                        id UUID PRIMARY KEY,
+                        project_id UUID NOT NULL REFERENCES lumencad_projects(id) ON DELETE CASCADE,
+                        display_name VARCHAR(120) NOT NULL,
+                        storage_name VARCHAR(80) NOT NULL UNIQUE,
+                        content_type VARCHAR(160) NOT NULL,
+                        size_bytes BIGINT NOT NULL CHECK(size_bytes >= 0),
+                        sha256 CHAR(64) NOT NULL,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS lumencad_artifacts_project_created
+                    ON lumencad_artifacts(project_id, created_at)
+                """)
+
+    @staticmethod
+    def _dict(cursor, row):
+        return dict(zip((column.name for column in cursor.description), row))
+
+    @staticmethod
+    def _timestamp(value):
+        return value.isoformat() if isinstance(value, datetime) else str(value)
+
+    def create_project(self, issuer: str, subject: str, title: str) -> str:
+        if not title.strip() or len(title) > 160:
+            raise ValueError("Project title must contain 1–160 characters")
+        project_id = str(uuid.uuid4())
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO lumencad_projects(id, owner_key, title) VALUES (%s, %s, %s)",
+                    (project_id, owner_key(issuer, subject), title.strip()),
+                )
+        return project_id
+
+    def list_projects(self, issuer: str, subject: str) -> list[dict]:
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute(
+                    """SELECT id, title, created_at FROM lumencad_projects
+                       WHERE owner_key = %s ORDER BY created_at DESC, id""",
+                    (owner_key(issuer, subject),),
+                )
+                rows = [self._dict(cur, row) for row in cur.fetchall()]
+        for row in rows:
+            row["id"] = str(row["id"])
+            row["created_at"] = self._timestamp(row["created_at"])
+        return rows
+
+    def add_artifact(self, issuer: str, subject: str, project_id: str,
+                     display_name: str, payload: bytes, content_type: str) -> str:
+        if not _SAFE_NAME.fullmatch(display_name) or display_name in {".", ".."}:
+            raise ValueError("Artifact name contains unsupported characters")
+        if not isinstance(payload, bytes):
+            raise TypeError("Artifact payload must be bytes")
+        if not content_type or len(content_type) > 160:
+            raise ValueError("A valid content type is required")
+        digest = hashlib.sha256(payload).hexdigest()
+        artifact_id = str(uuid.uuid4())
+        object_name = f"lumencad-artifacts/{artifact_id}.blob"
+        blob = self._bucket.blob(object_name)
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM lumencad_projects WHERE id = %s AND owner_key = %s",
+                    (project_id, owner_key(issuer, subject)),
+                )
+                if cur.fetchone() is None:
+                    raise PermissionError("Project does not exist or access is denied")
+                # if_generation_match=0 prevents accidental overwrite.
+                blob.upload_from_string(
+                    payload, content_type=content_type, if_generation_match=0
+                )
+                try:
+                    cur.execute(
+                        """INSERT INTO lumencad_artifacts
+                           (id, project_id, display_name, storage_name, content_type,
+                            size_bytes, sha256)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                        (artifact_id, project_id, display_name, object_name,
+                         content_type, len(payload), digest),
+                    )
+                except Exception:
+                    blob.delete(if_generation_match=blob.generation)
+                    raise
+        return artifact_id
+
+    def list_artifacts(self, issuer: str, subject: str, project_id: str) -> list[dict]:
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM lumencad_projects WHERE id = %s AND owner_key = %s",
+                    (project_id, owner_key(issuer, subject)),
+                )
+                if cur.fetchone() is None:
+                    raise PermissionError("Project does not exist or access is denied")
+                cur.execute(
+                    """SELECT id, display_name, content_type, size_bytes, sha256, created_at
+                       FROM lumencad_artifacts WHERE project_id = %s
+                       ORDER BY created_at, id""",
+                    (project_id,),
+                )
+                rows = [self._dict(cur, row) for row in cur.fetchall()]
+        for row in rows:
+            row["id"] = str(row["id"])
+            row["created_at"] = self._timestamp(row["created_at"])
+        return rows
+
+    def read_artifact(self, issuer: str, subject: str, artifact_id: str) -> tuple[dict, bytes]:
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute(
+                    """SELECT a.id, a.display_name, a.storage_name, a.content_type,
+                              a.size_bytes, a.sha256
+                       FROM lumencad_artifacts a
+                       JOIN lumencad_projects p ON p.id = a.project_id
+                       WHERE a.id = %s AND p.owner_key = %s""",
+                    (artifact_id, owner_key(issuer, subject)),
+                )
+                row = cur.fetchone()
+                metadata = self._dict(cur, row) if row else None
+        if metadata is None:
+            raise PermissionError("Artifact does not exist or access is denied")
+        payload = self._bucket.blob(metadata["storage_name"]).download_as_bytes()
+        if (len(payload) != metadata["size_bytes"]
+                or hashlib.sha256(payload).hexdigest() != metadata["sha256"].strip()):
+            raise IOError("Stored artifact integrity check failed")
+        metadata["id"] = str(metadata["id"])
+        return metadata, payload
