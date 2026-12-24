@@ -72,6 +72,10 @@ def append_audit_event(log_path: str | Path, event: dict[str, Any],
     path = Path(log_path)
     previous = "GENESIS"
     if path.exists():
+        # Never extend a chain whose existing history fails verification.
+        # Otherwise a new valid-looking tail could conceal earlier tampering.
+        if not verify_audit_log(path, secret_bytes):
+            raise ValueError("Existing audit log failed integrity verification; refusing to append.")
         lines = path.read_text(encoding="utf-8").splitlines()
         if lines:
             previous = json.loads(lines[-1])["hmac"]
