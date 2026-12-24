@@ -1,1 +1,37 @@
-__pycache__/\n*.py[cod]\n.venv/\nvenv/\n.pytest_cache/\n.coverage\nhtmlcov/\nlumencad-output/\n
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated CAD/reconstruction output
+lumencad-output/
+ci-output/
+*.stl
+*.step
+*.stp
+*.glb
+*.ply
+*.obj
+
+# Local inventory and confidential asset data (never commit)
+inventory/
+private-inventory/
+asset-records/
+original-asset-photos/
+confidential/
+audit-logs/
+backups/
+*.sqlite
+*.sqlite3
+*.db
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
