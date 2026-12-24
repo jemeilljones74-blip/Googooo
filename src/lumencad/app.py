@@ -8,12 +8,75 @@ from pathlib import Path
 import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
+from lumencad.multiview import run_multiview_reconstruction
 
 
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
+
+    st.header("Multi-view 3D reconstruction")
+    st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
+    multi_uploads = st.file_uploader(
+        "Upload 3 or more overlapping photographs",
+        type=["png", "jpg", "jpeg", "bmp", "tif", "tiff"],
+        accept_multiple_files=True,
+        key="multi_view_uploads",
+    )
+    multi_col1, multi_col2 = st.columns(2)
+    with multi_col1:
+        quality = st.selectbox("Reconstruction quality", ["low", "medium", "high"], index=1)
+        camera_model = st.selectbox("Camera model", ["OPENCV", "SIMPLE_RADIAL", "PINHOLE"], index=0)
+    with multi_col2:
+        colmap_executable = st.text_input("COLMAP executable", value="colmap")
+        scale_reference = st.text_input("Measured scale reference (optional description)", placeholder="e.g. 100 mm calibration bar visible in every view")
+    run_mesh = st.checkbox("Attempt dense Poisson surface meshing", value=True)
+    if st.button("Run multi-view 3D reconstruction", type="primary", disabled=not multi_uploads):
+        if len(multi_uploads) < 3:
+            st.error("At least three overlapping photographs are required.")
+        else:
+            with st.spinner("Running camera calibration, feature matching, sparse reconstruction and dense stereo. This can take several minutes and may require a GPU."):
+                try:
+                    with tempfile.TemporaryDirectory(prefix="lumen-multiview-") as tmp:
+                        root = Path(tmp)
+                        image_dir = root / "images"
+                        image_dir.mkdir()
+                        allowed = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+                        for index, item in enumerate(multi_uploads):
+                            suffix = Path(item.name).suffix.lower()
+                            if suffix not in allowed:
+                                raise ValueError(f"Unsupported image type: {suffix}")
+                            (image_dir / f"view_{index:04d}{suffix}").write_bytes(item.getvalue())
+                        output = root / "reconstruction"
+                        result = run_multiview_reconstruction(
+                            image_dir,
+                            output,
+                            colmap_executable=colmap_executable,
+                            camera_model=camera_model,
+                            quality=quality,
+                            scale_reference=scale_reference.strip() or None,
+                            create_mesh=run_mesh,
+                        )
+                        st.success(f"Reconstruction completed using {result['image_count']} photographs.")
+                        st.json({key: value for key, value in result.items() if key not in {"commands", "limitations"}})
+                        st.warning("The reconstruction uses arbitrary scale unless a physical reference is applied and independently verified. A point cloud or mesh is not automatically an editable parametric CAD model or manufacturing approval.")
+                        package = io.BytesIO()
+                        with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                            for path in output.rglob("*"):
+                                if path.is_file() and path.name != "database.db":
+                                    archive.write(path, arcname=str(path.relative_to(output)))
+                        st.download_button(
+                            "Download multi-view reconstruction package",
+                            package.getvalue(),
+                            "lumen-multiview-reconstruction.zip",
+                            "application/zip",
+                            type="primary",
+                        )
+                except Exception as exc:
+                    st.error(f"Multi-view reconstruction failed: {exc}")
+                    st.info("Confirm COLMAP is installed on the machine hosting this app and available on PATH. The standard hosted Streamlit service does not automatically include COLMAP.")
+    st.divider()
 
     with st.sidebar:
         st.header("Reconstruction settings")
