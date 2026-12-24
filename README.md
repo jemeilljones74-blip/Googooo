@@ -8,6 +8,10 @@ LUMEN CAD is being developed as a unified image-to-geometry workflow. It preserv
 
 **Commercial product direction:** See [the LUMEN CAD Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the initial customer workflow and packaging experiments, and the [Product Capability and Release Matrix](docs/PRODUCT_CAPABILITY_AND_RELEASE_MATRIX.md) for the exact distinction between implemented development capabilities, optional integrations, planned features, and production gates. The current app remains a prototype and is not yet ready for confidential customer files or paid customer onboarding. See [Deployment and Production Readiness](docs/DEPLOYMENT_READINESS.md) for the supported container runtime and the controls required before customer onboarding.
 
+## Engineering history and release evidence
+
+The [LUMEN CAD Development Record](docs/DEVELOPMENT_RECORD.md) is the dated engineering journal for implementation milestones, commit evidence, CI status, security decisions, commercial product direction, and production boundaries. Capability claims are tracked separately in the [Product Capability and Release Matrix](docs/PRODUCT_CAPABILITY_AND_RELEASE_MATRIX.md).
+
 ## Working modules
 
 ### 1. Deterministic 2D profile path
