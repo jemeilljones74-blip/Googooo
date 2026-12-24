@@ -46,6 +46,7 @@ def _write_ascii_ply(path: Path, points: np.ndarray) -> None:
 def register_corresponding_points(
     correspondence_path: str | Path,
     output_dir: str | Path,
+    source_cloud_csv: str | Path | None = None,
 ) -> dict:
     """Rigidly register known point pairs and optionally transform a full XYZ CSV cloud.
 
@@ -131,7 +132,7 @@ def register_corresponding_points(
         ],
     }
 
-    cloud_spec = data.get("source_cloud_csv")
+    cloud_spec = source_cloud_csv if source_cloud_csv is not None else data.get("source_cloud_csv")
     if cloud_spec is not None:
         if not isinstance(cloud_spec, str) or not cloud_spec.strip():
             raise ValueError("source_cloud_csv must be a non-empty path string when supplied.")
