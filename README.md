@@ -338,3 +338,10 @@ Open `http://localhost:8501`. Upload at least three overlapping views of the sam
 The Docker image is the reproducible full-runtime path. A generic Streamlit-only host will not necessarily have COLMAP installed; the app reports that dependency when reconstruction is requested.
 
 The app also exposes an optional single-image visual mesh route through a separately installed Stable Fast 3D backend. This is a learned visual inference result, not measured hidden geometry or a metric CAD solid. Configure the local backend path in the app; model installation and license review are operator-managed.
+
+
+## Inventory and asset security baseline
+
+The `lumencad.security` module provides upload filename normalization, image signature/size checks, SHA-256 file fingerprints, and an HMAC-linked JSONL audit chain. Supply `LUMEN_AUDIT_HMAC_KEY` from a deployment secret manager (minimum 32 bytes); never commit it or store it beside the log. The audit chain detects edits but is not immutable storage: production must export events to separately administered append-only/WORM storage.
+
+This is a security foundation, not a claim of a completed enterprise inventory vault. Before storing valuable inventory or confidential IP, deploy behind HTTPS and an identity provider with MFA, enforce least-privilege roles server-side, encrypt database/object storage and backups with managed keys, isolate production secrets, enable dependency/image scanning, rate limits, alerting, tested restores, and private repository access with branch protection and required reviews. Do not put passwords, API keys, recovery codes, or confidential asset records in Git.
