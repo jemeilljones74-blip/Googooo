@@ -263,3 +263,18 @@ For the security-hardening changes, runs `51668765513` and `51668756932` were st
 - The database trigger remains the intended event writer for project creation and updates.
 - Updated the migration-contract test to fail if a client INSERT policy is reintroduced.
 - This does not make the event table independently immutable against database administrators or privileged service-role access; production audit retention still needs a separately administered append-only destination.
+
+
+## 13. Operational deployment runbook — 2026-12-24
+
+**Commit:** `fd9281580834fda9a3658bb7b3d3a07425720044`
+
+Added `docs/OPERATIONS_RUNBOOK.md` covering:
+- Reproducible local build, test, container startup, and health-check procedure.
+- Dedicated Supabase project setup and controlled application of the tenant migration.
+- Required two-account cross-tenant authorization tests.
+- Container-host requirements, HTTPS, health checks, resource limits, and secret-manager configuration.
+- Explicit billing hold until signed webhook verification, replay/idempotency controls, subscription reconciliation, and server-side paid entitlement checks are implemented.
+- Pilot acceptance tests, evidence capture, rollback, and release authorization records.
+
+**Operational boundary:** This runbook documents the operator procedure; it does not execute or attest to a live Supabase migration, hosting deployment, payment-provider integration, security review, or backup restoration. Repository visibility remains public and branch protection remains disabled at this checkpoint. Paid checkout and paid downloads remain unavailable. Free multi-view reconstruction and on-screen review remain the intended entry experience.
