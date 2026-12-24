@@ -14,6 +14,7 @@ from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
 from lumencad.entitlements import Feature, development_free_entitlement, has_feature, require_feature, FeatureLockedError
 from lumencad.project_store import UserProjectStore, ProjectStoreError, ProjectStoreConfigurationError
+from lumencad.private_storage import PrivateProjectStorage
 from lumencad.auth_supabase import AuthenticationError, AuthenticationConfigurationError
 from supabase import create_client
 
@@ -170,6 +171,31 @@ def main() -> None:
                     st.dataframe(events, use_container_width=True, hide_index=True)
                 else:
                     st.info("No project events recorded yet.")
+            with st.expander("Private project files"):
+                st.caption("Files are stored in the private LUMEN bucket under your verified account and project. Links expire quickly.")
+                upload = st.file_uploader(
+                    "Upload a project asset",
+                    type=["png", "jpg", "jpeg", "webp", "stl", "obj", "zip", "scad", "svg", "json"],
+                    key=f"private_asset_{selected['id']}",
+                )
+                if upload is not None and st.button("Store private file", key=f"store_asset_{selected['id']}"):
+                    try:
+                        stored = PrivateProjectStorage(store).upload(
+                            selected["id"], upload.name, upload.getvalue(), upload.type or None
+                        )
+                        st.success(f"Stored {stored.size_bytes:,} bytes securely.")
+                        st.code(stored.object_key)
+                        st.session_state["lumen_last_object_key"] = stored.object_key
+                    except (ValueError, ProjectStoreError) as exc:
+                        st.error(str(exc))
+                last_key = st.session_state.get("lumen_last_object_key")
+                if last_key and last_key.startswith(f"{store.owner_id}/projects/{selected['id']}/"):
+                    if st.button("Create temporary download link", key=f"download_asset_{selected['id']}"):
+                        try:
+                            signed_url = PrivateProjectStorage(store).create_download_url(last_key)
+                            st.link_button("Download private file (expires in 2 minutes)", signed_url)
+                        except ProjectStoreError as exc:
+                            st.error(str(exc))
         else:
             st.info("Create your first cloud project to begin.")
     except ProjectStoreError as exc:
