@@ -22,8 +22,17 @@ def main() -> None:
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     # Safe development default: FREE until a trusted authenticated billing adapter is installed.
     entitlement = development_free_entitlement()
-    st.sidebar.caption(f"Development access: {entitlement.plan.value.upper()} plan")
-    st.sidebar.info("Paid capabilities remain locked until verified account billing is connected.")
+    st.sidebar.caption(f"Current access: {entitlement.plan.value.upper()} plan")
+    st.sidebar.info("Free access includes profile processing and an on-screen review preview. Paid capabilities require verified account billing; checkout is not connected yet.")
+    with st.sidebar.expander("Compare plans", expanded=True):
+        st.markdown("**FREE — $0**")
+        st.write("Create projects, process profile images, and inspect contour previews.")
+        st.markdown("**PROJECT — paid upgrade**")
+        st.write("Unlock SVG, OpenSCAD, provenance manifest, and complete CAD package exports.")
+        st.markdown("**STUDIO — premium upgrade**")
+        st.write("Unlock multi-view 3D reconstruction, single-image AI 3D inference, team workspace, priority processing, and advanced reports.")
+        st.caption("Pricing and checkout will be published only after customer validation and secure billing integration.")
+        st.button("Upgrade plans — coming soon", disabled=True, use_container_width=True)
 
     st.header("Project workspace")
     st.caption("Local project registry for organizing work. It stores project metadata only; it is not a secure multi-customer account or cloud storage system.")
@@ -97,7 +106,7 @@ def main() -> None:
 
     st.header("Multi-view 3D reconstruction")
     if not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
-        st.warning("🔒 Multi-view 3D reconstruction is a paid capability. Upgrade access will be available when customer accounts and billing are connected.")
+        st.warning("🔒 Multi-view 3D reconstruction is a Studio upgrade. This compute-intensive capability is reserved for the premium tier.")
     if has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
         st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
         multi_uploads = st.file_uploader(
@@ -205,7 +214,7 @@ def main() -> None:
         if not sf3d_repo:
             st.info("Single-image 3D inference is disabled until the hosting environment sets LUMENCAD_SF3D_REPO to an operator-managed backend directory.")
         if not has_feature(entitlement, Feature.SINGLE_IMAGE_3D):
-            st.info("🔒 Single-image 3D inference is reserved for the Studio plan.")
+            st.info("🔒 Studio upgrade: unlock single-image AI 3D inference, subject to backend availability.")
         if st.button("Generate single-image 3D preview", disabled=(not sf3d_repo or not has_feature(entitlement, Feature.SINGLE_IMAGE_3D))):
             require_feature(entitlement, Feature.SINGLE_IMAGE_3D)
             try:
@@ -279,25 +288,29 @@ def main() -> None:
                 require_feature(entitlement, Feature.SVG_EXPORT)
                 st.download_button("Download SVG profile", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
             else:
-                st.info("🔒 SVG export is included with the Project plan and above.")
+                st.info("🔒 Project upgrade: download the editable SVG profile.")
             if has_feature(entitlement, Feature.OPENSCAD_EXPORT):
                 require_feature(entitlement, Feature.OPENSCAD_EXPORT)
                 st.download_button("Download OpenSCAD model", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
                 st.download_button("Download provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
             else:
-                st.info("🔒 OpenSCAD and provenance package exports are included with the Project plan and above.")
-            package = io.BytesIO()
-            with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
-                    archive.write(output / filename, arcname=filename)
-                archive.write(source, arcname=f"source/source_image{source.suffix.lower()}")
-            st.download_button(
-                "Download complete CAD package",
-                package.getvalue(),
-                "lumencad-project.zip",
-                "application/zip",
-                type="primary",
-            )
+                st.info("🔒 Project upgrade: unlock OpenSCAD, provenance manifest, and complete project downloads.")
+            if has_feature(entitlement, Feature.OPENSCAD_EXPORT):
+                require_feature(entitlement, Feature.OPENSCAD_EXPORT)
+                package = io.BytesIO()
+                with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
+                        archive.write(output / filename, arcname=filename)
+                    archive.write(source, arcname=f"source/source_image{source.suffix.lower()}")
+                st.download_button(
+                    "Download complete CAD package",
+                    package.getvalue(),
+                    "lumencad-project.zip",
+                    "application/zip",
+                    type="primary",
+                )
+            else:
+                st.info("🔒 Complete CAD packages are available on the Project plan and above. Your free preview remains visible above.")
             st.warning("This is a 2D outline extruded to a user-selected depth. It is not automatic recovery of hidden 3D geometry, editable feature recognition, dimensional inspection, or manufacturing qualification.")
 
 
