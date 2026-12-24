@@ -290,3 +290,15 @@ python -m lumencad.cli --out-dir output \
 
 The report is written to `output/manufacturing_qualification/manufacturing_qualification_report.json`. Missing evidence, missing hashes, hash mismatches, unapproved inspection/analysis, or incomplete review details block progression. A complete dossier is labeled only `ready_for_independent_release_authority_review`; the software always sets `manufacturing_release_authorized` to false. This automated screen is not a certification, regulatory approval, engineering sign-off, or manufacturing release. The responsible qualified authority must independently verify the design, evidence, applicable codes, and production controls.
 
+
+### Multi-view photogrammetry reconstruction
+
+Install COLMAP separately and place `colmap` on PATH. Capture at least three sharp, overlapping photographs of a static object from different viewpoints; more views and good parallax generally improve coverage.
+
+```bash
+python -m lumencad.cli --out-dir output --multiview-dir ./capture/photos --colmap-camera-model OPENCV --colmap-executable colmap
+```
+
+The pipeline runs feature extraction, exhaustive matching, sparse mapping, image undistortion, patch-match stereo, and dense stereo fusion. It writes a sparse model, `multiview/dense/fused.ply`, execution logs, and a reconstruction manifest.
+
+Default scale is arbitrary. A scale-reference description can be recorded with `--scale-reference`, but this does not automatically calibrate or certify scale. Independently constrain scale and validate dimensions against traceable measurements before using the result as engineering geometry. This pipeline does not by itself create editable parametric CAD or qualify a part for manufacture.
