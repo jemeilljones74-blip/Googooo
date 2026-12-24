@@ -5,6 +5,7 @@ system, or a substitute for durable encrypted customer document storage.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -55,6 +56,21 @@ def initialize_workspace(db_path: str | Path | None = None) -> None:
         connection.execute(
             "CREATE INDEX IF NOT EXISTS idx_projects_updated ON projects(updated_at DESC)"
         )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS project_events (
+                event_id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES projects(project_id),
+                project_revision INTEGER NOT NULL CHECK(project_revision >= 1),
+                event_type TEXT NOT NULL CHECK(event_type IN ('created', 'updated')),
+                event_at TEXT NOT NULL,
+                event_data_json TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_project_events_project ON project_events(project_id, project_revision, event_at)"
+        )
 
 
 def create_project(
@@ -88,6 +104,13 @@ def create_project(
             (project_id, project_name, description, status, revision, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)""",
             tuple(record.values()),
+        )
+        connection.execute(
+            """INSERT INTO project_events
+            (event_id, project_id, project_revision, event_type, event_at, event_data_json)
+            VALUES (?, ?, ?, 'created', ?, ?)""",
+            (str(uuid.uuid4()), record["project_id"], 1, now,
+             json.dumps({"status": "draft", "project_name": name}, sort_keys=True)),
         )
     return record
 
@@ -158,6 +181,52 @@ def update_project(
         )
         if cursor.rowcount != 1:
             raise ValueError("Project changed since it was opened; reload before updating.")
+        connection.execute(
+            """INSERT INTO project_events
+            (event_id, project_id, project_revision, event_type, event_at, event_data_json)
+            VALUES (?, ?, ?, 'updated', ?, ?)""",
+            (str(uuid.uuid4()), current["project_id"], expected_revision + 1, now,
+             json.dumps({
+                 "from_status": current["status"],
+                 "to_status": next_status,
+                 "project_name": name,
+                 "changed_fields": [
+                     field for field, old, new in (
+                         ("project_name", current["project_name"], name),
+                         ("description", current["description"], detail),
+                         ("status", current["status"], next_status),
+                     ) if old != new
+                 ],
+             }, sort_keys=True)),
+        )
     updated = get_project(current["project_id"], db_path)
     assert updated is not None
     return updated
+
+
+
+def list_project_events(
+    project_id: str,
+    db_path: str | Path | None = None,
+) -> list[dict[str, Any]]:
+    """Return the local event history for one project in revision order."""
+    try:
+        normalized = str(uuid.UUID(str(project_id)))
+    except (ValueError, TypeError, AttributeError):
+        return []
+    initialize_workspace(db_path)
+    with _connect(db_path) as connection:
+        rows = connection.execute(
+            """SELECT event_id, project_id, project_revision, event_type,
+                      event_at, event_data_json
+               FROM project_events
+               WHERE project_id = ?
+               ORDER BY project_revision, event_at, event_id""",
+            (normalized,),
+        ).fetchall()
+    events = []
+    for row in rows:
+        item = dict(row)
+        item["event_data"] = json.loads(item.pop("event_data_json"))
+        events.append(item)
+    return events
