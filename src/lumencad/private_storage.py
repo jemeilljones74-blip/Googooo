@@ -40,13 +40,13 @@ class StoredObject:
 
 def _validate_payload(extension: str, data: bytes) -> None:
     """Reject obvious extension/signature mismatches before storage."""
-    if extension == ".png" and not data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if extension == ".png" and not data.startswith(b"\x89PNG\r\n\x1a\n"):
         raise ValueError("PNG signature is invalid.")
-    if extension in {".jpg", ".jpeg"} and not data.startswith(b"\\xff\\xd8\\xff"):
+    if extension in {".jpg", ".jpeg"} and not data.startswith(b"\xff\xd8\xff"):
         raise ValueError("JPEG signature is invalid.")
     if extension == ".webp" and not (data.startswith(b"RIFF") and data[8:12] == b"WEBP"):
         raise ValueError("WebP signature is invalid.")
-    if extension == ".zip" and not data.startswith((b"PK\\x03\\x04", b"PK\\x05\\x06", b"PK\\x07\\x08")):
+    if extension == ".zip" and not data.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")):
         raise ValueError("ZIP signature is invalid.")
     if extension == ".json":
         try:
@@ -58,13 +58,13 @@ def _validate_payload(extension: str, data: bytes) -> None:
             text = data.decode("utf-8")
         except UnicodeDecodeError as exc:
             raise ValueError("Text-based CAD files must be UTF-8.") from exc
-        if "\\x00" in text:
+        if "\x00" in text:
             raise ValueError("Text-based CAD files cannot contain NUL bytes.")
         if extension == ".svg":
             lowered = text.lower()
             if any(token in lowered for token in ("<script", "<foreignobject", "<!entity", "<!doctype")):
                 raise ValueError("SVG contains active or external document content.")
-            if re.search(r"\\son[a-z]+\\s*=", lowered) or re.search(r"(?:href|src)\\s*=\\s*[\"']\\s*(?:https?:|javascript:|data:)", lowered):
+            if re.search(r"\son[a-z]+\s*=", lowered) or re.search(r"(?:href|src)\s*=\s*[\"']\s*(?:https?:|javascript:|data:)", lowered):
                 raise ValueError("SVG contains an active event or external resource reference.")
     if extension == ".stl":
         # ASCII STL begins with 'solid'; binary STL has an 80-byte header and
@@ -91,7 +91,7 @@ class PrivateProjectStorage:
             raise ValueError("A valid project UUID is required.") from exc
         if normalized_project_id != str(project_id).lower():
             raise ValueError("Project UUID must use canonical formatting.")
-        safe_name = str(filename or "").replace("\\\\", "/").rsplit("/", 1)[-1]
+        safe_name = str(filename or "").replace("\\", "/").rsplit("/", 1)[-1]
         extension = "." + safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
         if extension not in _ALLOWED:
             raise ValueError("This file type is not allowed.")
