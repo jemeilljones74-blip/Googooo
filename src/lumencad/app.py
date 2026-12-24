@@ -34,7 +34,7 @@ def main() -> None:
     with multi_col2:
         colmap_executable = os.environ.get("LUMENCAD_COLMAP_EXECUTABLE", "colmap")
         st.caption("COLMAP executable is configured by the hosting environment.")
-        scale_reference = st.text_input("Measured scale reference (optional description)", placeholder="e.g. 100 mm calibration bar visible in every view")
+        scale_reference = st.text_input("Scale reference note (recorded only; does not calibrate)", placeholder="e.g. 100 mm calibration bar visible in every view", help="This text is stored as provenance only. It does not apply metric scale to the reconstruction; independently calibrate the resulting point cloud before dimensional use.")
     run_mesh = st.checkbox("Attempt dense Poisson surface meshing", value=True)
     if st.button("Run multi-view 3D reconstruction", type="primary", disabled=not multi_uploads):
         if len(multi_uploads) < 3:
