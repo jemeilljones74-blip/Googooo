@@ -322,3 +322,17 @@ The image-to-profile app displays `profile_preview.png`, an overlay of detected 
 
 The repository includes `requirements.txt` and `.streamlit/config.toml` for a reproducible Streamlit deployment. In Streamlit Community Cloud, create an app from this repository, select branch `main`, and set the entrypoint to `src/lumencad/app.py`. The deployment installs dependencies from `requirements.txt`. For local use, run `python -m pip install -r requirements.txt` and then `streamlit run src/lumencad/app.py`.
 
+
+
+### Full multi-view runtime (recommended)
+
+The browser app now exposes the COLMAP multi-view pipeline. For a complete runtime with COLMAP and OpenSCAD installed, build and run the included container:
+
+```bash
+docker build -t lumencad .
+docker run --rm -p 8501:8501 lumencad
+```
+
+Open `http://localhost:8501`. Upload at least three overlapping views of the same stationary object. The app runs feature extraction, matching, sparse reconstruction, image undistortion, dense stereo fusion, and optional Poisson meshing. Outputs are packaged as a ZIP. COLMAP requires textured, overlapping views and sufficient parallax; glossy, transparent, textureless, moving, and occluded regions can remain incomplete. Metric scale is not inferred from an uncalibrated image set.
+
+The Docker image is the reproducible full-runtime path. A generic Streamlit-only host will not necessarily have COLMAP installed; the app reports that dependency when reconstruction is requested.
