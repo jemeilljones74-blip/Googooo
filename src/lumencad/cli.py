@@ -210,7 +210,7 @@ def main() -> None:
             scale_reference=args.scale_reference,
         )
         result["multiview_reconstruction"] = reconstruction
-        result["outputs"].append(reconstruction["dense_point_cloud"])
+        result["outputs"].append("multiview/" + reconstruction["dense_point_cloud"])
 
     if args.build_cscan:
         if not args.sonar_scan_manifest or args.sonar_sample_rate is None or args.sonar_velocity is None:
