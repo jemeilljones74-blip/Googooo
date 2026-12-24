@@ -47,6 +47,41 @@ class UserProjectStore:
     def owner_id(self) -> str:
         return self.identity.subject
 
+    def get_entitlement(self):
+        """Resolve plan only from the authenticated account's server-written subscription row."""
+        from .entitlements import Entitlement, Plan
+
+        try:
+            response = (self.client.table("billing_subscriptions")
+                .select("plan,status")
+                .eq("user_id", self.owner_id).limit(1).execute())
+            rows = list(response.data or [])
+        except Exception as exc:
+            # A missing/unavailable billing table must never unlock paid features.
+            return Entitlement(
+                account_id=self.owner_id, plan=Plan.FREE, active=True,
+                source="trusted_billing_adapter",
+            )
+        if not rows:
+            return Entitlement(
+                account_id=self.owner_id, plan=Plan.FREE, active=True,
+                source="trusted_billing_adapter",
+            )
+        row = rows[0]
+        if row.get("status") not in {"active", "trialing"}:
+            return Entitlement(
+                account_id=self.owner_id, plan=Plan.FREE, active=True,
+                source="trusted_billing_adapter",
+            )
+        try:
+            plan = Plan(row.get("plan"))
+        except ValueError:
+            plan = Plan.FREE
+        return Entitlement(
+            account_id=self.owner_id, plan=plan, active=True,
+            source="trusted_billing_adapter",
+        )
+
     def list_projects(self) -> list[dict[str, Any]]:
         try:
             response = (self.client.table("projects")
