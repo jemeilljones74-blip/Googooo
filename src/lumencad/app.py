@@ -109,28 +109,39 @@ def main() -> None:
         st.warning("A single image cannot reveal hidden geometry or establish metric scale without a known reference.")
         return
 
-    st.image(upload, caption="Original source image", use_container_width=True)
+    try:
+        source_payload = upload.getvalue()
+        validate_image_upload(upload.name, source_payload, max_bytes=MAX_IMAGE_BYTES)
+    except ValueError as exc:
+        st.error(f"Upload rejected by security validation: {exc}")
+        return
+    st.image(source_payload, caption="Original source image", use_container_width=True)
 
     with st.expander("Optional single-image AI 3D preview"):
         st.write("This uses a separately installed Stable Fast 3D backend to infer a plausible visual mesh from one image. Hidden surfaces and absolute dimensions are model-inferred, not measured.")
-        sf3d_repo = st.text_input("Stable Fast 3D repository folder", placeholder="/path/to/stable-fast-3d")
-        if st.button("Generate single-image 3D preview", disabled=not sf3d_repo.strip()):
+        sf3d_repo = os.environ.get("LUMENCAD_SF3D_REPO", "").strip()
+        sf3d_python = os.environ.get("LUMENCAD_SF3D_PYTHON", "").strip() or None
+        if not sf3d_repo:
+            st.info("Single-image 3D inference is disabled until the hosting environment sets LUMENCAD_SF3D_REPO to an operator-managed backend directory.")
+        if st.button("Generate single-image 3D preview", disabled=not sf3d_repo):
             try:
                 with tempfile.TemporaryDirectory(prefix="lumen-single-view-") as tmp:
                     root = Path(tmp)
                     suffix = Path(upload.name).suffix.lower()
                     source = root / ("source" + suffix)
                     payload = upload.getvalue()
-                    validate_image_upload(upload.name, payload)
+                    validate_image_upload(upload.name, payload, max_bytes=MAX_IMAGE_BYTES)
                     source.write_bytes(payload)
-                    result = run_single_image_3d(source, root / "output", sf3d_repo)
+                    result = run_single_image_3d(
+                        source, root / "output", sf3d_repo, python_executable=sf3d_python
+                    )
                     mesh_path = root / "output" / result["backend_output"]
                     st.success("Single-image visual mesh generated.")
                     st.json({key: value for key, value in result.items() if key not in {"command", "stdout_tail"}})
                     st.download_button("Download inferred GLB mesh", mesh_path.read_bytes(), "lumen-single-image-inferred.glb", "model/gltf-binary")
             except Exception as exc:
                 st.error(f"Single-image 3D inference failed: {exc}")
-                st.info("Install the Stable Fast 3D backend, its model weights, and a compatible PyTorch environment on the machine running LUMEN CAD.")
+                st.info("Check the operator-managed Stable Fast 3D backend path, model weights, and compatible PyTorch environment.")
     if st.button("Reconstruct profile", type="primary"):
         if low >= high:
             st.error("Canny high threshold must be greater than the low threshold.")
