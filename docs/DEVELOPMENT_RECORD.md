@@ -188,3 +188,27 @@ Append a new entry for each material increment:
 ---
 
 **Recordkeeping rule:** preserve the evidence, not just the success story. Every future entry must say what changed, what was actually verified, and what remains unproven.
+
+
+## 10. Security hardening increment — 2026-12-24
+
+**Commits:** `907f15b` and `f9d88bd`  
+**Follow-on tests:** `d0c9de2`
+
+The private upload service was hardened beyond extension and client-declared MIME checks:
+
+- PNG, JPEG, WebP, and ZIP uploads now require expected leading file signatures.
+- JSON uploads must parse as UTF-8 JSON.
+- Text-based CAD uploads must decode as UTF-8 and reject NUL bytes.
+- SVG uploads reject script/foreign-object/doctype/entity constructs, event-handler attributes, and common external-resource references.
+- STL uploads reject implausibly short binary payloads unless they begin as ASCII STL; full mesh validation remains downstream.
+- Project identifiers are parsed as UUIDs and canonical formatting is enforced before querying the project table.
+- Added tests for image extension/signature mismatch, active SVG rejection, and malformed project UUID rejection.
+
+**Security boundary:** these checks reduce obvious spoofing and active-content risk; they are not malware detection, archive-bomb protection, parser sandboxing, or full file-format validation. Files must be quarantined and scanned before automated processing in a production environment.
+
+### Latest CI snapshot
+
+The documentation-only commits `840092b`, `29f635c`, and `24a80b5` have successful workflow runs recorded as `51668378034`, `51668382447`, and `51668386923` respectively. The application/private-storage run for `c8f7760` completed successfully as `51668069548`.
+
+For the security-hardening changes, runs `51668765513` and `51668756932` were still in progress at the time of this entry; follow-up runs `51668779059` and `51668773635` were queued for commit `f9d88bd`. Do not mark the hardening increment verified until the latest relevant runs complete successfully.
