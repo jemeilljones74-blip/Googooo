@@ -156,5 +156,21 @@ class UserProjectStore:
             return rows[0]
         except ProjectStoreError:
             raise
+    
+    def list_project_events(self, project_id: str) -> list[dict[str, Any]]:
+        """List event records for a project; RLS enforces ownership."""
+        try:
+            response = (
+                self.client.table("project_events")
+                .select("project_revision,event_type,event_data,created_at")
+                .eq("project_id", str(project_id))
+                .eq("owner_id", self.owner_id)
+                .order("project_revision")
+                .execute()
+            )
+            return list(response.data or [])
+        except Exception as exc:
+            raise ProjectStoreError("Could not list this project's history.") from exc
+
         except Exception as exc:
             raise ProjectStoreError("Could not update the project.") from exc
