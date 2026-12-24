@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import os
 import tempfile
 import zipfile
 from pathlib import Path
@@ -10,7 +11,7 @@ import streamlit as st
 from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
-from lumencad.security import validate_image_upload
+from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
 
 
 def main() -> None:
@@ -31,12 +32,15 @@ def main() -> None:
         quality = st.selectbox("Reconstruction quality", ["low", "medium", "high"], index=1)
         camera_model = st.selectbox("Camera model", ["OPENCV", "SIMPLE_RADIAL", "PINHOLE"], index=0)
     with multi_col2:
-        colmap_executable = st.text_input("COLMAP executable", value="colmap")
+        colmap_executable = os.environ.get("LUMENCAD_COLMAP_EXECUTABLE", "colmap")
+        st.caption("COLMAP executable is configured by the hosting environment.")
         scale_reference = st.text_input("Measured scale reference (optional description)", placeholder="e.g. 100 mm calibration bar visible in every view")
     run_mesh = st.checkbox("Attempt dense Poisson surface meshing", value=True)
     if st.button("Run multi-view 3D reconstruction", type="primary", disabled=not multi_uploads):
         if len(multi_uploads) < 3:
             st.error("At least three overlapping photographs are required.")
+        elif len(multi_uploads) > 20:
+            st.error("A maximum of 20 photographs is allowed per reconstruction.")
         else:
             with st.spinner("Running camera calibration, feature matching, sparse reconstruction and dense stereo. This can take several minutes and may require a GPU."):
                 try:
@@ -45,12 +49,16 @@ def main() -> None:
                         image_dir = root / "images"
                         image_dir.mkdir()
                         allowed = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+                        total_upload_bytes = 0
                         for index, item in enumerate(multi_uploads):
                             suffix = Path(item.name).suffix.lower()
                             if suffix not in allowed:
                                 raise ValueError(f"Unsupported image type: {suffix}")
                             payload = item.getvalue()
-                            validate_image_upload(item.name, payload)
+                            validate_image_upload(item.name, payload, max_bytes=MAX_IMAGE_BYTES)
+                            total_upload_bytes += len(payload)
+                            if total_upload_bytes > 200 * 1024 * 1024:
+                                raise ValueError("Combined multi-view upload exceeds the 200 MiB session limit.")
                             (image_dir / f"view_{index:04d}{suffix}").write_bytes(payload)
                         output = root / "reconstruction"
                         result = run_multiview_reconstruction(
