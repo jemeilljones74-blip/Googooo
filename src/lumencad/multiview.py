@@ -14,6 +14,8 @@ def run_multiview_reconstruction(image_dir, output_dir, colmap_executable='colma
     """Run COLMAP SfM and dense stereo on a folder of overlapping photographs.
     Output scale is arbitrary unless independently constrained by a measured reference.
     """
+    if quality not in {'low', 'medium', 'high'}:
+        raise ValueError("quality must be one of: low, medium, high")
     images = Path(image_dir).expanduser().resolve()
     out = Path(output_dir).expanduser().resolve()
     if not images.is_dir():
@@ -39,7 +41,7 @@ def run_multiview_reconstruction(image_dir, output_dir, colmap_executable='colma
         raise RuntimeError('COLMAP mapper produced no sparse model; check image overlap, texture, blur, and matching logs.')
     commands.extend([
         [executable, 'image_undistorter', '--image_path', str(images), '--input_path', str(model), '--output_path', str(dense), '--output_type', 'COLMAP'],
-        [executable, 'patch_match_stereo', '--workspace_path', str(dense), '--workspace_format', 'COLMAP', '--PatchMatchStereo.geom_consistency', 'true'],
+        [executable, 'patch_match_stereo', '--workspace_path', str(dense), '--workspace_format', 'COLMAP', '--PatchMatchStereo.geom_consistency', 'true', '--PatchMatchStereo.max_image_size', {'low': '1200', 'medium': '2000', 'high': '3200'}[quality]],
         [executable, 'stereo_fusion', '--workspace_path', str(dense), '--workspace_format', 'COLMAP', '--input_type', 'geometric', '--output_path', str(dense / 'fused.ply')],
     ])
     logs = []
