@@ -10,6 +10,7 @@ import streamlit as st
 from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
+from lumencad.security import validate_image_upload
 
 
 def main() -> None:
@@ -48,7 +49,9 @@ def main() -> None:
                             suffix = Path(item.name).suffix.lower()
                             if suffix not in allowed:
                                 raise ValueError(f"Unsupported image type: {suffix}")
-                            (image_dir / f"view_{index:04d}{suffix}").write_bytes(item.getvalue())
+                            payload = item.getvalue()
+                            validate_image_upload(item.name, payload)
+                            (image_dir / f"view_{index:04d}{suffix}").write_bytes(payload)
                         output = root / "reconstruction"
                         result = run_multiview_reconstruction(
                             image_dir,
@@ -109,7 +112,9 @@ def main() -> None:
                     root = Path(tmp)
                     suffix = Path(upload.name).suffix.lower()
                     source = root / ("source" + suffix)
-                    source.write_bytes(upload.getvalue())
+                    payload = upload.getvalue()
+                    validate_image_upload(upload.name, payload)
+                    source.write_bytes(payload)
                     result = run_single_image_3d(source, root / "output", sf3d_repo)
                     mesh_path = root / "output" / result["backend_output"]
                     st.success("Single-image visual mesh generated.")
@@ -126,7 +131,13 @@ def main() -> None:
             root = Path(tmp)
             suffix = Path(upload.name).suffix.lower()
             source = root / ("source" + suffix)
-            source.write_bytes(upload.getvalue())
+            payload = upload.getvalue()
+            try:
+                validate_image_upload(upload.name, payload)
+            except ValueError as exc:
+                st.error(f"Upload rejected by security validation: {exc}")
+                return
+            source.write_bytes(payload)
             output = root / "output"
             try:
                 manifest = run_pipeline(
