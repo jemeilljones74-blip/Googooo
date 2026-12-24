@@ -278,3 +278,10 @@ Added `docs/OPERATIONS_RUNBOOK.md` covering:
 - Pilot acceptance tests, evidence capture, rollback, and release authorization records.
 
 **Operational boundary:** This runbook documents the operator procedure; it does not execute or attest to a live Supabase migration, hosting deployment, payment-provider integration, security review, or backup restoration. Repository visibility remains public and branch protection remains disabled at this checkpoint. Paid checkout and paid downloads remain unavailable. Free multi-view reconstruction and on-screen review remain the intended entry experience.
+
+
+## 14. CI failure root-cause correction — 2026-12-24
+
+**Commit:** `24757fcd951801aa8a6a34a2e861f76a5bec0c71`
+
+Inspection of the failing unit-test workflow identified a malformed PostgreSQL dollar-quote terminator in `record_project_event()`: the function ended with `$;` instead of the matching `$$;`. Corrected the migration. The existing migration contract test explicitly checks the matching delimiter. This is a source correction only; the latest commit has not yet passed CI and the migration has not been applied to a live Supabase project.
