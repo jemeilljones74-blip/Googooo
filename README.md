@@ -318,6 +318,12 @@ The browser workspace accepts a single photograph and produces a reviewed 2D out
 
 The image-to-profile app displays `profile_preview.png`, an overlay of detected contours on the original image, so users can visually review false and missed edges before downloading. The preview is included in the complete ZIP package.
 
+### Local project workspace
+
+The Streamlit app includes a local SQLite project registry for creating, listing, and updating project metadata (name, description, workflow status, and revision). Set `LUMENCAD_WORKSPACE_DB` to choose the database file location; by default it uses `lumencad-workspace.sqlite3` in the process working directory.
+
+This registry is a development-stage organizational feature only. It does not provide user accounts, customer/tenant separation, remote durable storage, encrypted file storage, or backup/restore. Do not use it to store confidential customer designs or deploy it as a multi-customer SaaS workspace. Those controls are required before hosted customer onboarding.
+
 ### Hosted backend configuration
 
 - `LUMENCAD_COLMAP_EXECUTABLE`: trusted host path/name for the COLMAP executable (defaults to `colmap`).
