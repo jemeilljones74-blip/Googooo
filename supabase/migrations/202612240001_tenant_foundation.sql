@@ -123,7 +123,7 @@ begin
      ));
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists projects_record_event on public.projects;
 create trigger projects_record_event
