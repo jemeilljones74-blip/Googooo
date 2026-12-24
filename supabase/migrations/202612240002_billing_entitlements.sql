@@ -96,6 +96,6 @@ end;
 $$;
 
 revoke all on function public.apply_lumen_stripe_subscription_event(text,text,jsonb,text) from public, anon, authenticated;
-grant execute on function public.apply_lumen_stripe_subscription_event(text,text,jsonb) to service_role;
+grant execute on function public.apply_lumen_stripe_subscription_event(text,text,jsonb,text) to service_role;
 grant select on public.billing_subscriptions to authenticated;
 commit;
