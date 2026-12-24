@@ -50,7 +50,7 @@ def run_multiview_reconstruction(image_dir, output_dir, colmap_executable='colma
         [executable, 'image_undistorter', '--image_path', str(images), '--input_path', str(model), '--output_path', str(dense), '--output_type', 'COLMAP'],
         [executable, 'patch_match_stereo', '--workspace_path', str(dense), '--workspace_format', 'COLMAP', '--PatchMatchStereo.geom_consistency', 'true', '--PatchMatchStereo.max_image_size', {'low': '1200', 'medium': '2000', 'high': '3200'}[quality]],
         [executable, 'stereo_fusion', '--workspace_path', str(dense), '--workspace_format', 'COLMAP', '--input_type', 'geometric', '--output_path', str(dense / 'fused.ply')],
-    ])
+    ]
     for command in commands:
         run = subprocess.run(command, capture_output=True, text=True, check=False)
         logs.append({'command': command, 'returncode': run.returncode, 'stdout_tail': run.stdout[-1500:], 'stderr_tail': run.stderr[-3000:]})
