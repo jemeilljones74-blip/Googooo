@@ -20,7 +20,8 @@ def test_project_plan_unlocks_exports_and_multiview():
     entitlement = replace(development_free_entitlement(), plan=Plan.PROJECT)
     assert has_feature(entitlement, Feature.SVG_EXPORT)
     assert has_feature(entitlement, Feature.OPENSCAD_EXPORT)
-    assert has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+    assert not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+    assert not has_feature(entitlement, Feature.SINGLE_IMAGE_3D)
     assert not has_feature(entitlement, Feature.TEAM_WORKSPACE)
 
 
@@ -38,3 +39,11 @@ def test_entitlement_rejects_untrusted_source():
 def test_entitlement_requires_account_id():
     with pytest.raises(ValueError, match="account identifier"):
         Entitlement(" ", Plan.FREE, True, "trusted_billing_adapter")
+
+
+
+def test_studio_unlocks_compute_intensive_3d_features():
+    entitlement = replace(development_free_entitlement(), plan=Plan.STUDIO)
+    assert has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+    assert has_feature(entitlement, Feature.SINGLE_IMAGE_3D)
+    assert has_feature(entitlement, Feature.ADVANCED_REPORTS)
