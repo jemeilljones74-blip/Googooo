@@ -126,3 +126,22 @@ Feature access is enforced through the server-side entitlement module (`lumencad
 These are proposed packaging boundaries, not validated prices. The current development app intentionally resolves every visitor to the FREE plan because there is no customer authentication or trusted billing adapter yet. Consequently, paid features remain unavailable in the prototype; no user can self-select a paid plan. Do not enable paid access until subscription state is verified server-side and tested for payment success, renewal, failed payment, cancellation, refund, and account suspension.
 
 Before public paid launch, also enforce entitlements at every API/job/export boundary, not just the Streamlit interface. Add tests proving a free account cannot invoke premium jobs or retrieve premium artifacts by direct request or guessed identifiers.
+
+## Subscription implementation checkpoint — 2026-12-24
+
+The repository now contains an initial Stripe-to-Supabase subscription activation path:
+
+- `supabase/migrations/202612240002_billing_entitlements.sql` adds a private per-user subscription table, a webhook event idempotency ledger, and a service-role-only RPC for applying verified subscription events.
+- `supabase/functions/create-checkout/index.ts` authenticates the Supabase user and creates Stripe Checkout sessions using server-configured Project/Studio Price IDs. The user ID is attached to Stripe subscription metadata.
+- `supabase/functions/stripe-webhook/index.ts` verifies Stripe's timestamped HMAC signature, checks the configured Price ID, and applies subscription state through the service-role RPC.
+- `supabase/config.toml` requires JWT for checkout and disables JWT only for the webhook endpoint, which independently verifies Stripe signatures.
+- The Streamlit app reads the signed-in user's subscription row and exposes Project/Studio checkout actions. A browser redirect never grants an entitlement; paid access comes from the database row written by the verified webhook.
+- `UserProjectStore.get_entitlement()` fails closed to Free if the billing table is unavailable, the subscription is absent, or its status is not active/trialing.
+
+### Not yet activated
+
+This code is not a live payment service until the new migration is applied to the owner-controlled Supabase project, both Edge Functions are deployed, Stripe webhook delivery is configured, the production Price IDs and secret values are stored in Supabase secrets, and end-to-end test-mode checkout/webhook/cancellation tests pass. No real payment has been enabled or collected by this repository change. No live customer entitlement has been granted.
+
+Required Supabase Edge Function secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PROJECT_PRICE_ID`, `STRIPE_STUDIO_PRICE_ID`, `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL`, and `APP_ORIGIN`. Supabase-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` must be available to the relevant functions. Never commit secret values.
+
+**Release rule:** first validate in Stripe test mode. Keep paid downloads locked until signed webhook delivery, subscription state, account isolation, cancellation, payment failure, duplicate delivery, and refund handling have passed live integration tests. The current webhook path handles subscription create/update/delete events; invoice/refund reconciliation and customer self-service billing management remain future integration work.
