@@ -7,12 +7,13 @@ import subprocess
 from pathlib import Path
 
 from .pipeline import PipelineConfig, run_pipeline
+from .single_image import run_single_image_3d
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="lumencad",
-        description="Trace visible image outlines into SVG and editable OpenSCAD extrusion."
+        description="Convert image outlines to SVG/SCAD and optionally infer a 3D mesh from one image."
     )
     parser.add_argument("image", help="Input image path")
     parser.add_argument("--out-dir", default="lumencad-output", help="Output directory")
@@ -25,6 +26,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--simplify", type=float, default=1.5)
     parser.add_argument("--export-stl", action="store_true",
                         help="Render the generated SCAD to STL using the OpenSCAD CLI")
+    parser.add_argument("--single-image-3d", action="store_true",
+                        help="Run the optional Stable Fast 3D single-image mesh backend")
+    parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")
     return parser
 
 
@@ -54,7 +58,14 @@ def main() -> None:
             raise SystemExit("OpenSCAD STL export failed:\\n" + completed.stderr[-4000:])
         result["outputs"].append("profile.stl")
         result["stl_export"] = "success"
-        (out / "manifest.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    if args.single_image_3d:
+        if not args.sf3d_repo:
+            raise SystemExit("--single-image-3d requires --sf3d-repo pointing to an installed SF3D repository.")
+        result["single_image_3d"] = run_single_image_3d(args.image, args.out_dir, args.sf3d_repo)
+        result["outputs"].append(result["single_image_3d"]["backend_output"])
+    (Path(args.out_dir).expanduser().resolve() / "manifest.json").write_text(
+        json.dumps(result, indent=2), encoding="utf-8"
+    )
     print(json.dumps(result, indent=2))
 
 
