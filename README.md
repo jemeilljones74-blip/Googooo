@@ -221,3 +221,26 @@ python -m lumencad.cli --out-dir output \\
 ```
 
 Input JSON declares `coordinate_units` and equal-length `source_points` / `reference_points` arrays of XYZ triples. At least three non-collinear matches are required. Outputs include the 4x4 source-to-reference transform, per-pair residuals, RMS residual, and source hash. The operator must establish point correspondence and survey control; residuals alone do not establish global accuracy.
+
+
+### Rigid registration of a full measured point cloud
+
+Supply at least three non-collinear matching XYZ control-point pairs in a JSON file. To transform an entire measured CSV point cloud with the solved rigid transform, add `source_cloud_csv` to that JSON (a relative path is resolved beside the JSON file):
+
+```json
+{
+  "coordinate_units": "mm",
+  "source_points": [[0,0,0], [100,0,0], [0,100,0], [0,0,100]],
+  "reference_points": [[10,20,30], [110,20,30], [10,120,30], [10,20,130]],
+  "source_cloud_csv": "measured_scan.csv"
+}
+```
+
+The CSV must have numeric `x,y,z` columns. Run:
+
+```bash
+python -m lumencad.cli --out-dir output \\
+  --register-correspondences --correspondence-file control_pairs.json
+```
+
+Outputs include `registration/registered_source_cloud.csv` and `.ply`, transformed with the same 4x4 rigid source-to-reference matrix. Alternatively pass `--registration-cloud-csv path/to/scan.csv` to override the JSON path. All coordinates must already share the declared units and compatible axis conventions. No scale, non-rigid deformation, or hidden geometry is inferred.
