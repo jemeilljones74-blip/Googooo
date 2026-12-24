@@ -277,14 +277,14 @@ def export_c_scan_point_cloud(
 
     out.mkdir(parents=True, exist_ok=True)
     ply_path = out / "acoustic_candidate_points.ply"
-    with ply_path.open("w", encoding="ascii", newline="\\n") as handle:
-        handle.write("ply\\nformat ascii 1.0\\n")
-        handle.write(f"element vertex {len(vertices)}\\n")
-        handle.write("property double x\\nproperty double y\\nproperty double z\\n")
-        handle.write("property double peak_amplitude\\nproperty double candidate_depth_m\\n")
-        handle.write("property int scan_index\\nend_header\\n")
+    with ply_path.open("w", encoding="ascii", newline="\n") as handle:
+        handle.write("ply\nformat ascii 1.0\n")
+        handle.write(f"element vertex {len(vertices)}\n")
+        handle.write("property double x\nproperty double y\nproperty double z\n")
+        handle.write("property double peak_amplitude\nproperty double candidate_depth_m\n")
+        handle.write("property int scan_index\nend_header\n")
         for x, y, z, amplitude, depth, scan_index in vertices:
-            handle.write(f"{x:.12g} {y:.12g} {z:.12g} {amplitude:.12g} {depth:.12g} {scan_index}\\n")
+            handle.write(f"{x:.12g} {y:.12g} {z:.12g} {amplitude:.12g} {depth:.12g} {scan_index}\n")
     csv_path = out / "acoustic_candidate_points.csv"
     import csv
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
