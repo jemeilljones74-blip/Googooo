@@ -317,3 +317,8 @@ The browser workspace accepts a single photograph and produces a reviewed 2D out
 
 
 The image-to-profile app displays `profile_preview.png`, an overlay of detected contours on the original image, so users can visually review false and missed edges before downloading. The preview is included in the complete ZIP package.
+
+### Deploy the browser app
+
+The repository includes `requirements.txt` and `.streamlit/config.toml` for a reproducible Streamlit deployment. In Streamlit Community Cloud, create an app from this repository, select branch `main`, and set the entrypoint to `src/lumencad/app.py`. The deployment installs dependencies from `requirements.txt`. For local use, run `python -m pip install -r requirements.txt` and then `streamlit run src/lumencad/app.py`.
+
