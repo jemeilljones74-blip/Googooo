@@ -65,13 +65,14 @@ def main() -> None:
 
             st.success(f"Generated {manifest['contour_count']} candidate contours.")
             st.write("Scale status:", manifest["calibration"]["status"])
+            st.image(str(output / "profile_preview.png"), caption="Detected contours overlaid on the source image — inspect for missed or false edges.", use_container_width=True)
             st.caption("Generated vector profile is available as an SVG download; inspect it before using the extrusion script.")
             st.download_button("Download SVG profile", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
             st.download_button("Download OpenSCAD model", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
             st.download_button("Download provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
             package = io.BytesIO()
             with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                for filename in ("profile.svg", "profile.scad", "manifest.json"):
+                for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
                     archive.write(output / filename, arcname=filename)
             st.download_button(
                 "Download complete CAD package",
