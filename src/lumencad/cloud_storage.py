@@ -24,18 +24,18 @@ class CloudProjectStore:
         if not database_url or not bucket_name:
             raise ValueError("DATABASE_URL and LUMENCAD_GCS_BUCKET are required")
         import psycopg
-        from google.cloud import storage
+        import boto3
 
         self._psycopg = psycopg
-        self._storage = storage.Client()
-        self._bucket = self._storage.bucket(bucket_name)
+        self._s3 = boto3.client('s3', endpoint_url=os.environ['LUMENCAD_S3_ENDPOINT'], region_name=os.environ.get('LUMENCAD_S3_REGION', 'us-east-1'), aws_access_key_id=os.environ['LUMENCAD_S3_ACCESS_KEY_ID'], aws_secret_access_key=os.environ['LUMENCAD_S3_SECRET_ACCESS_KEY'])
+        self._bucket_name = bucket_name
         self._database_url = database_url
 
     @classmethod
     def from_environment(cls) -> "CloudProjectStore":
         return cls(
             os.environ.get("DATABASE_URL", ""),
-            os.environ.get("LUMENCAD_GCS_BUCKET", ""),
+            os.environ.get("LUMENCAD_S3_BUCKET", ""),
         )
 
     def _connect(self):
@@ -118,7 +118,6 @@ class CloudProjectStore:
         digest = hashlib.sha256(payload).hexdigest()
         artifact_id = str(uuid.uuid4())
         object_name = f"lumencad-artifacts/{artifact_id}.blob"
-        blob = self._bucket.blob(object_name)
         with self._connect() as db:
             with db.cursor() as cur:
                 cur.execute(
@@ -128,9 +127,7 @@ class CloudProjectStore:
                 if cur.fetchone() is None:
                     raise PermissionError("Project does not exist or access is denied")
                 # if_generation_match=0 prevents accidental overwrite.
-                blob.upload_from_string(
-                    payload, content_type=content_type, if_generation_match=0
-                )
+                self._s3.put_object(Bucket=self._bucket_name, Key=object_name, Body=payload, ContentType=content_type, IfNoneMatch='*')
                 try:
                     cur.execute(
                         """INSERT INTO lumencad_artifacts
@@ -141,7 +138,7 @@ class CloudProjectStore:
                          content_type, len(payload), digest),
                     )
                 except Exception:
-                    blob.delete(if_generation_match=blob.generation)
+                    self._s3.delete_object(Bucket=self._bucket_name, Key=object_name)
                     raise
         return artifact_id
 
@@ -181,7 +178,8 @@ class CloudProjectStore:
                 metadata = self._dict(cur, row) if row else None
         if metadata is None:
             raise PermissionError("Artifact does not exist or access is denied")
-        payload = self._bucket.blob(metadata["storage_name"]).download_as_bytes()
+        response = self._s3.get_object(Bucket=self._bucket_name, Key=metadata["storage_name"])
+        payload = response["Body"].read()
         if (len(payload) != metadata["size_bytes"]
                 or hashlib.sha256(payload).hexdigest() != metadata["sha256"].strip()):
             raise IOError("Stored artifact integrity check failed")
