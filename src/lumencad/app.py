@@ -146,8 +146,19 @@ def main() -> None:
                 st.error(f"Reconstruction failed: {exc}")
                 return
 
-            st.success(f"Generated {manifest['contour_count']} candidate contours.")
-            st.write("Scale status:", manifest["calibration"]["status"])
+            feedback = manifest["calculation_feedback"]
+            st.success(f"Calculation completed: {feedback['message']}")
+            st.metric("Candidate contours extracted", manifest["contour_count"])
+            with st.expander("Calculation details", expanded=True):
+                st.write("**Scale formula:**", feedback["scale_formula"])
+                if feedback["calculated_mm_per_pixel"] is not None:
+                    st.write(f"**Inputs:** {feedback['reference_length_mm']} mm ÷ {feedback['reference_length_pixels']} px")
+                    st.write(f"**Calculated scale:** {feedback['calculated_mm_per_pixel']:.8f} mm/px")
+                    st.info("Positive result: a numeric scale factor was calculated from your reference. Independent verification of that reference is still pending.")
+                else:
+                    st.info("Positive result: visible outline extraction succeeded. Metric scale is not yet calculated because no measured reference was supplied.")
+                st.write(f"**Extrusion depth:** {feedback['extrusion_depth_mm_user_input']} mm (user-selected input, not a measured result)")
+                st.write("**Scale status:**", manifest["calibration"]["status"])
             st.image(str(output / "profile_preview.png"), caption="Detected contours overlaid on the source image — inspect for missed or false edges.", use_container_width=True)
             st.caption("Generated vector profile is available as an SVG download; inspect it before using the extrusion script.")
             st.download_button("Download SVG profile", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
