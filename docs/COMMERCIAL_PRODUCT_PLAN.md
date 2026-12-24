@@ -45,6 +45,14 @@ The product uses a free-to-start model. The free tier demonstrates the core valu
 
 Specific dollar prices are not set yet. Treat price points as hypotheses to validate through interviews and pilot conversions. Do not publish a price, accept payment, or promise a service level until delivery cost, demand, support effort, refund/acceptance terms, and unit economics are known.
 
+### Revenue from downloads and usage
+
+- **Download revenue:** the Project upgrade unlocks exportable SVG/OpenSCAD files, provenance manifests, complete CAD packages, and downloadable multi-view reconstruction packages. Free users retain the ability to run multi-view reconstruction and inspect its results in the app.
+- **Recurring revenue:** Studio is the subscription path for customers who need single-image 3D inference, team workflows, priority processing, and advanced reports.
+- **Usage revenue:** after account authentication and reliable job metering are implemented, offer optional prepaid processing credits or clearly priced usage allowances for premium compute jobs. Keep the core multi-view reconstruction experience available in Free; do not silently meter or charge for it.
+- **Fair billing rule:** meter only server-confirmed completed jobs, show the unit and estimated charge before a paid job starts, prevent duplicate charges on retries, provide a usage history, and define refunds for failed or materially incomplete jobs.
+- **No premature collection:** these are product rules, not live billing. The current prototype has no authenticated customer accounts, usage ledger, or payment provider; it must not claim to charge or meter customers yet.
+
 The current code has a server-defined entitlement matrix and the UI displays the tier distinction. It defaults every session to local FREE access because authenticated accounts and a trusted billing adapter are not connected. The upgrade control is intentionally disabled; a browser-side button must never grant itself paid access.
 
 ## Product boundary and claims
