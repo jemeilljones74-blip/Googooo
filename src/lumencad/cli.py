@@ -15,7 +15,7 @@ from .mesh_validation import validate_triangle_mesh
 from .step_export import export_mesh_to_step
 from .geometry_analysis import analyze_mesh_geometry
 from .deviation_analysis import compare_registered_point_clouds
-from .sonar import analyze_pulse_echo
+from .sonar import analyze_pulse_echo, build_c_scan
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -77,12 +77,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sonar-coupling-delay", type=float, default=0.0, help="Calibrated coupling delay in seconds")
     parser.add_argument("--sonar-blanking-time", type=float, default=0.0, help="Initial signal blanking time in seconds")
     parser.add_argument("--sonar-threshold", type=float, default=0.2, help="Candidate echo threshold as fraction of global peak")
+    parser.add_argument("--build-cscan", action="store_true", help="Build a coordinate-tagged C-scan map from a JSON A-scan manifest")
+    parser.add_argument("--sonar-scan-manifest", help="JSON manifest listing A-scan files and measured x/y probe positions")
     return parser
 
 
 def main() -> None:
     args = build_parser().parse_args()
-    sonar_only = args.analyze_sonar and args.image is None
+    sonar_only = (args.analyze_sonar or args.build_cscan) and args.image is None
     image_operations = any((
         args.export_stl, args.single_image_3d, args.export_step,
         args.analyze_geometry, args.compare_clouds, args.validate_mesh,
@@ -157,6 +159,19 @@ def main() -> None:
             voxel_size=args.comparison_voxel_size,
         )
         result["outputs"].append("deviation_analysis/deviation_report.json")
+
+    if args.build_cscan:
+        if not args.sonar_scan_manifest or args.sonar_sample_rate is None or args.sonar_velocity is None:
+            raise SystemExit("--build-cscan requires --sonar-scan-manifest, --sonar-sample-rate, and --sonar-velocity.")
+        result["c_scan"] = build_c_scan(
+            args.sonar_scan_manifest, out / "sonar_c_scan",
+            sample_rate_hz=args.sonar_sample_rate,
+            sound_velocity_m_s=args.sonar_velocity,
+            coupling_delay_s=args.sonar_coupling_delay,
+            blanking_time_s=args.sonar_blanking_time,
+            threshold_fraction=args.sonar_threshold,
+        )
+        result["outputs"].extend(["sonar_c_scan/c_scan_points.csv", "sonar_c_scan/c_scan_report.json"])
 
     if args.analyze_sonar:
         if not args.sonar_waveform or args.sonar_sample_rate is None or args.sonar_velocity is None:
