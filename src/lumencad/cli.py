@@ -86,7 +86,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud\n    sonar_only = sonar_operations and args.image is None
+    sonar_operations = args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud
+    sonar_only = sonar_operations and args.image is None
     image_operations = any((
         args.export_stl, args.single_image_3d, args.export_step,
         args.analyze_geometry, args.compare_clouds, args.validate_mesh,
