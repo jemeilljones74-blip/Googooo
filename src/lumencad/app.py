@@ -13,7 +13,7 @@ from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
 from lumencad.entitlements import Feature, development_free_entitlement, has_feature, require_feature, FeatureLockedError
-from lumencad.project_store import UserProjectStore, ProjectStoreError
+from lumencad.project_store import UserProjectStore, ProjectStoreError, ProjectStoreConfigurationError
 from lumencad.auth_supabase import AuthenticationError, AuthenticationConfigurationError
 from supabase import create_client
 
@@ -40,7 +40,7 @@ def _render_authentication() -> UserProjectStore | None:
                 st.session_state.pop("lumen_refresh_token", None)
                 st.rerun()
             return store
-        except (AuthenticationError, AuthenticationConfigurationError, ProjectStoreError):
+        except (AuthenticationError, AuthenticationConfigurationError, ProjectStoreError, ProjectStoreConfigurationError):
             refresh_token = st.session_state.get("lumen_refresh_token")
             refreshed = None
             if refresh_token:
