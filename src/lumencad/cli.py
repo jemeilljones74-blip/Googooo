@@ -11,6 +11,7 @@ from .single_image import run_single_image_3d
 from .depth import run_depth_estimation
 from .pointcloud import backproject_depth_to_ply
 from .segmentation import run_sam2_segmentation
+from .mesh_validation import validate_triangle_mesh
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -50,6 +51,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sam2-checkpoint", help="Path to locally installed SAM2 checkpoint")
     parser.add_argument("--sam2-config", help="SAM2 model config name/path from the official SAM2 installation")
     parser.add_argument("--sam2-points-per-side", type=int, default=32)
+    parser.add_argument("--validate-mesh", action="store_true", help="Validate topology and bounds of an existing mesh")
+    parser.add_argument("--mesh-file", help="Path to existing GLB, OBJ, STL or other Open3D-readable mesh")
     return parser
 
 
@@ -86,6 +89,12 @@ def main() -> None:
             raise SystemExit("--single-image-3d requires --sf3d-repo pointing to an installed SF3D repository.")
         result["single_image_3d"] = run_single_image_3d(args.image, args.out_dir, args.sf3d_repo)
         result["outputs"].append(result["single_image_3d"]["backend_output"])
+
+    if args.validate_mesh:
+        if not args.mesh_file:
+            raise SystemExit("--validate-mesh requires --mesh-file.")
+        result["mesh_validation"] = validate_triangle_mesh(args.mesh_file, out / "mesh_validation")
+        result["outputs"].append("mesh_validation/mesh_validation.json")
 
     if args.segment:
         if not args.sam2_checkpoint or not args.sam2_config:
