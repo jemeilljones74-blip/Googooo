@@ -97,3 +97,20 @@ Do not enable checkout or advertise a fixed price until pilot interviews establi
 The repository currently contains functional research/engineering modules and a Streamlit interface. Its local SQLite registry is metadata-only; the current application does not yet provide customer accounts, tenant isolation, durable private customer-file storage, hosted billing, or production support operations.
 
 **Commercial status: prototype / pre-pilot. Not yet safe to onboard paying customers or confidential customer files.**
+
+## Proposed paywall and feature entitlements
+
+Feature access is enforced through the server-side entitlement module (`lumencad.entitlements`), not merely by hiding navigation. The app must resolve entitlements from a trusted authenticated account and billing adapter. Browser inputs, query parameters, and client-side session edits must never grant a plan.
+
+| Capability | Free | Project | Studio |
+|---|---:|---:|---:|
+| Basic contour extraction and on-screen preview | Included | Included | Included |
+| SVG export | Locked | Included | Included |
+| OpenSCAD and provenance exports | Locked | Included | Included |
+| Multi-view 3D reconstruction | Locked | Included | Included |
+| Single-image 3D inference | Locked | Locked | Included |
+| Team workspace and priority processing | Locked | Locked | Included |
+
+These are proposed packaging boundaries, not validated prices. The current development app intentionally resolves every visitor to the FREE plan because there is no customer authentication or trusted billing adapter yet. Consequently, paid features remain unavailable in the prototype; no user can self-select a paid plan. Do not enable paid access until subscription state is verified server-side and tested for payment success, renewal, failed payment, cancellation, refund, and account suspension.
+
+Before public paid launch, also enforce entitlements at every API/job/export boundary, not just the Streamlit interface. Add tests proving a free account cannot invoke premium jobs or retrieve premium artifacts by direct request or guessed identifiers.
