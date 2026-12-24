@@ -91,3 +91,26 @@ Outputs are `sonar_c_scan/c_scan_points.csv` and `sonar_c_scan/c_scan_report.jso
 ## Future sensor integrations
 
 Separate adapters may later support ultrasonic phased-array instruments, air-coupled ultrasound, and underwater multibeam sonar. These are different acquisition and interpretation domains; they must not share assumptions about propagation medium, velocity, calibration, or geometry without explicit sensor-specific models.
+
+
+## C-scan candidate point-cloud export
+
+The measured C-scan points can be exported as a basic 3D point cloud. The scan coordinates form X/Y, and each threshold-derived candidate depth is represented as negative Z. If the C-scan manifest uses millimetres, X/Y are converted to metres; candidate depth is already stored in metres.
+
+Export immediately after building a C-scan:
+
+```bash
+python -m lumencad.cli --out-dir output \\
+  --build-cscan --sonar-scan-manifest scans.json \\
+  --sonar-sample-rate 25000000 --sonar-velocity 4000 \\
+  --export-sonar-point-cloud
+```
+
+Or export an existing report:
+
+```bash
+python -m lumencad.cli --out-dir output \\
+  --export-sonar-point-cloud --sonar-cscan-report output/sonar_c_scan/c_scan_report.json
+```
+
+Outputs: `sonar_point_cloud/acoustic_candidate_points.ply`, `acoustic_candidate_points.csv`, and `acoustic_point_cloud_report.json`. The PLY retains candidate depth, peak amplitude, and scan index as vertex properties. This is a measured-point export only—not a reconstructed surface, volumetric image, defect boundary, or registered building model. Camera/LiDAR/CAD coordinate registration and geometric reconstruction remain separate tasks.
