@@ -126,3 +126,10 @@ The report contains the homogeneous 4x4 transform, determinant check, translatio
 ## Full-cloud rigid transform
 
 The registration input may include `source_cloud_csv`, a CSV path with numeric `x,y,z` columns. Relative paths are resolved relative to the correspondence JSON. The same Kabsch-derived transform is applied to every point, producing registered CSV and ASCII PLY outputs. The report records point count and input SHA-256. The source cloud and control points must share the same coordinate units and axis convention; this function does not perform unit conversion or estimate scale.
+
+
+## Registered multi-sensor cloud fusion
+
+The optional cloud-fusion stage concatenates two or more measured XYZ CSV clouds that have already been registered into a common declared coordinate frame. The manifest must declare one coordinate unit and a non-empty coordinate frame identifier. Every source is hashed and point-counted; the CSV output preserves a per-point source label. The PLY output contains the combined XYZ coordinates.
+
+This stage does not solve sensor extrinsics, estimate cross-modal correspondences, synchronize acquisitions, remove outliers, interpolate a surface, or infer unmeasured geometry. A shared frame name is an operator assertion, not proof of alignment. Validate each camera/LiDAR/sonar transform against independent surveyed control points and calibration records before relying on fused geometry.
