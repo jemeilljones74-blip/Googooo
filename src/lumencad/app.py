@@ -32,14 +32,30 @@ def _render_authentication() -> UserProjectStore | None:
             store = UserProjectStore.from_access_token(token)
             st.sidebar.caption(f"Signed in · {store.identity.email or store.owner_id}")
             if st.sidebar.button("Sign out", use_container_width=True):
+                try:
+                    create_client(url, key).auth.sign_out()
+                except Exception:
+                    pass
                 st.session_state.pop("lumen_access_token", None)
                 st.session_state.pop("lumen_refresh_token", None)
                 st.rerun()
             return store
         except (AuthenticationError, AuthenticationConfigurationError, ProjectStoreError):
+            refresh_token = st.session_state.get("lumen_refresh_token")
+            refreshed = None
+            if refresh_token:
+                try:
+                    refreshed = create_client(url, key).auth.refresh_session(refresh_token)
+                except Exception:
+                    refreshed = None
+            refreshed_session = getattr(refreshed, "session", None) if refreshed else None
+            if refreshed_session and getattr(refreshed_session, "access_token", None):
+                st.session_state["lumen_access_token"] = refreshed_session.access_token
+                st.session_state["lumen_refresh_token"] = getattr(refreshed_session, "refresh_token", refresh_token)
+                st.rerun()
             st.session_state.pop("lumen_access_token", None)
             st.session_state.pop("lumen_refresh_token", None)
-            st.warning("Your session expired or could not be verified. Please sign in again.")
+            st.warning("Your session expired or could not be refreshed. Please sign in again.")
 
     st.subheader("Your LUMEN CAD account")
     login_tab, signup_tab = st.tabs(["Sign in", "Create account"])
