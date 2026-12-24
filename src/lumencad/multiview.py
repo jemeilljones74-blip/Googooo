@@ -31,20 +31,26 @@ def run_multiview_reconstruction(image_dir, output_dir, colmap_executable='colma
     sparse = out / 'sparse'
     dense = out / 'dense'
     sparse.mkdir(exist_ok=True)
-    commands = [
+    sparse_commands = [
         [executable, 'feature_extractor', '--database_path', str(database), '--image_path', str(images), '--ImageReader.camera_model', camera_model],
         [executable, 'exhaustive_matcher', '--database_path', str(database)],
         [executable, 'mapper', '--database_path', str(database), '--image_path', str(images), '--output_path', str(sparse)],
     ]
+    logs = []
+    for command in sparse_commands:
+        run = subprocess.run(command, capture_output=True, text=True, check=False)
+        logs.append({'command': command, 'returncode': run.returncode, 'stdout_tail': run.stdout[-1500:], 'stderr_tail': run.stderr[-3000:]})
+        if run.returncode != 0:
+            (out / 'reconstruction_log.json').write_text(json.dumps(logs, indent=2), encoding='utf-8')
+            raise RuntimeError(f'COLMAP command failed ({command[1]}): {run.stderr[-3000:]}')
     model = sparse / '0'
     if not model.is_dir():
         raise RuntimeError('COLMAP mapper produced no sparse model; check image overlap, texture, blur, and matching logs.')
-    commands.extend([
+    commands = [
         [executable, 'image_undistorter', '--image_path', str(images), '--input_path', str(model), '--output_path', str(dense), '--output_type', 'COLMAP'],
         [executable, 'patch_match_stereo', '--workspace_path', str(dense), '--workspace_format', 'COLMAP', '--PatchMatchStereo.geom_consistency', 'true', '--PatchMatchStereo.max_image_size', {'low': '1200', 'medium': '2000', 'high': '3200'}[quality]],
         [executable, 'stereo_fusion', '--workspace_path', str(dense), '--workspace_format', 'COLMAP', '--input_type', 'geometric', '--output_path', str(dense / 'fused.ply')],
     ])
-    logs = []
     for command in commands:
         run = subprocess.run(command, capture_output=True, text=True, check=False)
         logs.append({'command': command, 'returncode': run.returncode, 'stdout_tail': run.stdout[-1500:], 'stderr_tail': run.stderr[-3000:]})
