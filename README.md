@@ -2,7 +2,7 @@
 
 LUMEN CAD is being developed as a unified image-to-geometry workflow. It preserves the original image and records which geometry is directly traced, model-inferred, calibrated, or still unknown.
 
-**Commercial product direction:** See [the LUMEN CAD Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the initial customer workflow, packaging experiments, and security/release gates. The current app remains a prototype and is not yet ready for confidential customer files or paid customer onboarding.
+**Commercial product direction:** See [the LUMEN CAD Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the initial customer workflow, packaging experiments, and security/release gates. The current app remains a prototype and is not yet ready for confidential customer files or paid customer onboarding. See [Deployment and Production Readiness](docs/DEPLOYMENT_READINESS.md) for the supported container runtime and the controls required before customer onboarding.
 
 ## Working modules
 
