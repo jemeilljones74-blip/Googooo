@@ -3,7 +3,7 @@ set -eu
 
 # Materialize Streamlit's required OIDC secrets file from Railway runtime
 # variables. Never log credential values and never commit this generated file.
-if [ -n "${LUMENCAD_OIDC_CLIENT_ID:-}" ] || [ -n "${LUMENCAD_OIDC_CLIENT_SECRET:-}" ] || [ -n "${LUMENCAD_OIDC_COOKIE_SECRET:-}" ]; then
+if [ -n "${LUMENCAD_OIDC_CLIENT_ID:-}" ] || [ -n "${LUMENCAD_OIDC_CLIENT_SECRET:-}" ]; then
   : "${LUMENCAD_OIDC_CLIENT_ID:?Set LUMENCAD_OIDC_CLIENT_ID}"
   : "${LUMENCAD_OIDC_CLIENT_SECRET:?Set LUMENCAD_OIDC_CLIENT_SECRET}"
   : "${LUMENCAD_OIDC_COOKIE_SECRET:?Set LUMENCAD_OIDC_COOKIE_SECRET}"
