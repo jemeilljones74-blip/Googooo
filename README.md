@@ -114,6 +114,18 @@ python -m lumencad.cli room.jpg --out-dir output \
 
 This is signal screening, not a validated flaw detector or hardware integration. See `docs/LUMEN_SONAR_SPEC.md` for assumptions and validation gates. It does not classify cracks/voids, perform phased-array beamforming, or make structural-safety determinations.
 
+### Multi-position sonar C-scan
+
+Build a coordinate-tagged acoustic map from a JSON manifest of measured probe positions and NumPy A-scans:
+
+```bash
+python -m lumencad.cli --out-dir output \
+  --build-cscan --sonar-scan-manifest scans.json \
+  --sonar-sample-rate 25000000 --sonar-velocity 4000
+```
+
+The manifest must declare `coordinate_units` as `m` or `mm` and list each waveform file with measured `x` and `y` coordinates. Outputs are a CSV of measured points and a JSON evidence report. No interpolation or flaw classification is performed. See `docs/LUMEN_SONAR_SPEC.md`.
+
 ### Registered point-cloud comparison
 
 With Open3D installed, compare a site capture point cloud against a reference point cloud:
