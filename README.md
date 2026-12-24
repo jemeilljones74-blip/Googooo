@@ -302,3 +302,16 @@ python -m lumencad.cli --out-dir output --multiview-dir ./capture/photos --colma
 The pipeline runs feature extraction, exhaustive matching, sparse mapping, image undistortion, patch-match stereo, and dense stereo fusion. It writes a sparse model, `multiview/dense/fused.ply`, execution logs, and a reconstruction manifest.
 
 Default scale is arbitrary. A scale-reference description can be recorded with `--scale-reference`, but this does not automatically calibrate or certify scale. Independently constrain scale and validate dimensions against traceable measurements before using the result as engineering geometry. This pipeline does not by itself create editable parametric CAD or qualify a part for manufacture.
+
+
+### Launch the LUMEN CAD application
+
+Install the optional browser interface and start it locally:
+
+```bash
+python -m pip install -e ".[app]"
+streamlit run src/lumencad/app.py
+```
+
+The browser workspace accepts a single photograph and produces a reviewed 2D outline profile, SVG, OpenSCAD extrusion script, and provenance manifest. It is an operational first-stage interface; single-image hidden-surface reconstruction, multi-view COLMAP, parametric feature recognition, and manufacturing qualification remain separate workflows and are not represented as completed by this interface.
+
