@@ -98,7 +98,7 @@ def main() -> None:
         result["segmentation"] = segmentation
         result["outputs"].append("segmentation/segmentation_manifest.json")
         result["outputs"].extend(
-            f"segmentation/{candidate[\"file\"]}" for candidate in segmentation["candidates"]
+            "segmentation/" + candidate["file"] for candidate in segmentation["candidates"]
         )
 
     if args.estimate_depth:
