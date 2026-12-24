@@ -13,8 +13,79 @@ from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
 from lumencad.entitlements import Feature, development_free_entitlement, has_feature, require_feature, FeatureLockedError
-from lumencad.workspace import create_project, list_project_events, list_projects, update_project
-from lumencad.runtime import is_production_environment
+from lumencad.project_store import UserProjectStore, ProjectStoreError
+from lumencad.auth_supabase import AuthenticationError, AuthenticationConfigurationError
+from supabase import create_client
+
+
+
+def _render_authentication() -> UserProjectStore | None:
+    """Authenticate with Supabase Auth; keep access tokens in server-side session state."""
+    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    if not url or not key or not url.startswith("https://"):
+        st.error("Account service is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY in the hosting secret manager.")
+        st.stop()
+    token = st.session_state.get("lumen_access_token")
+    if token:
+        try:
+            store = UserProjectStore.from_access_token(token)
+            st.sidebar.caption(f"Signed in · {store.identity.email or store.owner_id}")
+            if st.sidebar.button("Sign out", use_container_width=True):
+                st.session_state.pop("lumen_access_token", None)
+                st.session_state.pop("lumen_refresh_token", None)
+                st.rerun()
+            return store
+        except (AuthenticationError, AuthenticationConfigurationError, ProjectStoreError):
+            st.session_state.pop("lumen_access_token", None)
+            st.session_state.pop("lumen_refresh_token", None)
+            st.warning("Your session expired or could not be verified. Please sign in again.")
+
+    st.subheader("Your LUMEN CAD account")
+    login_tab, signup_tab = st.tabs(["Sign in", "Create account"])
+    with login_tab:
+        with st.form("lumen_sign_in"):
+            email = st.text_input("Email address", key="lumen_login_email")
+            password = st.text_input("Password", type="password", key="lumen_login_password")
+            submitted = st.form_submit_button("Sign in", type="primary")
+        if submitted:
+            try:
+                client = create_client(url, key)
+                response = client.auth.sign_in_with_password({"email": email.strip(), "password": password})
+                session = getattr(response, "session", None)
+                if session is None or not getattr(session, "access_token", None):
+                    st.error("The identity provider did not issue a session. Check your credentials and email verification.")
+                else:
+                    st.session_state["lumen_access_token"] = session.access_token
+                    st.session_state["lumen_refresh_token"] = getattr(session, "refresh_token", None)
+                    st.rerun()
+            except Exception:
+                st.error("Sign-in failed. Check your credentials, email verification, and account-service availability.")
+    with signup_tab:
+        with st.form("lumen_sign_up"):
+            new_email = st.text_input("Email address", key="lumen_signup_email")
+            new_password = st.text_input("Password (at least 12 characters)", type="password", key="lumen_signup_password")
+            confirm = st.text_input("Confirm password", type="password", key="lumen_signup_confirm")
+            submitted = st.form_submit_button("Create account")
+        if submitted:
+            if len(new_password) < 12:
+                st.error("Choose a password with at least 12 characters.")
+            elif new_password != confirm:
+                st.error("The passwords do not match.")
+            else:
+                try:
+                    client = create_client(url, key)
+                    response = client.auth.sign_up({"email": new_email.strip(), "password": new_password})
+                    session = getattr(response, "session", None)
+                    if session is not None and getattr(session, "access_token", None):
+                        st.session_state["lumen_access_token"] = session.access_token
+                        st.session_state["lumen_refresh_token"] = getattr(session, "refresh_token", None)
+                        st.rerun()
+                    else:
+                        st.success("Account request received. Verify your email, then sign in.")
+                except Exception:
+                    st.error("Account creation failed. Check the email address and identity-provider settings.")
+    return None
 
 
 def main() -> None:
@@ -22,39 +93,27 @@ def main() -> None:
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
 
-    # Fail closed in production: this Streamlit UI still uses a local SQLite
-    # workspace and has no server-managed login/session boundary. Never expose
-    # that workspace as a multi-customer production service.
-    runtime_environment = os.environ.get("LUMENCAD_ENV", "development")
-    if is_production_environment(runtime_environment):
-        st.error("LUMEN CAD customer access is not enabled on this deployment.")
-        st.warning(
-            "Production access is blocked until server-managed authentication, "
-            "tenant-scoped project persistence, private object storage, and "
-            "server-side entitlement checks are deployed and independently tested. "
-            "No local SQLite workspace or paid checkout is exposed in production mode."
-        )
-        st.stop()
+    store = _render_authentication()
+    if store is None:
+        st.info("Sign in or create an account to use your private cloud project workspace. Multi-view reconstruction remains free.")
+        return
 
-    # Safe development default: FREE until a trusted authenticated billing adapter is installed.
     entitlement = development_free_entitlement()
     st.sidebar.caption(f"Current access: {entitlement.plan.value.upper()} plan")
-    st.sidebar.info("Free access includes profile processing, on-screen review, and multi-view 3D reconstruction. Paid upgrades unlock downloadable CAD deliverables and advanced Studio workflows. Secure checkout is not connected yet.")
+    st.sidebar.info("Free access includes profile processing, on-screen review, and multi-view 3D reconstruction. Paid downloads remain disabled until verified billing and server-side entitlements are deployed.")
     with st.sidebar.expander("Compare plans", expanded=True):
         st.markdown("**FREE — $0**")
-        st.write("Create projects, process profile images, inspect contour previews, and run multi-view 3D reconstruction.")
-        st.markdown("**PROJECT — paid upgrade**")
-        st.write("Unlock SVG, OpenSCAD, provenance manifest, and complete CAD package exports.")
-        st.markdown("**STUDIO — premium upgrade**")
-        st.write("Unlock single-image AI 3D inference, team workspace, priority processing, and advanced reports.")
-        st.caption("Pricing and checkout will be published only after customer validation and secure billing integration.")
-        st.button("Upgrade plans — coming soon", disabled=True, use_container_width=True)
+        st.write("Create projects, process profile images, inspect contour previews, and use multi-view 3D reconstruction.")
+        st.markdown("**PROJECT — paid upgrade (not yet available)**")
+        st.write("Planned SVG, OpenSCAD, provenance manifest, and complete CAD package downloads.")
+        st.markdown("**STUDIO — premium (not yet available)**")
+        st.write("Planned advanced inference, team workspace, priority processing, and advanced reports.")
+        st.caption("No checkout is enabled until billing verification and production entitlements are complete.")
 
-    st.header("Project workspace")
-    st.caption("Local project registry for organizing work. It stores project metadata only; it is not a secure multi-customer account or cloud storage system.")
-    workspace_db = os.environ.get("LUMENCAD_WORKSPACE_DB", "lumencad-workspace.sqlite3")
+    st.header("Private project workspace")
+    st.caption("Projects are stored in the authenticated Supabase account. Database Row-Level Security remains the enforcement boundary.")
     try:
-        projects = list_projects(workspace_db)
+        projects = store.list_projects()
         with st.expander("Create a project", expanded=not projects):
             with st.form("create_lumencad_project"):
                 new_name = st.text_input("Project name", max_chars=120)
@@ -62,63 +121,44 @@ def main() -> None:
                 create_clicked = st.form_submit_button("Create project")
             if create_clicked:
                 try:
-                    created = create_project(new_name, new_description, workspace_db)
-                    st.success(f"Created project {created['project_id']}")
+                    created = store.create_project(new_name, new_description)
+                    st.success(f"Created project {created['id']}")
                     st.rerun()
-                except ValueError as exc:
+                except (ValueError, ProjectStoreError) as exc:
                     st.error(str(exc))
-        projects = list_projects(workspace_db)
+        projects = store.list_projects()
         if projects:
-            project_labels = {
-                f"{item['project_name']} - {item['status']} - {item['project_id'][:8]}": item
+            labels = {
+                f"{item['project_name']} · {item['status']} · {item['id'][:8]}": item
                 for item in projects
             }
-            selected_label = st.selectbox("Open project", list(project_labels))
-            selected_project = project_labels[selected_label]
-            st.write(f"Project ID: {selected_project['project_id']} | Revision: {selected_project['revision']}")
-            with st.expander("Project change history"):
-                events = list_project_events(selected_project["project_id"], workspace_db)
-                if events:
-                    st.dataframe(
-                        [
-                            {
-                                "Revision": event["project_revision"],
-                                "Event": event["event_type"],
-                                "Recorded (UTC)": event["event_at"],
-                                "Details": event["event_data"],
-                            }
-                            for event in events
-                        ],
-                        use_container_width=True,
-                        hide_index=True,
-                    )
-                else:
-                    st.info("No project events are recorded yet.")
+            selected = labels[st.selectbox("Open project", list(labels))]
+            st.write(f"Project ID: {selected['id']} · Revision: {selected['revision']}")
             with st.form("update_lumencad_project"):
-                edit_name = st.text_input("Project name", value=selected_project["project_name"], max_chars=120)
-                edit_description = st.text_area("Project description", value=selected_project["description"], max_chars=2000)
-                status_options = ["draft", "in_review", "customer_accepted", "archived"]
-                edit_status = st.selectbox("Workflow status", status_options, index=status_options.index(selected_project["status"]))
+                edit_name = st.text_input("Project name", value=selected["project_name"], max_chars=120)
+                edit_description = st.text_area("Project description", value=selected["description"], max_chars=2000)
+                statuses = ["draft", "in_review", "customer_accepted", "archived"]
+                edit_status = st.selectbox("Workflow status", statuses, index=statuses.index(selected["status"]))
                 save_clicked = st.form_submit_button("Save project")
             if save_clicked:
                 try:
-                    update_project(
-                        selected_project["project_id"],
-                        expected_revision=selected_project["revision"],
-                        project_name=edit_name,
-                        description=edit_description,
-                        status=edit_status,
-                        db_path=workspace_db,
-                    )
+                    store.update_project(selected["id"], expected_revision=selected["revision"],
+                                          name=edit_name, description=edit_description, status=edit_status)
                     st.success("Project record updated.")
                     st.rerun()
-                except (KeyError, ValueError) as exc:
+                except (ValueError, ProjectStoreError) as exc:
                     st.error(str(exc))
+            with st.expander("Project change history"):
+                events = store.list_project_events(selected["id"])
+                if events:
+                    st.dataframe(events, use_container_width=True, hide_index=True)
+                else:
+                    st.info("No project events recorded yet.")
         else:
-            st.info("Create your first project to start organizing CAD work.")
-    except Exception as exc:
-        st.error(f"Project workspace is unavailable: {exc}")
-        st.info("Check that the configured workspace database directory is writable.")
+            st.info("Create your first cloud project to begin.")
+    except ProjectStoreError as exc:
+        st.error(f"Cloud project workspace unavailable: {exc}")
+        st.stop()
 
     st.header("Multi-view 3D reconstruction")
     if not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
