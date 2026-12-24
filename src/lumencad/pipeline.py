@@ -138,11 +138,30 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
     )
 
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    output_paths = {
+        "profile.svg": svg_path,
+        "profile.scad": scad_path,
+        "profile_preview.png": preview_path,
+    }
+    artifact_integrity = {
+        name: {
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "size_bytes": path.stat().st_size,
+        }
+        for name, path in output_paths.items()
+    }
+    source_suffix = source.suffix.lower()
+    if source_suffix not in {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}:
+        source_suffix = ".bin"
+
     manifest = {
+        "manifest_schema_version": "1.0",
         "project": "LUMEN CAD",
         "pipeline_version": "0.1.0",
         "source_image": source.name,
         "source_sha256": digest,
+        "source_package_path": f"source/source_image{source_suffix}",
+        "artifact_integrity": artifact_integrity,
         "image_width_px": dimensions[0],
         "image_height_px": dimensions[1],
         "contour_count": len(contours),

@@ -2,6 +2,16 @@
 
 LUMEN CAD is being developed as a unified image-to-geometry workflow. It preserves the original image and records which geometry is directly traced, model-inferred, calibrated, or still unknown.
 
+
+
+**Customer data isolation foundation:** The Supabase tenant schema and private Storage policies are provided as a reviewed migration draft in [Supabase Tenant Foundation](docs/SUPABASE_TENANT_FOUNDATION.md). The migration has not been applied to a live Supabase project; the current Streamlit/SQLite workspace remains development-only.
+
+**Commercial product direction:** See [the LUMEN CAD Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the initial customer workflow and packaging experiments, and the [Product Capability and Release Matrix](docs/PRODUCT_CAPABILITY_AND_RELEASE_MATRIX.md) for the exact distinction between implemented development capabilities, optional integrations, planned features, and production gates. The current app remains a prototype and is not yet ready for confidential customer files or paid customer onboarding. See [Deployment and Production Readiness](docs/DEPLOYMENT_READINESS.md) for the supported container runtime and the controls required before customer onboarding. The [Operations Runbook](docs/OPERATIONS_RUNBOOK.md) provides the controlled setup, test, release, and rollback procedure.
+
+## Engineering history and release evidence
+
+The [LUMEN CAD Development Record](docs/DEVELOPMENT_RECORD.md) is the dated engineering journal for implementation milestones, commit evidence, CI status, security decisions, commercial product direction, and production boundaries. The [Proprietary Work Protection Policy](docs/PROPRIETARY_WORK_PROTECTION.md) records interim handling rules and repository safeguards while formal ownership paperwork is pending. Capability claims are tracked separately in the [Product Capability and Release Matrix](docs/PRODUCT_CAPABILITY_AND_RELEASE_MATRIX.md). The [Completion Master Plan](docs/COMPLETION_MASTER_PLAN.md) defines release exit conditions, and the [Manufacturing Qualification Dossier Guide](docs/MANUFACTURING_QUALIFICATION_DOSSIER.md) documents the evidence-screening workflow and its limits.
+
 ## Working modules
 
 ### 1. Deterministic 2D profile path
@@ -318,6 +328,21 @@ The browser workspace accepts a single photograph and produces a reviewed 2D out
 
 The image-to-profile app displays `profile_preview.png`, an overlay of detected contours on the original image, so users can visually review false and missed edges before downloading. The preview is included in the complete ZIP package.
 
+### Local project workspace
+
+The Streamlit app includes a local SQLite project registry for creating, listing, and updating project metadata (name, description, workflow status, and revision). Set `LUMENCAD_WORKSPACE_DB` to choose the database file location; by default it uses `lumencad-workspace.sqlite3` in the process working directory.
+
+This registry is a development-stage organizational feature only. It does not provide user accounts, customer/tenant separation, remote durable storage, encrypted file storage, or backup/restore. Do not use it to store confidential customer designs or deploy it as a multi-customer SaaS workspace. Those controls are required before hosted customer onboarding.
+
+### Hosted backend configuration
+
+- `LUMENCAD_COLMAP_EXECUTABLE`: trusted host path/name for the COLMAP executable (defaults to `colmap`).
+- `LUMENCAD_SF3D_REPO`: trusted host path to the separately installed Stable Fast 3D repository. Leave unset to disable the single-image backend.
+- `LUMENCAD_SF3D_PYTHON`: optional trusted Python interpreter for the Stable Fast 3D environment.
+- `LUMEN_AUDIT_HMAC_KEY`: externally managed secret of at least 32 bytes for HMAC-linked audit events; never commit this value.
+
+Do not expose arbitrary executable paths or backend repository paths as browser inputs. The Streamlit interface treats backend paths as deployment configuration, not customer-supplied data.
+
 ### Deploy the browser app
 
 The repository includes `requirements.txt` and `.streamlit/config.toml` for a reproducible Streamlit deployment. In Streamlit Community Cloud, create an app from this repository, select branch `main`, and set the entrypoint to `src/lumencad/app.py`. The deployment installs dependencies from `requirements.txt`. For local use, run `python -m pip install -r requirements.txt` and then `streamlit run src/lumencad/app.py`.
@@ -337,7 +362,7 @@ Open `http://localhost:8501`. Upload at least three overlapping views of the sam
 
 The Docker image is the reproducible full-runtime path. A generic Streamlit-only host will not necessarily have COLMAP installed; the app reports that dependency when reconstruction is requested.
 
-The app also exposes an optional single-image visual mesh route through a separately installed Stable Fast 3D backend. This is a learned visual inference result, not measured hidden geometry or a metric CAD solid. Configure the local backend path in the app; model installation and license review are operator-managed.
+The app also exposes an optional single-image visual mesh route through a separately installed Stable Fast 3D backend. This is a learned visual inference result, not measured hidden geometry or a metric CAD solid. Configure the backend only through trusted hosting-environment variables: `LUMENCAD_SF3D_REPO` points to the operator-installed backend directory, and optional `LUMENCAD_SF3D_PYTHON` selects its Python interpreter. These values are deliberately not user-editable in the browser because the backend launches a local subprocess. Model installation, model weights, and license review remain operator-managed.
 
 
 ## Inventory and asset security baseline

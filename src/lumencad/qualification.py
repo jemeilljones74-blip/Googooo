@@ -2,7 +2,29 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
+
+_MAX_MANIFEST_BYTES = 1 * 1024 * 1024
+_MAX_EVIDENCE_BYTES = 250 * 1024 * 1024
+_HASH_CHUNK_BYTES = 1024 * 1024
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(_HASH_CHUNK_BYTES), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 _REQUIRED_TEXT = {
     "part_number": "part_number",
@@ -19,19 +41,35 @@ _EVIDENCE = (
 )
 
 
+def _dossier_file(root: Path, value: str) -> Path | None:
+    """Resolve a dossier-relative file without allowing absolute/path traversal escapes."""
+    candidate = Path(value)
+    if candidate.is_absolute():
+        return None
+    resolved = (root / candidate).resolve()
+    if not resolved.is_relative_to(root):
+        return None
+    return resolved
+
+
 def evaluate_manufacturing_qualification(
     manifest_path: str | Path, output_dir: str | Path
 ) -> dict:
     """Evaluate whether a part dossier is complete for independent release review.
 
-    This function never certifies or releases a part. It verifies required
-    declarations and evidence-file presence/hashes, then reports blockers.
+    Evidence references are restricted to files inside the dossier directory.
+    This function never certifies or releases a part.
     """
     manifest_file = Path(manifest_path).expanduser().resolve()
+    dossier_root = manifest_file.parent.resolve()
     out = Path(output_dir).expanduser().resolve()
     if not manifest_file.is_file():
         raise FileNotFoundError(manifest_file)
-    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    if manifest_file.stat().st_size > _MAX_MANIFEST_BYTES:
+        raise ValueError("Qualification manifest exceeds the 1 MiB safety limit.")
+    manifest = json.loads(
+        manifest_file.read_text(encoding="utf-8"), object_pairs_hook=_unique_object
+    )
     if not isinstance(manifest, dict):
         raise ValueError("Qualification manifest must be a JSON object.")
 
@@ -52,21 +90,28 @@ def evaluate_manufacturing_qualification(
         if not isinstance(value, str) or not value.strip():
             blockers.append(f"missing_evidence_reference:{section}.{field}")
             continue
-        evidence = (manifest_file.parent / value).resolve()
+        evidence = _dossier_file(dossier_root, value)
+        if evidence is None:
+            blockers.append(f"evidence_path_outside_dossier:{section}.{field}")
+            continue
         if not evidence.is_file():
             blockers.append(f"evidence_file_not_found:{section}.{field}:{value}")
             continue
+        if evidence.stat().st_size > _MAX_EVIDENCE_BYTES:
+            blockers.append(f"evidence_file_too_large:{section}.{field}")
+            continue
         expected_hash = record.get("sha256")
-        actual_hash = hashlib.sha256(evidence.read_bytes()).hexdigest()
+        actual_hash = _sha256_file(evidence)
         if not isinstance(expected_hash, str) or expected_hash.lower() != actual_hash:
             blockers.append(f"evidence_hash_missing_or_mismatched:{section}.{field}")
-    
+
     calibration = manifest.get("calibration")
     if isinstance(calibration, dict):
         if not isinstance(calibration.get("method"), str) or not calibration["method"].strip():
             blockers.append("missing_calibration_method")
         uncertainty = calibration.get("uncertainty")
-        if not isinstance(uncertainty, (int, float)) or uncertainty < 0:
+        if (not isinstance(uncertainty, (int, float)) or isinstance(uncertainty, bool)
+                or not math.isfinite(uncertainty) or uncertainty < 0):
             blockers.append("missing_or_invalid_calibration_uncertainty")
         elif calibration.get("uncertainty_units") != manifest.get("coordinate_units"):
             blockers.append("calibration_uncertainty_units_mismatch")
@@ -102,14 +147,6 @@ def evaluate_manufacturing_qualification(
     elif not all(isinstance(review.get(k), str) and review[k].strip()
                  for k in ("reviewer", "approval_reference", "scope")):
         blockers.append("independent_engineering_review_details_incomplete")
-
-    geometry = manifest.get("geometry_model")
-    geometry_path = (manifest_file.parent / geometry["path"]).resolve() if (
-        isinstance(geometry, dict) and isinstance(geometry.get("path"), str)
-    ) else None
-    if geometry_path and geometry_path.is_file():
-        if geometry.get("sha256") != hashlib.sha256(geometry_path.read_bytes()).hexdigest():
-            blockers.append("geometry_model_hash_missing_or_mismatched")
 
     result = {
         "project": "LUMEN CAD",

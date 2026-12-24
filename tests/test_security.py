@@ -45,3 +45,14 @@ def test_audit_requires_external_strong_key(tmp_path):
         append_audit_event(tmp_path / "audit.jsonl", {"action": "test"}, key=None)
     with pytest.raises(ValueError):
         append_audit_event(tmp_path / "audit.jsonl", {"action": "test"}, key="short")
+
+
+def test_audit_refuses_to_append_to_tampered_history(tmp_path):
+    path = tmp_path / "audit.jsonl"
+    key = "K" * 48
+    append_audit_event(path, {"action": "asset.created"}, key)
+    row = json.loads(path.read_text().splitlines()[0])
+    row["event"]["action"] = "asset.deleted"
+    path.write_text(json.dumps(row) + "\n")
+    with pytest.raises(ValueError, match="failed integrity verification"):
+        append_audit_event(path, {"action": "asset.viewed"}, key)
