@@ -23,14 +23,14 @@ def main() -> None:
     # Safe development default: FREE until a trusted authenticated billing adapter is installed.
     entitlement = development_free_entitlement()
     st.sidebar.caption(f"Current access: {entitlement.plan.value.upper()} plan")
-    st.sidebar.info("Free access includes profile processing and an on-screen review preview. Paid capabilities require verified account billing; checkout is not connected yet.")
+    st.sidebar.info("Free access includes profile processing, on-screen review, and multi-view 3D reconstruction. Paid upgrades unlock downloadable CAD deliverables and advanced Studio workflows. Secure checkout is not connected yet.")
     with st.sidebar.expander("Compare plans", expanded=True):
         st.markdown("**FREE — $0**")
-        st.write("Create projects, process profile images, and inspect contour previews.")
+        st.write("Create projects, process profile images, inspect contour previews, and run multi-view 3D reconstruction.")
         st.markdown("**PROJECT — paid upgrade**")
         st.write("Unlock SVG, OpenSCAD, provenance manifest, and complete CAD package exports.")
         st.markdown("**STUDIO — premium upgrade**")
-        st.write("Unlock multi-view 3D reconstruction, single-image AI 3D inference, team workspace, priority processing, and advanced reports.")
+        st.write("Unlock single-image AI 3D inference, team workspace, priority processing, and advanced reports.")
         st.caption("Pricing and checkout will be published only after customer validation and secure billing integration.")
         st.button("Upgrade plans — coming soon", disabled=True, use_container_width=True)
 
@@ -106,7 +106,7 @@ def main() -> None:
 
     st.header("Multi-view 3D reconstruction")
     if not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
-        st.warning("🔒 Multi-view 3D reconstruction is included in the Free plan. Explore reconstruction before upgrading for advanced inference and collaboration.")
+        st.warning("Multi-view reconstruction is temporarily unavailable for this account. Free access includes this capability; check account status or contact support.")
     if has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION):
         st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
         multi_uploads = st.file_uploader(
