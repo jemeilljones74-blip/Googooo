@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from .pipeline import PipelineConfig, run_pipeline
-from .single_image import run_single_image_3d
+from .single_image import run_single_image_3d\nfrom .depth import run_depth_estimation
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Render the generated SCAD to STL using the OpenSCAD CLI")
     parser.add_argument("--single-image-3d", action="store_true",
                         help="Run the optional Stable Fast 3D single-image mesh backend")
-    parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")
+    parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")\n    parser.add_argument("--estimate-depth", action="store_true", help="Estimate relative monocular depth using Depth Anything V2")\n    parser.add_argument("--depth-model", default="depth-anything/Depth-Anything-V2-Small-hf", help="Hugging Face depth model ID")\n    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="Depth model inference device")
     return parser
 
 
