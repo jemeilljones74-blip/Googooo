@@ -21,6 +21,7 @@ class Feature(str, Enum):
     SVG_EXPORT = "svg_export"
     OPENSCAD_EXPORT = "openscad_export"
     MULTIVIEW_RECONSTRUCTION = "multiview_reconstruction"
+    MULTIVIEW_EXPORT = "multiview_export"
     SINGLE_IMAGE_3D = "single_image_3d"
     TEAM_WORKSPACE = "team_workspace"
     PRIORITY_PROCESSING = "priority_processing"
@@ -30,7 +31,8 @@ class Feature(str, Enum):
 PLAN_FEATURES = {
     Plan.FREE: frozenset({Feature.BASIC_PROFILE, Feature.MULTIVIEW_RECONSTRUCTION}),
     Plan.PROJECT: frozenset({
-        Feature.BASIC_PROFILE, Feature.SVG_EXPORT, Feature.OPENSCAD_EXPORT,
+        Feature.BASIC_PROFILE, Feature.MULTIVIEW_RECONSTRUCTION,
+        Feature.SVG_EXPORT, Feature.OPENSCAD_EXPORT, Feature.MULTIVIEW_EXPORT,
     }),
     Plan.STUDIO: frozenset(Feature),
 }
