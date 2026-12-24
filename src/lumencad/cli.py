@@ -15,6 +15,7 @@ from .mesh_validation import validate_triangle_mesh
 from .step_export import export_mesh_to_step
 from .geometry_analysis import analyze_mesh_geometry
 from .deviation_analysis import compare_registered_point_clouds
+from .sonar import analyze_pulse_echo
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -69,6 +70,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--icp-distance", type=float, default=10.0, help="ICP maximum correspondence distance in declared coordinate units")
     parser.add_argument("--project-tolerance", type=float, help="Optional project-supplied comparison tolerance in declared coordinate units")
     parser.add_argument("--comparison-voxel-size", type=float, help="Optional point-cloud downsampling size in declared coordinate units")
+    parser.add_argument("--analyze-sonar", action="store_true", help="Screen a recorded NumPy pulse-echo A-scan for a candidate arrival")
+    parser.add_argument("--sonar-waveform", help="Recorded one-dimensional A-scan .npy file")
+    parser.add_argument("--sonar-sample-rate", type=float, help="A-scan sample rate in Hz")
+    parser.add_argument("--sonar-velocity", type=float, help="Calibrated material sound velocity in m/s")
+    parser.add_argument("--sonar-coupling-delay", type=float, default=0.0, help="Calibrated coupling delay in seconds")
+    parser.add_argument("--sonar-blanking-time", type=float, default=0.0, help="Initial signal blanking time in seconds")
+    parser.add_argument("--sonar-threshold", type=float, default=0.2, help="Candidate echo threshold as fraction of global peak")
     return parser
 
 
@@ -138,6 +146,19 @@ def main() -> None:
             voxel_size=args.comparison_voxel_size,
         )
         result["outputs"].append("deviation_analysis/deviation_report.json")
+
+    if args.analyze_sonar:
+        if not args.sonar_waveform or args.sonar_sample_rate is None or args.sonar_velocity is None:
+            raise SystemExit("--analyze-sonar requires --sonar-waveform, --sonar-sample-rate, and --sonar-velocity.")
+        result["sonar_analysis"] = analyze_pulse_echo(
+            args.sonar_waveform, out / "sonar_analysis",
+            sample_rate_hz=args.sonar_sample_rate,
+            sound_velocity_m_s=args.sonar_velocity,
+            coupling_delay_s=args.sonar_coupling_delay,
+            blanking_time_s=args.sonar_blanking_time,
+            threshold_fraction=args.sonar_threshold,
+        )
+        result["outputs"].append("sonar_analysis/acoustic_echo_report.json")
 
     if args.validate_mesh:
         if not args.mesh_file:
