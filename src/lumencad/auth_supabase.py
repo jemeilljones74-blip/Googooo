@@ -4,9 +4,10 @@ This server-side adapter verifies a bearer token by asking the configured
 Supabase Auth service for the authenticated user. It deliberately does not
 trust user IDs, roles, or plan claims supplied separately by the browser.
 
-Not yet wired into the Streamlit UI: production sessions and tenant mapping
-must be implemented in a backend boundary before this adapter can protect
-customer operations.
+The Streamlit application uses this adapter to verify access tokens before
+constructing a tenant-scoped project repository. Production deployment still
+requires a configured Supabase project, applied RLS migration, and live
+cross-account acceptance tests.
 """
 from __future__ import annotations
 
