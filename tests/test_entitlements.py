@@ -8,19 +8,21 @@ from lumencad.entitlements import (
 )
 
 
-def test_free_plan_only_has_basic_profile():
+def test_free_plan_includes_basic_profile_and_multi_view_reconstruction():
     entitlement = development_free_entitlement()
     assert has_feature(entitlement, Feature.BASIC_PROFILE)
-    assert not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+    assert has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+    require_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+    assert not has_feature(entitlement, Feature.SINGLE_IMAGE_3D)
     with pytest.raises(FeatureLockedError):
-        require_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+        require_feature(entitlement, Feature.SINGLE_IMAGE_3D)
 
 
 def test_project_plan_unlocks_downloadable_deliverables_only():
     entitlement = replace(development_free_entitlement(), plan=Plan.PROJECT)
     assert has_feature(entitlement, Feature.SVG_EXPORT)
     assert has_feature(entitlement, Feature.OPENSCAD_EXPORT)
-    assert not has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
+    assert has_feature(entitlement, Feature.MULTIVIEW_RECONSTRUCTION)
     assert not has_feature(entitlement, Feature.SINGLE_IMAGE_3D)
     assert not has_feature(entitlement, Feature.TEAM_WORKSPACE)
 
