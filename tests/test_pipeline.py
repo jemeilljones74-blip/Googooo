@@ -27,6 +27,13 @@ def test_pipeline_writes_profile_and_manifest(tmp_path):
     saved = json.loads((output / "manifest.json").read_text())
     assert saved["calibration"]["status"] == "uncalibrated"
     assert len(saved["source_sha256"]) == 64
+    assert saved["manifest_schema_version"] == "1.0"
+    assert saved["source_package_path"] == "source/source_image.png"
+    import hashlib
+    for artifact, integrity in saved["artifact_integrity"].items():
+        payload = (output / artifact).read_bytes()
+        assert integrity["sha256"] == hashlib.sha256(payload).hexdigest()
+        assert integrity["size_bytes"] == len(payload)
 
 
 def test_calibration_requires_both_values(tmp_path):
