@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from lumencad.sonar import analyze_pulse_echo
+from lumencad.sonar import analyze_pulse_echo, build_c_scan
 
 
 def test_pulse_echo_depth_from_known_synthetic_arrival(tmp_path):
