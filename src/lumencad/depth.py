@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
 
 def run_depth_estimation(
@@ -26,6 +25,7 @@ def run_depth_estimation(
     try:
         import torch
         from transformers import AutoImageProcessor, AutoModelForDepthEstimation
+        from PIL import Image
     except ImportError as exc:
         raise RuntimeError(
             "Depth estimation requires the optional vision dependencies. "
