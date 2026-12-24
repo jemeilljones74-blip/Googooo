@@ -102,6 +102,23 @@ python -m lumencad.cli input.jpg --out-dir output \
 
 The report records vertex/triangle counts, axis-aligned bounds, watertightness, manifold checks, and self-intersection status. These are mesh-quality diagnostics, not proof of dimensional accuracy, material performance, or manufacturing readiness.
 
+### Mesh geometry measurements
+
+Install the optional geometry dependency:
+
+```bash
+pip install -e ".[geometry]"
+```
+
+Analyze an existing mesh:
+
+```bash
+python -m lumencad.cli input.jpg --out-dir output \
+  --analyze-geometry --mesh-file path/to/model.glb
+```
+
+The report includes axis-aligned bounds, PCA principal axes and oriented extents, plus RANSAC planar-region candidates. Measurements inherit the source mesh coordinate units. PCA axes and plane candidates are not semantic vehicle features, engineering datums, or parametric design features.
+
 ### 5. Optional faceted STEP export
 
 Install FreeCAD with its command-line executable (commonly `FreeCADCmd` or `freecadcmd`). Generate a mesh with the single-image backend, then export that mesh as a faceted STEP B-rep:
