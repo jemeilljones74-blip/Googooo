@@ -167,13 +167,17 @@ def main() -> None:
                                 for path in output.rglob("*"):
                                     if path.is_file() and path.name != "database.db":
                                         archive.write(path, arcname=str(path.relative_to(output)))
-                            st.download_button(
-                                "Download multi-view reconstruction package",
-                                package.getvalue(),
-                                "lumen-multiview-reconstruction.zip",
-                                "application/zip",
-                                type="primary",
-                            )
+                            if has_feature(entitlement, Feature.MULTIVIEW_EXPORT):
+                                require_feature(entitlement, Feature.MULTIVIEW_EXPORT)
+                                st.download_button(
+                                    "Download multi-view reconstruction package",
+                                    package.getvalue(),
+                                    "lumen-multiview-reconstruction.zip",
+                                    "application/zip",
+                                    type="primary",
+                                )
+                            else:
+                                st.info("🔒 Project upgrade: download the multi-view reconstruction package. Free access includes reconstruction and on-screen results.")
                     except Exception as exc:
                         st.error(f"Multi-view reconstruction failed: {exc}")
                         st.info("Confirm COLMAP is installed on the machine hosting this app and available on PATH. The standard hosted Streamlit service does not automatically include COLMAP.")
