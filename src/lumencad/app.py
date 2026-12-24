@@ -12,12 +12,65 @@ from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import MAX_IMAGE_BYTES, validate_image_upload
+from lumencad.workspace import create_project, list_projects, update_project
 
 
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
+
+    st.header("Project workspace")
+    st.caption("Local project registry for organizing work. It stores project metadata only; it is not a secure multi-customer account or cloud storage system.")
+    workspace_db = os.environ.get("LUMENCAD_WORKSPACE_DB", "lumencad-workspace.sqlite3")
+    try:
+        projects = list_projects(workspace_db)
+        with st.expander("Create a project", expanded=not projects):
+            with st.form("create_lumencad_project"):
+                new_name = st.text_input("Project name", max_chars=120)
+                new_description = st.text_area("Project description", max_chars=2000)
+                create_clicked = st.form_submit_button("Create project")
+            if create_clicked:
+                try:
+                    created = create_project(new_name, new_description, workspace_db)
+                    st.success(f"Created project {created['project_id']}")
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+        projects = list_projects(workspace_db)
+        if projects:
+            project_labels = {
+                f"{item['project_name']} - {item['status']} - {item['project_id'][:8]}": item
+                for item in projects
+            }
+            selected_label = st.selectbox("Open project", list(project_labels))
+            selected_project = project_labels[selected_label]
+            st.write(f"Project ID: {selected_project['project_id']} | Revision: {selected_project['revision']}")
+            with st.form("update_lumencad_project"):
+                edit_name = st.text_input("Project name", value=selected_project["project_name"], max_chars=120)
+                edit_description = st.text_area("Project description", value=selected_project["description"], max_chars=2000)
+                status_options = ["draft", "in_review", "customer_accepted", "archived"]
+                edit_status = st.selectbox("Workflow status", status_options, index=status_options.index(selected_project["status"]))
+                save_clicked = st.form_submit_button("Save project")
+            if save_clicked:
+                try:
+                    update_project(
+                        selected_project["project_id"],
+                        expected_revision=selected_project["revision"],
+                        project_name=edit_name,
+                        description=edit_description,
+                        status=edit_status,
+                        db_path=workspace_db,
+                    )
+                    st.success("Project record updated.")
+                    st.rerun()
+                except (KeyError, ValueError) as exc:
+                    st.error(str(exc))
+        else:
+            st.info("Create your first project to start organizing CAD work.")
+    except Exception as exc:
+        st.error(f"Project workspace is unavailable: {exc}")
+        st.info("Check that the configured workspace database directory is writable.")
 
     st.header("Multi-view 3D reconstruction")
     st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
