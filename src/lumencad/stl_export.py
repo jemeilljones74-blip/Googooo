@@ -19,8 +19,9 @@ def export_stl_from_scad(scad_path: str | Path, stl_path: str | Path,
     if not executable:
         raise RuntimeError("STL generation requires OpenSCAD installed and available on PATH.")
     target.parent.mkdir(parents=True, exist_ok=True)
-    completed = subprocess.run([str(executable), "-o", str(target), str(source)],
-                               capture_output=True, text=True, check=False)
+    executable_path = shutil.which(str(executable)) or str(Path(executable).expanduser().resolve())
+    completed = subprocess.run([executable_path, "-o", str(target), str(source)],
+                               cwd=source.parent, capture_output=True, text=True, check=False)
     if completed.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
         raise RuntimeError("OpenSCAD STL generation failed: " + completed.stderr[-4000:])
     try:
