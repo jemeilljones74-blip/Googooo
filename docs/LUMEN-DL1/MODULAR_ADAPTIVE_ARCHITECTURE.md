@@ -121,3 +121,10 @@ These sources support modeling distinctions and modular treatment; they do not v
 ## 8. Acceptance status
 
 DL1.09 architecture specification drafted. Implementation, automated tests, calibration, independent review, and biological validation remain outstanding. No performance advantage or novel discovery is claimed.
+
+
+## 9. Existing prototype audit finding
+
+Source review of tools/dl1_locomotion_sim.py shows that the current Result object exposes one generic displacement field for all modes. Internally, that value represents different things by mode: polymer displacement for self_translocation, walker position for surface_walker, motor position for protein_motor, and an assumed coupled displacement for shape_coupled. These are not interchangeable physical observables.
+
+Therefore, cross-mode ranking by the current generic displacement output is not a valid comparison of molecular performance. Preserve the old field only as a compatibility output during refactoring; add explicitly named coordinate fields and mark non-applicable fields as null. Re-baseline comparisons only after the coordinate-specific outputs and tests are implemented.
