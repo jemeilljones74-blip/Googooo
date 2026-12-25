@@ -577,3 +577,15 @@ This register preserves the milestones, decisions, and intended direction establ
 - Important boundary: this is a reduced abstraction inspired by the published 2b + 5 state-count structure, not a claimed reproduction of the paper's full kinetic reaction graph. Rates are uncalibrated; no raw trajectories, wet-lab data, or biological validation were used.
 - Engine initial commit: `03bb8e42c9fffa6e040bfa9b999f72597d63ecb5`; test commit: `f730cea04fb2d759b3de1ed0f293f2d29d426c4c`; waiting-time correction: `4bebecccd4b13366d29973d24ea96b5d0119e7ce`; report commit: `093d2da0474766a39eadcf2c802ccdc3dd051464`.
 - Status: implementation and tests committed; exact-head CI verification pending.
+
+
+### DL1.40 — published reaction-network topology audit — 2026-12-25
+
+- Audited DL1.39 against Li et al. (2018), Supplementary Note 1 and Supplementary Fig. 5a.
+- Confirmed that the published three-foothold graph contains two branch-migration sequences sharing S2, with 2b + 5 total states; b = 13 gives 31 states. DL1.39's reduced graph matches this state-count structure and endpoint-restricted ladder topology at the abstract graph level.
+- Confirmed that the source model restricts toehold dissociation to terminal branch-migration states and distinguishes a completed step (crossing between hybrid configurations) from an excursion that returns to its original foothold.
+- Identified a substantive observation-layer gap: DL1.39 maps both hybrid ladders to one category, whereas the published scheme distinguishes S1+2 and S2+1′ hybrid configurations. Numeric FRET and finite-time-resolution modeling remain unimplemented.
+- Recorded literature simulation inputs separately from direct measurements: estimated binding kinetics, effective concentration, selected branch-migration and initiation rates, and an empirical toehold-dissociation relationship. No rates were adopted as calibrated defaults.
+- Added `docs/LUMEN-DL1/DL1.40_REACTION_NETWORK_TOPOLOGY_AUDIT.md` with the source-to-code comparison, rate provenance, discrepancies, and follow-on acceptance gates.
+- No topology replacement was required. Follow-on work: branch-specific hybrid observations, explicit step-crossing metrics, physically typed rate parameters, and finite-time-resolution observation modeling.
+- No experimental calibration, raw-trajectory fit, wet-lab result, biological validation, or new biological discovery is claimed.
