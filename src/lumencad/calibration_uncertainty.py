@@ -56,3 +56,23 @@ def evaluate_tolerance(measured: float, nominal: float, bilateral_tolerance: flo
         "within_tolerance_with_guard_band": guarded <= bilateral_tolerance,
         "decision_rule": "absolute_error + expanded_uncertainty <= bilateral_tolerance",
     }
+
+
+def propagate_dimension_uncertainty(scale_result: dict, target_pixels: float,
+                                    target_pixel_standard_uncertainty_px: float) -> dict:
+    """Propagate scale uncertainty and the separately measured feature pixel span."""
+    import math
+    scale = float(scale_result["scale_mm_per_px"])
+    scale_u = float(scale_result["expanded_uncertainty_mm_per_px"])
+    if not all(math.isfinite(v) for v in (scale, scale_u, target_pixels, target_pixel_standard_uncertainty_px)):
+        raise ValueError("Dimension uncertainty inputs must be finite")
+    if target_pixels <= 0 or target_pixel_standard_uncertainty_px < 0:
+        raise ValueError("Target pixel span must be positive and its uncertainty non-negative")
+    expanded = math.hypot(target_pixels * scale_u,
+                          scale * target_pixel_standard_uncertainty_px)
+    return {
+        "target_pixels": target_pixels,
+        "target_pixel_standard_uncertainty_px": target_pixel_standard_uncertainty_px,
+        "expanded_dimension_uncertainty_mm": expanded,
+        "assumption": "Scale and target-span uncertainties treated as independent.",
+    }
