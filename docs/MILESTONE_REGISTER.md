@@ -346,3 +346,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added six tests covering known outputs, minimum sample count, observable mismatch, negative uncertainty, zero-uncertainty behavior, and comparability-group separation.
 - Added `docs/LUMEN-DL1/DL1.19_QUANTITATIVE_CALIBRATION.md` defining input requirements, equations, and interpretation limits.
 - No biological calibration dataset is populated; synthetic fixtures are software tests only. This milestone does not establish a calibrated model or biological validity.
+
+
+### DL1.20 — attachment, locomotion, and adaptation state model — 2026-12-25
+
+- Added `tools/dl1_state_sim.py`, a deterministic-seed discrete-time state-transition model separating attachment/detachment, movement while attached, and condition-gated policy switching.
+- Added `tests/test_dl1_state_sim.py` covering reproducibility, event accounting, condition gating, disabled transitions, and invalid inputs.
+- Added `docs/LUMEN-DL1/DL1.20_STATE_MODEL.md` defining the model contract and strict interpretation limits.
+- All probabilities and conditions are synthetic dimensionless software inputs. Position is counted in model steps; no physical time, distance, energy, biological prediction, or empirical validation is claimed.
+- Commits: simulator `647662dd08eff8b09662171bcb30393a1849c8e6`; tests `db6ed51be83b4985423adf877657d16d619cfe32`; documentation `686f030b89d7674c18ae183ee879fe25f0e9dee0`.
+- **Verification pending:** exact-head GitHub Actions run required before marking the milestone tested.
