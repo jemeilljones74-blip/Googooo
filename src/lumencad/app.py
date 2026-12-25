@@ -55,10 +55,14 @@ def main() -> None:
     if hasattr(store, "initialize_schema"):
         store.initialize_schema()
     _render_saved_projects(store, principal)
-    if not os.environ.get("LUMENCAD_DATA_DIR"):
+    if isinstance(store, ProjectStore):
         st.sidebar.warning(
-            "Using the local default data folder. Set LUMENCAD_DATA_DIR to a private, "
+            "Using local filesystem storage. Set LUMENCAD_DATA_DIR to a private, "
             "persistent mounted volume before hosted production use."
+        )
+    else:
+        st.sidebar.caption(
+            "Cloud persistence backend selected (PostgreSQL + private object storage)."
         )
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
