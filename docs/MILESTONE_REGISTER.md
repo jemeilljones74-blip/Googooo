@@ -282,3 +282,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.12_COMPARATIVE_MOVEMENT.md`.
 - Engine commit: `045aeeee3e79298452111548d9982e4f02ee1739`; test commit: `7d68becb19bcc7dc1e1ed775d396ba17c6fa79af`; documentation commit: `b5b5ca599807bbc644f8fda31980a230ecbd4d05`.
 - The strategies are prescribed toy rules, not molecular mechanisms, autonomous learning, calibrated biochemical kinetics, or evidence of biological locomotion. Exact-head CI is pending.
+
+
+### DL1.13 sensitivity and robustness sweeps — 2026-12-25
+
+- Added `tools/dl1_robustness.py` to sweep explicit attachment-probability and environment-shift grids using the DL1.12 paired-seed movement engine.
+- Added per-cell/per-strategy summaries of paired net-displacement differences: mean, minimum, maximum, range, and sign consistency across tested seeds.
+- Added five tests for grid cardinality, deterministic replay, per-cell strategy separation, invalid inputs, and empty summaries.
+- Added `docs/LUMEN-DL1/DL1.13_SENSITIVITY_ROBUSTNESS.md`.
+- Engine commit: `75fdafc28d263fb17e91f4414c6c179d5f9c2508`; test commit: `cb81ad1a6ff891e4d9e2fd857b35987d51054752`; protocol commit: `4a840476216a917fb40b129cb15151b427f65eb7`.
+- Exact-head CI pending. Robustness is limited to the tested dimensionless parameter grid and seeds; no biological, molecular, causal, or calibrated claim is made.
