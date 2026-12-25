@@ -271,3 +271,14 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `tests/test_dl1_experiment_analysis.py` with five tests for known statistics, single-replicate handling, factorial sensitivity comparison, mixed-track rejection, and invalid metrics.
 - Analysis commit: `90cac474a33548c2fff8b6b58e1699a41f86b118`; test commit on research branch: `cae58983d5da4f6e35115086e0b65bc6e37ba54b`.
 - CI verification pending. Approximate normal intervals and model-internal parameter differences are descriptive only; they do not establish causality, calibrated uncertainty, or biological validity.
+
+
+
+### DL1.12 paired comparative movement strategies — 2026-12-25
+
+- Added `tools/dl1_comparative_movement.py` with baseline, attachment-gated, and fixed environment-responsive movement rules.
+- All strategies are evaluated under the same dimensionless controls and paired seeds; each tick consumes the same ordered movement and attachment random draws. Per-seed differences versus baseline are reported for a selected numeric metric.
+- Added six tests for deterministic replay, strategy/seed coverage, paired-difference correctness, fixed-rule labeling, invalid controls, and missing paired replicates.
+- Added `docs/LUMEN-DL1/DL1.12_COMPARATIVE_MOVEMENT.md`.
+- Engine commit: `045aeeee3e79298452111548d9982e4f02ee1739`; test commit: `7d68becb19bcc7dc1e1ed775d396ba17c6fa79af`; documentation commit: `b5b5ca599807bbc644f8fda31980a230ecbd4d05`.
+- The strategies are prescribed toy rules, not molecular mechanisms, autonomous learning, calibrated biochemical kinetics, or evidence of biological locomotion. Exact-head CI is pending.
