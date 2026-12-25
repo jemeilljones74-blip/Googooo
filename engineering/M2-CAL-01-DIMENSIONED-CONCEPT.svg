@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820">
+<defs>
+ <marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#222"/></marker>
+ <style>
+  .part{fill:none;stroke:#111;stroke-width:2.4}
+  .center{stroke:#777;stroke-width:1;stroke-dasharray:8 5}
+  .dim{stroke:#222;stroke-width:1.2;fill:none;marker-start:url(#arr);marker-end:url(#arr)}
+  .ext{stroke:#555;stroke-width:1;fill:none}
+  .txt{font-family:Arial,sans-serif;fill:#111;font-size:18px}
+  .small{font-size:15px}.title{font-size:26px;font-weight:bold}
+ </style>
+</defs>
+<rect width="1200" height="820" fill="white"/>
+<text x="60" y="55" class="txt title">M2-CAL-01 — CALIBRATION &amp; GEOMETRY VALIDATION ARTICLE</text>
+<text x="60" y="85" class="txt small">REV A-CONCEPT | UNITS: mm | NOMINAL CONCEPT DRAWING — NOT FOR MANUFACTURE</text>
+<!-- top view, scale 4 px/mm, center (450,340) -->
+<text x="450" y="145" text-anchor="middle" class="txt">TOP VIEW</text>
+<rect x="250" y="220" width="400" height="240" class="part"/>
+<!-- centerlines -->
+<path d="M225 340 H675 M450 195 V485" class="center"/>
+<!-- corner holes centers x=298,602 y=268,412 -->
+<g class="part">
+ <circle cx="298" cy="268" r="12"/><circle cx="602" cy="268" r="12"/>
+ <circle cx="298" cy="412" r="12"/><circle cx="602" cy="412" r="12"/>
+ <circle cx="450" cy="340" r="24"/>
+ <rect x="402" y="244" width="96" height="24" rx="12"/>
+</g>
+<!-- hole center marks -->
+<g class="center">
+ <path d="M286 268 H310 M298 256 V280 M590 268 H614 M602 256 V280 M286 412 H310 M298 400 V424 M590 412 H614 M602 400 V424 M426 340 H474 M450 316 V364"/>
+</g>
+<!-- overall dimensions -->
+<path d="M250 220 V175 M650 220 V175" class="ext"/>
+<path d="M250 185 H650" class="dim"/><text x="450" y="174" text-anchor="middle" class="txt">100</text>
+<path d="M250 220 H205 M250 460 H205" class="ext"/>
+<path d="M215 220 V460" class="dim"/><text x="195" y="340" text-anchor="middle" class="txt" transform="rotate(-90 195 340)">60</text>
+<!-- center hole note -->
+<path d="M474 340 L700 340 L730 310" class="ext"/><text x="740" y="305" class="txt">Ø12 CENTER HOLE</text>
+<!-- corner hole note -->
+<path d="M602 268 L700 240 L730 240" class="ext"/><text x="740" y="245" class="txt">4X Ø6</text>
+<text x="740" y="270" class="txt small">Centers: X ±38, Y ±18</text>
+<!-- slot note -->
+<path d="M498 256 L700 200 L730 200" class="ext"/><text x="740" y="205" class="txt">24 × 6 OBROUND SLOT</text>
+<text x="740" y="230" class="txt small">Center: (0, 20); axis parallel to X</text>
+<!-- side view -->
+<text x="450" y="555" text-anchor="middle" class="txt">SIDE VIEW</text>
+<rect x="250" y="585" width="400" height="32" class="part"/>
+<path d="M250 585 V555 M650 585 V555" class="ext"/>
+<path d="M250 565 H650" class="dim"/><text x="450" y="553" text-anchor="middle" class="txt small">100</text>
+<path d="M650 585 H710 M650 617 H710" class="ext"/>
+<path d="M700 585 V617" class="dim"/><text x="725" y="605" class="txt">8</text>
+<!-- notes/title block -->
+<rect x="60" y="665" width="1080" height="105" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="80" y="695" class="txt small">PROPOSED NOMINAL GEOMETRY ONLY. MATERIAL, GD&amp;T, TOLERANCES, FINISH, EDGE BREAKS AND PROCESS NOT SPECIFIED.</text>
+<text x="80" y="725" class="txt small">DATUM CONCEPT: A = PRIMARY FACE; B = LONG EDGE; C = ADJACENT SHORT EDGE. DATUMS REQUIRE ENGINEERING APPROVAL.</text>
+<text x="80" y="752" class="txt small">DO NOT FABRICATE FROM THIS CONCEPT DRAWING. RELEASE REQUIRES APPROVED DRAWING, TOLERANCES AND ENGINEERING SIGN-OFF.</text>
+</svg>
