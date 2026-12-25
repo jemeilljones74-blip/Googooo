@@ -263,3 +263,11 @@ This register preserves the milestones, decisions, and intended direction establ
 
 
 | 2026-12-25 | DL1.10 reproducible experiment engine | Added `tools/dl1_experiment_engine.py` and `tests/test_dl1_experiment_engine.py` for seeded, repeatable attachment, phenomenological barrier-crossing, track-locomotion, and fixed-rule environment-response experiments. Factorial designs preserve every parameter-combination/seed replicate. All parameters are dimensionless illustrative controls; no molecular, quantum, biological, or calibrated claim is made. Commit `9a888d1a84a69f5d568d83eda5d1dad2a1eef14e` (engine) and `01b5220fea4c2ab594f0735f02c2a9de443f1836` (tests). CI execution pending. |
+
+
+### DL1.11 replicate statistics and sensitivity analysis — 2026-12-25
+
+- Added `tools/dl1_experiment_analysis.py` with replicate count, mean, sample standard deviation, standard error, approximate 95% normal interval, and within-track difference from a deterministic reference setting. One-replicate settings intentionally omit intervals; mixed tracks and nonnumeric/missing metrics are rejected.
+- Added `tests/test_dl1_experiment_analysis.py` with five tests for known statistics, single-replicate handling, factorial sensitivity comparison, mixed-track rejection, and invalid metrics.
+- Analysis commit: `90cac474a33548c2fff8b6b58e1699a41f86b118`; test commit on research branch: `cae58983d5da4f6e35115086e0b65bc6e37ba54b`.
+- CI verification pending. Approximate normal intervals and model-internal parameter differences are descriptive only; they do not establish causality, calibrated uncertainty, or biological validity.
