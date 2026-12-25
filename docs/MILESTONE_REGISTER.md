@@ -92,3 +92,25 @@ This register preserves the milestones, decisions, and intended direction establ
 | 2026-12-25 | PR #13 CI checkpoint | Head `ead357fa027f3526658fea4e3f3734984f9bac2e`: GitHub Actions workflow `LUMEN CAD checks` completed successfully (run `51756774857`). This confirms the CI workflow passed on that exact commit; it does not replace Railway persistent-volume restart/recovery, independent archive/restore, OIDC browser login, or production release acceptance tests. |
 
 **Maintenance rule:** Update this register when a milestone is implemented, tested, accepted, superseded, or explicitly deferred. Record commit/PR identifiers and test evidence for software changes. Record drawings, calculations, test reports, and revision identifiers for physical engineering work.
+
+## 6. LUMEN-DL1 — DNA Locomotion & Adaptive Molecular Systems
+
+**Program owner and originator:** Jemeill Llamar Jones.  
+**Mission:** CREATE. DISCOVER. IMPROVE. CONTRIBUTE.  
+**Status:** DRAFT / proposed research architecture; no biological validation or novelty claim.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| DL1.01 | DNA self-motion / polymer translocation; distinguish DNA movement from movement of attached machinery. | Research charter established |
+| DL1.02 | Engineered DNA surface and track walkers; attachment, release, and rebinding. | Research charter established |
+| DL1.03 | Protein-assisted movement along DNA and DNA reorganization; identify the actual moving object. | Research charter established |
+| DL1.04 | Shape-driven movement through bending, twisting, folding, looping, and conformational coupling. | Research charter established |
+| DL1.05 | Integrated ATA-DNA architecture: attachment, pathway navigation, locomotion, shape control, adaptation. | Proposed concept |
+| DL1.06 | Abstract stochastic simulator for comparative exploration. | Initial prototype added; execution/tests pending |
+| DL1.07 | Literature-based parameter calibration, sensitivity analysis, and model verification. | Pending |
+| DL1.08 | Reproducible technical contribution package. | Pending |
+
+**Evidence discipline:** DNA is a polymer and does not autonomously walk like an organism. Artificial DNA walkers and protein molecular motors are distinct systems. The term “tunneling” means pathway navigation in this program unless quantum tunneling is specifically measured. Simulation outputs are illustrative until calibrated against compatible experimental measurements.
+
+**Repository artifacts:** `docs/LUMEN-DL1/RESEARCH_CHARTER.md`; `tools/dl1_locomotion_sim.py`. Branch: `research/lumen-dl1-dna-locomotion`.
+
