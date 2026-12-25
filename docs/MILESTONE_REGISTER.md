@@ -260,3 +260,6 @@ This register preserves the milestones, decisions, and intended direction establ
 - On branch commit `b52694b980d8dada6f40eef2900b4738be6c3c9f`, LUMEN CAD checks run `51762709322` completed successfully. All workflow steps passed: dependency installation, unit tests, image-to-STL integration, Docker image build, and container health endpoint.
 - On the same commit, LUMEN-DL1 tests run `51762709411` completed successfully.
 - Pull request #14 remains open, draft, unmerged, and mergeable. Both automated workflows are green, but human review and approval remain outstanding. No merge or release is claimed.
+
+
+| 2026-12-25 | DL1.10 reproducible experiment engine | Added `tools/dl1_experiment_engine.py` and `tests/test_dl1_experiment_engine.py` for seeded, repeatable attachment, phenomenological barrier-crossing, track-locomotion, and fixed-rule environment-response experiments. Factorial designs preserve every parameter-combination/seed replicate. All parameters are dimensionless illustrative controls; no molecular, quantum, biological, or calibrated claim is made. Commit `9a888d1a84a69f5d568d83eda5d1dad2a1eef14e` (engine) and `01b5220fea4c2ab594f0735f02c2a9de443f1836` (tests). CI execution pending. |
