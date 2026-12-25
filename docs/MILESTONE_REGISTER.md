@@ -228,3 +228,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `tools/dl1_legacy_adapter.py` and `tests/test_dl1_legacy_adapter.py` to preserve the legacy scalar while labeling its mode-specific semantics. Adaptive-mode aggregate displacement is marked unavailable as a mode-specific proxy value. No cross-mode ranking is produced.
 - The adapter does not resolve the legacy self-translocation scalar into DNA center-of-mass versus contour coordinates; that distinction remains pending until the underlying model defines and computes it.
 - The new adapter tests are committed, but their GitHub Actions result is pending. No calibration, biological validation, wet-lab activity, or production deployment is claimed.
+
+
+### LUMEN-DL1 DL1.09d — ordered-event runner committed — 2026-12-25
+
+- Added `tools/dl1_modular_runner.py` (commit `950c9360ea97b40cd739ac4336d4334792337b7f`) to apply explicit ordered attachment, detachment, conformation, locomotion, and controller-switch events.
+- Added `tests/test_dl1_modular_runner.py` (commit `f823c9e579d3e91fbd930285e145af4aa7891953`) with five tests covering independent coordinates, attachment gating, deterministic replay, invalid event rejection, and event-log metadata.
+- Dedicated DL1 CI runs for these two commits are queued: run IDs `51762299789` and `51762303122`. No pass is claimed until completed.
+- The runner is prescribed-event software integration, not autonomous adaptation or biological kinetics. The legacy simulator remains unchanged and no physical equivalence between models is claimed.
+- The separate LUMEN CAD checks failed on commit `5fe1211ced0d1302b7434c6b2a4cef1d039e6555`; this is outside the DL1 test workflow and remains a separate unresolved build issue.
