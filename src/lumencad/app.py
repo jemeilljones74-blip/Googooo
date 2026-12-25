@@ -39,22 +39,55 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                 artifacts = store.list_artifacts(principal.issuer, principal.subject, project_id)
                 if not artifacts:
                     st.caption("No saved outputs.")
-                for artifact in artifacts:
-                    metadata, payload = store.read_artifact(
-                        principal.issuer, principal.subject, artifact["id"]
-                    )
+                else:
+                    backup = io.BytesIO()
+                    backup_manifest = {
+                        "format": "LUMEN-CAD-project-backup-v1",
+                        "project": {
+                            "id": project_id,
+                            "title": project["title"],
+                            "created_at": project.get("created_at"),
+                        },
+                        "artifacts": [],
+                    }
+                    with zipfile.ZipFile(backup, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                        for artifact in artifacts:
+                            metadata, payload = store.read_artifact(
+                                principal.issuer, principal.subject, artifact["id"]
+                            )
+                            archive.writestr(metadata["display_name"], payload)
+                            backup_manifest["artifacts"].append({
+                                "id": metadata["id"],
+                                "name": metadata["display_name"],
+                                "content_type": metadata["content_type"],
+                                "size_bytes": metadata["size_bytes"],
+                                "sha256": metadata["sha256"],
+                                "integrity": "verified",
+                            })
+                            st.download_button(
+                                f"Download {metadata['display_name']}",
+                                payload,
+                                file_name=metadata["display_name"],
+                                mime=metadata["content_type"],
+                                key=f"saved-{metadata['id']}",
+                            )
+                            st.success(
+                                f"Integrity verified · {metadata['size_bytes']:,} bytes"
+                            )
+                            st.caption("SHA-256")
+                            st.code(metadata["sha256"], language=None)
+                        archive.writestr(
+                            "LUMEN-CAD-backup-manifest.json",
+                            __import__("json").dumps(backup_manifest, indent=2),
+                        )
                     st.download_button(
-                        f"Download {metadata['display_name']}",
-                        payload,
-                        file_name=metadata["display_name"],
-                        mime=metadata["content_type"],
-                        key=f"saved-{metadata['id']}",
+                        "Download complete project backup (.zip)",
+                        backup.getvalue(),
+                        file_name=f"lumencad-{project_id}.zip",
+                        mime="application/zip",
+                        key=f"backup-{project_id}",
+                        type="primary",
                     )
-                    st.success(
-                        f"Integrity verified · {metadata['size_bytes']:,} bytes"
-                    )
-                    st.caption("SHA-256")
-                    st.code(metadata["sha256"], language=None)
             except (PermissionError, OSError, IOError) as exc:
                 st.error(f"Saved project could not be opened or verified: {exc}")
 
