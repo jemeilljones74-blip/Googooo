@@ -51,7 +51,18 @@ def navigate(graph: dict[str, list[str]], start: str, goal: str,
     if start not in graph or goal not in graph:
         raise ValueError("start and goal must exist in graph")
     blocked = blocked or set()
-    route = shortest_path(graph, start, goal, blocked)
+    # Search a shallow copy with the preferred next hop ordered first.
+    # BFS still returns a shortest path, while honoring the declared tie-breaker.
+    search_graph = {node: list(neighbors) for node, neighbors in graph.items()}
+    preferred_available = (
+        preferred_next is not None
+        and preferred_next in search_graph[start]
+        and preferred_next not in blocked
+    )
+    if preferred_available:
+        search_graph[start].remove(preferred_next)
+        search_graph[start].insert(0, preferred_next)
+    route = shortest_path(search_graph, start, goal, blocked)
     preferred_available = (
         preferred_next is not None
         and preferred_next in graph[start]
