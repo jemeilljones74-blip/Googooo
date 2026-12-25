@@ -1,12 +1,17 @@
-import copy
-
 import pytest
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+    Ed25519PrivateKey,
+    Ed25519PublicKey,
+)
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from lumencad.dna_security import (
-    AntibodyNode, BundleRejected, create_bundle, public_key_bytes, verify_bundle,
+    AntibodyNode,
+    BundleRejected,
+    create_bundle,
+    public_key_bytes,
+    verify_bundle,
 )
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey\nfrom cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 
 @pytest.fixture
@@ -107,7 +112,7 @@ def test_other_nodes_can_verify_same_signed_policy(keys):
                            version=1, rules=good_rules(), now=100)
     nodes = [AntibodyNode(node_id=f"node-{i}", target="lumencad",
                           publisher="dna-release", trusted_key=public) for i in range(2)]
-    assert [n.receive(bundle, now=101).version for n in nodes] == [1, 1]
+    assert [node.receive(bundle, now=101).version for node in nodes] == [1, 1]
 
 
 def test_raw_key_export_is_public_only(keys):
