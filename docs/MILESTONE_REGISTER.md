@@ -1,0 +1,94 @@
+# LUMEN / MAL Milestone Register
+
+**Owner and originator:** Jemeill Llamar Jones  
+**Mission:** CREATE. DISCOVER. IMPROVE. CONTRIBUTE.  
+**Project principle:** Lumen is the project; Frequency Alchemy is the science.
+
+This register preserves the milestones, decisions, and intended direction established by the project owner. It distinguishes completed project milestones from concepts, proposed designs, and work still requiring engineering validation. A recorded milestone is not, by itself, a claim of scientific proof, certification, production readiness, or commercial deployment.
+
+## 1. LUMEN CAD — software and engineering platform
+
+| Milestone | Record | Status |
+|---|---|---|
+| Repository and Railway integration | Connected GitHub repository `jemeilljones74-blip/Googooo` and Railway project; isolated verification environments established. | Access verified |
+| PR #11 — revenue foundation | Feature branch and pull request reviewed; isolated Railway bring-up reported blocked by missing Railway deployment definition. | Open / blocked validation |
+| PR #12 — commercial controls | Commit `95a83abaf813fa985b6b8bc80eb77747ad5ba5b0` checked in Railway sandbox: app HTTP 200, PostgreSQL readiness, database query, and image build passed. | 4/4 infrastructure checks; functional release gates remain |
+| Request interface | Authenticated sidebar project-request workflow and lifecycle Draft → Submitted → Accepted → In Progress → Delivered were introduced in the development work. | Implemented in code; end-to-end persistence not accepted |
+| Download audit | Local JSONL audit and HMAC-chain test path identified. | Local integrity work exists; independent immutable archive not implemented |
+| PR #13 — durability and recovery | Branch `test/durable-request-audit-recovery`; restart-oriented request/audit regression coverage and storage/retention operations documentation added. | Draft; CI and review required |
+| Railway persistence | Production application and PostgreSQL services reported online; application volume reported mounted at `/data`. | Infrastructure reported; request and audit restart recovery not proven |
+| Backup/retention | Automated Railway backups were attempted; Railway rejected schedule changes because workspace plan requirements were not met. Independent archive policy documented as proposed. | Not configured / restore drill outstanding |
+| Authentication | OIDC integration exists in application source. | Real Google OAuth client credentials and callback login/logout remain unverified |
+| Payment | Explicitly separated from technical release. | Not activated; financial reconciliation remains separate |
+
+### LUMEN CAD acceptance gates
+
+1. CI passes on the exact PR head commits.
+2. Request create/read/list and owner isolation tests pass.
+3. Request status history survives a real service restart using the intended durable store.
+4. Download callback creates an audit event in the deployed application.
+5. HMAC verification succeeds and tampering is detected.
+6. Audit records are archived to independently administered storage with manifest digest and retention controls.
+7. Restore a verified archive into a clean isolated environment and verify the recovered chain.
+8. Restore project/database backup and verify artifact hashes.
+9. Verify actual OIDC login and logout.
+10. Only then consider merge order and production promotion.
+
+## 2. LUMEN research and invention portfolio
+
+| Workstream | Owner-established milestone or design direction | Recorded status |
+|---|---|---|
+| LUMEN-M1 — Frequency & Vibration | Foundational frequency/vibration research package. | Completed by owner direction; do not reopen |
+| M2 — Energy & Matter | Baseline enclosure 24 × 18 × 18 in; front/top windows, modular platforms, rear electronics. | Design baseline; engineering validation outstanding |
+| M3 — Materials & Process | Materials and process research following M2. | Workstream established |
+| Lumen E-ARRAY V0.1 | 16-electrode research platform; test-environment and geology applications. | Concept/design stage; validation outstanding |
+| LUMEN-MJ1 Magnetic Jet Engine | Electric magnetic propulsion and hybrid turboelectric direction. | Concept/design stage |
+| LUMEN-X1 | 30–50 passenger supersonic experimental research aircraft concept. | Concept design; no certification or flight validation claimed |
+| AQUA-X1 | 500 m underwater research lab/city concept, six-engine architecture, magnetic/MHD and hydro systems. | Concept design; feasibility and safety validation outstanding |
+| AU-GX2 | TERRA / SUBTERRA / AQUA geology remapper; GEO-INTELLIGENCE CORE and articulated track-leg concepts. | Concept design |
+| Energy harvesting | Magnetic vibration harvester and motor research. | Research workstream; measured performance evidence required |
+| Bioelectricity / neurofrequency | Research into bioelectricity and neurofrequency. | Research workstream; evidence and validation required |
+| LST equation / Research OS | Equation documentation and Lumen Research OS. | Portfolio items; versioned technical review required |
+
+## 3. MAL Ventures — business and product milestones
+
+**Company:** MANSA AURUM LUMEN VENTURES, INC. (MAL Ventures).  
+**Governance rule:** Incorporation remains pending until official evidence is available. Verified deployable capital starts at zero; proposed financing targets are not secured funds.
+
+| Workstream | Milestone / decision | Status |
+|---|---|---|
+| Operating foundation | Founder Command Center, governance, capital planning, supplier and sales controls, and project boards defined. | Planned / staged work; verify each artifact separately |
+| Property Intelligence | Separate B2B broker-operations/content workflow service; synthetic property records for pilots. | Offer and pilot validation outstanding |
+| Transit 35 | First-sale and validation-gated product direction; 35 L main compartment, expanded pockets, executive styling. | Design/validation stage |
+| MAL Performance / MAL Brands / MAL Global Commerce | Preferred revenue sequence. | Strategic direction |
+| APEX-TR1 / APEX-C1 | Lumen vehicle concepts; raised off-road sports truck and exotic hypercar directions. | Concept designs |
+| LOKI EXTREME | MAL personal-vehicle project; 6×4 drivetrain direction and 8–12 occupant concept. | Concept design |
+| AU-GX2 geology rover | All-terrain geology, gold-detection, sonar and remapping direction. | Concept design |
+| LUMEN MAGNUS | Watch and horology line. | Product-line concept |
+
+## 4. Governance, provenance, and release discipline
+
+- Preserve the owner's attribution as founder, creator, and originator where the owner directs.
+- Keep the Master Invention Register with provenance, date, branch, evidence, and validation status.
+- Use statuses DRAFT, PENDING REVIEW, and APPROVED FOR RESEARCH; do not imply approval or validation without evidence.
+- Keep public materials separate from protected files and secrets.
+- Never commit OAuth client secrets, HMAC keys, payment credentials, or production data.
+- Keep payment integration and financial reconciliation separate from CAD engineering release.
+- Do not reopen LUMEN-M1 unless the owner explicitly directs it.
+- Keep production unchanged until release gates pass.
+
+## 5. Evidence and change log
+
+| Date | Milestone | Evidence / reference |
+|---|---|---|
+| 2026-12-25 | PR #12 isolated infrastructure verification | Commit `95a83abaf813fa985b6b8bc80eb77747ad5ba5b0`; Railway sandbox checks reported 4/4 |
+| 2026-12-25 | PR #13 durability test and operations-documentation branch | `test/durable-request-audit-recovery`; draft pull request; CI/review pending |
+| 2026-12-25 | Railway retention attempt | Automated schedule rejected due to workspace plan requirement; no schedule activation claimed |
+
+| 2026-12-25 | Production configuration inventory | Railway production app and PostgreSQL services both reported live with successful latest deployments; app volume `/data` (500 MB) and database volume (500 MB) are mounted. App variable-name inventory includes OIDC, S3, and audit-HMAC settings; secret values were not read, so credential validity is not established. |
+| 2026-12-25 | Railway source-binding inspection | Production service `lumen-cad-app` is live and its source is already `jemeilljones74-blip/Googooo`; latest deployment reports SUCCESS, with no staged changes. The 500 MB `/data` volume is mounted. This verifies the current source binding and deployment record, not automatic push-trigger behavior or actual OAuth login validity. |
+| 2026-12-25 | PR #13 recovery-test scope review | CI workflow passed on `ead357fa027f3526658fea4e3f3734984f9bac2e`. Source review confirms the request test recreates a `ProjectRequestStore` against the same temporary SQLite file and the audit test appends twice in one test process; these are useful store/chain regression tests, not a true OS process restart or Railway-volume recovery drill. An isolated Railway sandbox was created at that commit with empty data stores (`unsupported` volume fork); it remained in `building` during this checkpoint, so no persistence verdict is claimed. Production was not changed. |
+| 2026-12-25 | PR #13 subprocess-restart test improvement | Commit `8eecb0713a46df200585f80a0d940cdf3534d3ea` replaces same-process store recreation with separate Python interpreter processes for request recovery and HMAC-chain continuation. This tests process-boundary recovery on a temporary local filesystem. A CI run for this new commit has not yet appeared; Railway persistent-volume recovery and independent archive/restore remain unproven. |
+| 2026-12-25 | PR #13 CI checkpoint | Head `ead357fa027f3526658fea4e3f3734984f9bac2e`: GitHub Actions workflow `LUMEN CAD checks` completed successfully (run `51756774857`). This confirms the CI workflow passed on that exact commit; it does not replace Railway persistent-volume restart/recovery, independent archive/restore, OIDC browser login, or production release acceptance tests. |
+
+**Maintenance rule:** Update this register when a milestone is implemented, tested, accepted, superseded, or explicitly deferred. Record commit/PR identifiers and test evidence for software changes. Record drawings, calculations, test reports, and revision identifiers for physical engineering work.
