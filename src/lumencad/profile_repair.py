@@ -78,39 +78,6 @@ def join_open_contours(segments: Sequence[np.ndarray], tolerance_px: float = 2.0
 
 
 def validate_repaired_profile(points: np.ndarray) -> dict:
-    """Validate finite coordinates, unique vertices, area, and polygon crossings."""
-    p = np.asarray(points, dtype=np.float64).reshape(-1, 2)
-    errors: list[str] = []
-    if not np.isfinite(p).all():
-        errors.append("non_finite_coordinate")
-        return {"valid": False, "errors": errors, "vertex_count": len(p)}
-    if len(p) > 1 and np.array_equal(p[0], p[-1]):
-        p = p[:-1]
-    if len(np.unique(p, axis=0)) < 3:
-        errors.append("fewer_than_three_unique_vertices")
-    if len(p) < 3:
-        errors.append("at_least_three_vertices_required")
-    area = 0.0
-    if len(p) >= 3:
-        area = float(abs(sum(p[i, 0] * p[(i+1) % len(p), 1]
-                             - p[(i+1) % len(p), 0] * p[i, 1]
-                             for i in range(len(p))) / 2.0))
-        if area <= 0:
-            errors.append("zero_area")
-    crossings = []
-    def orient(a, b, c):
-        v = np.cross(b-a, c-a)
-        return 0 if abs(float(v)) < 1e-9 else (1 if v > 0 else -1)
-    def intersects(a, b, c, d):
-        return orient(a,b,c) * orient(a,b,d) < 0 and orient(c,d,a) * orient(c,d,b) < 0
-    if len(p) >= 4:
-        for i in range(len(p)):
-            for j in range(i+1, len(p)):
-                if j in (i, (i+1) % len(p)) or i == (j+1) % len(p):
-                    continue
-                if intersects(p[i], p[(i+1) % len(p)], p[j], p[(j+1) % len(p)]):
-                    crossings.append([i,j])
-    if crossings:
-        errors.append("self_intersection")
-    return {"valid": not errors, "errors": errors, "area_units2": area,
-            "vertex_count": len(p), "self_intersections": crossings}
+    """Use the core geometry validator, including collinear-overlap detection."""
+    from lumencad.geometry_validation import validate_closed_profile
+    return validate_closed_profile(points)
