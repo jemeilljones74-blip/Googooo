@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -29,7 +30,7 @@ def export_stl_from_scad(scad_path: str | Path, stl_path: str | Path,
     mesh = o3d.io.read_triangle_mesh(str(target), enable_post_processing=True)
     if mesh.is_empty() or len(mesh.vertices) < 3 or len(mesh.triangles) < 1:
         raise ValueError("Generated STL could not be reopened as a non-empty triangle mesh.")
-    if not all(map(lambda v: __import__("math").isfinite(float(v)), mesh.vertices.flatten())):
+    if not all(math.isfinite(float(coordinate)) for vertex in mesh.vertices for coordinate in vertex):
         raise ValueError("Generated STL contains non-finite vertex coordinates.")
     report = {
         "source_scad": source.name,
