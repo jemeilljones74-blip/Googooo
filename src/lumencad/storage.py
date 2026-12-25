@@ -140,7 +140,7 @@ class ProjectStore:
             for row in rows
         ]
         revision_id = str(uuid.uuid4())
-        created_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        created_at = datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
         manifest = build_manifest(
             project["id"], project["title"], descriptors,
             revision_id=revision_id,
