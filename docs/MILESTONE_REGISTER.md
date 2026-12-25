@@ -114,3 +114,18 @@ This register preserves the milestones, decisions, and intended direction establ
 
 **Repository artifacts:** `docs/LUMEN-DL1/RESEARCH_CHARTER.md`; `tools/dl1_locomotion_sim.py`. Branch: `research/lumen-dl1-dna-locomotion`.
 
+
+## LUMEN-DL1 research continuation — evidence and simulator verification
+
+**Program owner and originator:** Jemeill Llamar Jones.
+
+- Added `docs/LUMEN-DL1/EVIDENCE_REGISTER.md` with literature-supported baselines for polymer translocation, engineered DNA walkers, protein-assisted DNA movement/loop extrusion, and DNA conformational mechanics.
+- Added `docs/LUMEN-DL1/MODEL_SPEC.md` defining moving-object/reference-frame distinctions, model outputs, and interpretation limits.
+- Refined `tools/dl1_locomotion_sim.py` so attachment and conformation state persist across simulation ticks; adaptive mode now retains its module states across mode switches.
+- Expanded `tests/test_dl1_locomotion_sim.py` to cover all five modes, deterministic seeds, adaptive switching, and invalid step counts.
+- **Local smoke-test result:** 4 tests passed. This was a local execution of the simulator/test logic; GitHub Actions has not yet reported a run for this branch.
+- **Limitations:** parameters remain illustrative; this is not molecular dynamics, biochemical kinetics, or experimental evidence. No wet-lab activity or production deployment was performed.
+
+**Evidence anchors:** nanopore-driven DNA translocation; artificial DNA walkers; the 2026 artificial protein walker Tumbleweed; SMC-family DNA translocation/loop extrusion; and DNA mechanics in nanochannels. See the evidence register for bibliographic details and source links.
+
+**Current branch:** `research/lumen-dl1-dna-locomotion`.
