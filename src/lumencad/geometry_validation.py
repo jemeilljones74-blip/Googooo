@@ -164,3 +164,56 @@ def calibrate_planar_homography(image_points: Sequence[Sequence[float]],
     errors = np.linalg.norm(projected-dst, axis=1)
     rmse = float(np.sqrt(np.mean(errors**2)))
     return CalibrationResult("planar_homography", matrix.tolist(), rmse, len(src), None, None)
+
+
+
+def extract_hierarchy_contours(image: np.ndarray, canny_low: int = 60, canny_high: int = 160,
+                               min_contour_area_px: float = 100.0,
+                               simplify_epsilon_px: float = 1.5,
+                               blur_kernel: int = 5) -> tuple[list[np.ndarray], np.ndarray]:
+    """Extract ordered closed contours and a remapped RETR_TREE hierarchy.
+
+    The returned contour order follows the source contour traversal after the same
+    area/simplification filters used by the baseline pipeline.
+    """
+    if image is None or image.ndim not in (2, 3):
+        raise ValueError("A valid image array is required")
+    if not (0 <= int(canny_low) < int(canny_high) <= 255):
+        raise ValueError("Canny thresholds must satisfy 0 <= low < high <= 255")
+    if not np.isfinite(min_contour_area_px) or min_contour_area_px < 0:
+        raise ValueError("Minimum contour area must be finite and non-negative")
+    if not np.isfinite(simplify_epsilon_px) or simplify_epsilon_px < 0:
+        raise ValueError("Simplification tolerance must be finite and non-negative")
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image.copy()
+    k = max(1, int(blur_kernel))
+    if k % 2 == 0:
+        k += 1
+    if k > 1:
+        gray = cv2.GaussianBlur(gray, (k, k), 0)
+    edges = cv2.Canny(gray, int(canny_low), int(canny_high))
+    found = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    raw_contours, raw_hierarchy = found[-2], found[-1]
+    if raw_hierarchy is None:
+        return [], np.empty((0, 4), dtype=np.int32)
+    raw_hierarchy = raw_hierarchy.reshape(-1, 4)
+    kept, kept_raw_ids = [], []
+    for raw_id, contour in enumerate(raw_contours):
+        if cv2.contourArea(contour) < float(min_contour_area_px):
+            continue
+        approx = cv2.approxPolyDP(contour, float(simplify_epsilon_px), True)
+        if len(approx) >= 3:
+            kept.append(approx.reshape(-1, 2))
+            kept_raw_ids.append(raw_id)
+    raw_to_kept = {raw_id: idx for idx, raw_id in enumerate(kept_raw_ids)}
+    hierarchy = np.full((len(kept), 4), -1, dtype=np.int32)
+    for new_id, raw_id in enumerate(kept_raw_ids):
+        next_id, prev_id, first_child, parent_id = map(int, raw_hierarchy[raw_id])
+        for slot, raw_link in enumerate((next_id, prev_id, first_child, parent_id)):
+            if raw_link < 0:
+                continue
+            if slot == 3:
+                while raw_link >= 0 and raw_link not in raw_to_kept:
+                    raw_link = int(raw_hierarchy[raw_link, 3])
+            if raw_link in raw_to_kept:
+                hierarchy[new_id, slot] = raw_to_kept[raw_link]
+    return kept, hierarchy
