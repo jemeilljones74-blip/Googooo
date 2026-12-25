@@ -182,3 +182,5 @@ This register preserves the milestones, decisions, and intended direction establ
 - No transition probabilities were tuned and no simulator code was changed in this architecture-only milestone. This isolates design decisions from scientific parameter assumptions.
 - Scientific grounding: published reviews describe stochastic mechanochemical motor models and multilevel descriptions; these support the modeling approach but do not validate the proposed LUMEN-DL1 architecture or establish novelty.
 - Status: architecture drafted; implementation and tests remain pending. No wet-lab activity, biological validation, calibration, or performance advantage is claimed.
+
+- Source audit identified a prototype interpretation issue: the existing generic Result.displacement field represents different coordinates in different modes (DNA polymer displacement, walker position, motor position, or assumed shape-coupled displacement). Cross-mode rankings of that field are not valid physical performance comparisons. This is now documented as a DL1.09 refactor requirement; no biological conclusion is drawn.
