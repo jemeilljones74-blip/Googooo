@@ -53,6 +53,8 @@ def _record_download_event(event: dict) -> None:
 
 
 def _render_saved_projects(store: ProjectStore, principal) -> None:
+    if st.session_state.get("lumencad_audit_warning"):
+        st.sidebar.warning(st.session_state["lumencad_audit_warning"])
     projects = store.list_projects(principal.issuer, principal.subject)
     if not projects:
         st.sidebar.caption("No saved projects yet.")
