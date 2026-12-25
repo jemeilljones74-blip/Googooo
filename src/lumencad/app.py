@@ -18,7 +18,7 @@ from lumencad.geometry_validation import (
     extract_hierarchy_contours, validate_closed_profile,
 )
 from lumencad.profile_repair import join_open_contours, validate_repaired_profile
-from lumencad.calibration_uncertainty import propagate_scale_uncertainty, evaluate_tolerance
+from lumencad.calibration_uncertainty import propagate_scale_uncertainty, propagate_dimension_uncertainty, evaluate_tolerance
 from lumencad.stl_export import export_stl_from_scad
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
@@ -503,6 +503,7 @@ def main() -> None:
                 px_u = u2.number_input("Pixel-span standard uncertainty (px)", min_value=0.0, value=0.5, step=0.1, key="lumencad_pixel_uncertainty")
                 coverage = u3.number_input("Coverage factor k", min_value=0.1, value=2.0, step=0.1, key="lumencad_uncertainty_k")
                 dimension_px = u3.number_input("Dimension span being checked (px)", min_value=0.001, value=100.0, step=1.0, key="lumencad_dimension_px")
+                target_px_u = u3.number_input("Target-span standard uncertainty (px)", min_value=0.0, value=0.5, step=0.1, key="lumencad_target_pixel_uncertainty")
                 n1, n2, n3 = st.columns(3)
                 nominal = n1.number_input("Nominal dimension (mm)", min_value=0.0, value=10.0, step=0.1, key="lumencad_nominal_mm")
                 measured = n2.number_input("Measured dimension (mm)", min_value=0.0, value=10.0, step=0.1, key="lumencad_measured_mm")
@@ -511,8 +512,9 @@ def main() -> None:
                     try:
                         result_u = propagate_scale_uncertainty(unc_ref_mm, unc_ref_px, ref_u, px_u, coverage)
                         st.json(result_u)
-                        expanded_dimension_u = result_u["expanded_uncertainty_mm_per_px"] * dimension_px
-                        decision = evaluate_tolerance(measured, nominal, tolerance, expanded_dimension_u)
+                        dimension_u = propagate_dimension_uncertainty(result_u, dimension_px, target_px_u)
+                        st.json(dimension_u)
+                        decision = evaluate_tolerance(measured, nominal, tolerance, dimension_u["expanded_dimension_uncertainty_mm"])
                         st.json(decision)
                         if decision["within_tolerance_with_guard_band"]:
                             st.success("Within the entered tolerance after the uncertainty guard band; independent metrology review is still required.")
