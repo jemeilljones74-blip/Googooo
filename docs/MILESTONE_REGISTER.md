@@ -600,3 +600,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.41_HYBRID_IDENTITY_STEP_TRACKING.md` with source basis, implementation details, limits, and follow-on gates.
 - The observation labels are qualitative, not numeric FRET efficiencies. Frame output remains right-continuous point sampling; finite exposure/bin-occupancy modeling and physically typed kinetic rates remain future work.
 - No raw experimental fit, parameter calibration, wet-lab result, biological validation, or new biological discovery is claimed. Exact-head CI pending.
+
+
+### Project-wide documentation and evidence control standard — 2026-12-25
+
+- Established `docs/GOVERNANCE/LUMEN_DOCUMENTATION_EVIDENCE_CONTROL_STANDARD.md` as the project-wide requirement for documenting all substantive LUMEN work: research, decisions, designs, code, tests, experiments, results, failures, limitations, approvals, and releases.
+- Requires a traceable workstream record plus a master milestone-register entry, with source provenance, evidence classification, exact paths/branch/commit, test and CI status, limitations, and next acceptance gates.
+- Defines distinct statuses for proposed, implemented, tested, software-verified, literature-supported, experimentally observed, calibrated, independently validated, physically demonstrated, and proven. Simulations, literature analogies, unit tests, and unmerged PRs must not be overstated as physical/scientific proof.
+- Requires repository read-back before claiming documentation completion; queued/running checks are not passes, and commits are not merges.
+- Applies prospectively to all project work. Historical records are preserved; corrections are dated amendments rather than silent rewrites.
+- Standard commit: `f83fa5d8da2f884c4899c46812e7de2252a73641`.
