@@ -13,7 +13,10 @@ import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.contour_review import build_contour_review, export_selected_contours
-from lumencad.geometry_validation import (\n    calibrate_multiple_references, classify_contour_hierarchy,\n    extract_hierarchy_contours, validate_closed_profile,\n)
+from lumencad.geometry_validation import (
+    calibrate_multiple_references, classify_contour_hierarchy,
+    extract_hierarchy_contours, validate_closed_profile,
+)
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload
