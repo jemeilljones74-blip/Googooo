@@ -242,7 +242,7 @@ class ProjectRequestStore:
                 """SELECT from_status, to_status, occurred_at
                    FROM project_request_events
                    WHERE request_id = ? AND owner_key = ?
-                   ORDER BY occurred_at, event_id""",
+                   ORDER BY rowid ASC""",
                 (request_id, owner_key),
             ).fetchall()
         return [dict(row) for row in rows]
