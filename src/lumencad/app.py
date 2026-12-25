@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import tempfile
 import zipfile
@@ -18,6 +19,7 @@ from lumencad.auth import require_authenticated_user
 from lumencad.storage import ProjectStore
 from lumencad.backup import inspect_backup
 from lumencad.project_dna import build_manifest, sign_manifest
+from lumencad.recovery import run_recovery_audit
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -177,6 +179,43 @@ def _render_backup_restore(store: ProjectStore, principal) -> None:
                 st.sidebar.error(f"Restore could not start: {exc}")
 
 
+
+def _render_recovery_lab(store: ProjectStore, principal) -> None:
+    st.sidebar.divider()
+    st.sidebar.header("Recovery Lab")
+    st.sidebar.caption(
+        "Read-only audit of saved projects, revision lineage, and artifact bytes. "
+        "No repair or deletion is performed."
+    )
+    if st.sidebar.button("Run read-only recovery audit", key="lumencad_recovery_audit"):
+        try:
+            report = run_recovery_audit(store, principal.issuer, principal.subject)
+            st.session_state["lumencad_recovery_report"] = report
+        except Exception as exc:
+            st.sidebar.error(f"Recovery audit could not complete: {exc}")
+    report = st.session_state.get("lumencad_recovery_report")
+    if report:
+        if report["status"] == "HEALTHY":
+            st.sidebar.success("Recovery audit: no integrity issues found.")
+        else:
+            st.sidebar.warning(
+                f"Recovery audit: {len(report['issues'])} issue(s) require review."
+            )
+        st.sidebar.json({
+            key: report[key] for key in (
+                "status", "mode", "projects_checked", "revisions_checked",
+                "artifacts_checked", "bytes_verified", "issues", "projects"
+            )
+        })
+        st.sidebar.download_button(
+            "Download recovery audit report",
+            json.dumps(report, indent=2),
+            file_name="lumencad-recovery-audit.json",
+            mime="application/json",
+            key="lumencad_recovery_report_download",
+        )
+
+
 def _calibration_sample_png() -> bytes:
     """Create a deterministic synthetic stepped profile with a known reference bar."""
     image = np.full((700, 1000, 3), 255, dtype=np.uint8)
@@ -202,6 +241,7 @@ def main() -> None:
         store.initialize_schema()
     _render_saved_projects(store, principal)
     _render_backup_restore(store, principal)
+    _render_recovery_lab(store, principal)
     if isinstance(store, ProjectStore):
         st.sidebar.warning(
             "Using local filesystem storage. Set LUMENCAD_DATA_DIR to a private, "
