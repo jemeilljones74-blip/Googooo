@@ -18,59 +18,9 @@ class CalibrationResult:
 
 
 def join_open_contours(segments: Sequence[np.ndarray], tolerance_px: float = 2.0) -> list[np.ndarray]:
-    """Join endpoint-to-endpoint open polylines; refuse ambiguous multi-branch joins."""
-    if not np.isfinite(tolerance_px) or tolerance_px <= 0:
-        raise ValueError("tolerance_px must be positive and finite")
-    paths = [np.asarray(s, dtype=np.float64).reshape(-1, 2).copy() for s in segments]
-    if any(len(p) < 2 or not np.isfinite(p).all() for p in paths):
-        raise ValueError("Each segment must contain at least two finite 2D points")
-    # Build an endpoint-neighbour graph before changing any path. A greedy
-    # nearest-pair merge can silently choose the wrong branch at a junction.
-    endpoints = [(path_id, end_id, point)
-                 for path_id, path in enumerate(paths)
-                 for end_id, point in enumerate((path[0], path[-1]))]
-    neighbours = {(path_id, end_id): [] for path_id, end_id, _ in endpoints}
-    for i, (path_a, end_a, point_a) in enumerate(endpoints):
-        for path_b, end_b, point_b in endpoints[i + 1:]:
-            if path_a == path_b:
-                continue
-            distance = float(np.linalg.norm(point_a - point_b))
-            if distance <= tolerance_px:
-                neighbours[(path_a, end_a)].append((path_b, end_b, distance))
-                neighbours[(path_b, end_b)].append((path_a, end_a, distance))
-    branches = [key for key, matches in neighbours.items() if len(matches) > 1]
-    if branches:
-        raise ValueError(
-            "Ambiguous contour junction: an endpoint has multiple possible joins "
-            "within tolerance; reduce tolerance or review the segments."
-        )
-
-    changed = True
-    while changed:
-        changed = False
-        for i in range(len(paths)):
-            if changed:
-                break
-            for j in range(i + 1, len(paths)):
-                a, b = paths[i], paths[j]
-                candidates = [
-                    (np.linalg.norm(a[-1]-b[0]), 0),
-                    (np.linalg.norm(a[-1]-b[-1]), 1),
-                    (np.linalg.norm(a[0]-b[-1]), 2),
-                    (np.linalg.norm(a[0]-b[0]), 3),
-                ]
-                distance, mode = min(candidates, key=lambda x: x[0])
-                if distance <= tolerance_px:
-                    if mode == 0: merged = np.vstack([a, b[1:]])
-                    elif mode == 1: merged = np.vstack([a, b[-2::-1]])
-                    elif mode == 2: merged = np.vstack([b, a[1:]])
-                    else: merged = np.vstack([b[::-1], a[1:]])
-                    paths[i] = merged
-                    paths.pop(j)
-                    changed = True
-                    break
-    return [np.rint(p).astype(np.int32) for p in paths]
-
+    """Compatibility wrapper for the deterministic, ambiguity-safe repair engine."""
+    from lumencad.profile_repair import join_open_contours as _join_open_contours
+    return _join_open_contours(segments, tolerance_px=tolerance_px)
 
 def classify_contour_hierarchy(contours: Sequence[np.ndarray], hierarchy: np.ndarray) -> list[dict]:
     """Classify nested RETR_TREE contours by depth parity, retaining hierarchy links."""

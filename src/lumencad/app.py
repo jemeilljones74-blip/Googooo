@@ -17,6 +17,9 @@ from lumencad.geometry_validation import (
     calibrate_multiple_references, classify_contour_hierarchy,
     extract_hierarchy_contours, validate_closed_profile,
 )
+from lumencad.profile_repair import join_open_contours, validate_repaired_profile
+from lumencad.calibration_uncertainty import propagate_scale_uncertainty, propagate_dimension_uncertainty, evaluate_tolerance
+from lumencad.stl_export import export_stl_from_scad
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload
@@ -491,6 +494,54 @@ def main() -> None:
                         st.info("Select at least one contour to run integrity checks.")
                 except Exception as exc:
                     st.error(f"Geometry analysis could not be completed: {exc}")
+            with st.expander("Calibration uncertainty and dimensional tolerance"):
+                st.write("Enter standard uncertainties for the physical reference and pixel-span measurement. The app propagates independent uncertainties and applies a conservative guard band.")
+                u1, u2, u3 = st.columns(3)
+                unc_ref_mm = u1.number_input("Reference length (mm)", min_value=0.001, value=10.0, step=0.1, key="lumencad_unc_ref_mm")
+                unc_ref_px = u1.number_input("Reference span (px)", min_value=0.001, value=100.0, step=1.0, key="lumencad_unc_ref_px")
+                ref_u = u2.number_input("Reference standard uncertainty (mm)", min_value=0.0, value=0.05, step=0.01, key="lumencad_ref_uncertainty")
+                px_u = u2.number_input("Pixel-span standard uncertainty (px)", min_value=0.0, value=0.5, step=0.1, key="lumencad_pixel_uncertainty")
+                coverage = u3.number_input("Coverage factor k", min_value=0.1, value=2.0, step=0.1, key="lumencad_uncertainty_k")
+                dimension_px = u3.number_input("Dimension span being checked (px)", min_value=0.001, value=100.0, step=1.0, key="lumencad_dimension_px")
+                target_px_u = u3.number_input("Target-span standard uncertainty (px)", min_value=0.0, value=0.5, step=0.1, key="lumencad_target_pixel_uncertainty")
+                n1, n2, n3 = st.columns(3)
+                nominal = n1.number_input("Nominal dimension (mm)", min_value=0.0, value=10.0, step=0.1, key="lumencad_nominal_mm")
+                measured = n2.number_input("Measured dimension (mm)", min_value=0.0, value=10.0, step=0.1, key="lumencad_measured_mm")
+                tolerance = n3.number_input("Bilateral tolerance (mm)", min_value=0.0, value=0.1, step=0.01, key="lumencad_tolerance_mm")
+                if st.button("Evaluate uncertainty and tolerance", key="lumencad_uncertainty_eval"):
+                    try:
+                        result_u = propagate_scale_uncertainty(unc_ref_mm, unc_ref_px, ref_u, px_u, coverage)
+                        st.json(result_u)
+                        dimension_u = propagate_dimension_uncertainty(result_u, dimension_px, target_px_u)
+                        st.json(dimension_u)
+                        decision = evaluate_tolerance(measured, nominal, tolerance, dimension_u["expanded_dimension_uncertainty_mm"])
+                        st.json(decision)
+                        if decision["within_tolerance_with_guard_band"]:
+                            st.success("Within the entered tolerance after the uncertainty guard band; independent metrology review is still required.")
+                        else:
+                            st.warning("Tolerance not demonstrated after applying the uncertainty guard band.")
+                    except Exception as exc:
+                        st.error(f"Uncertainty evaluation failed: {exc}")
+            with st.expander("Open contour joining and controlled gap repair"):
+                st.write("Upload a JSON array of open 2D polylines. Only unique endpoint matches within the specified gap are joined; ambiguous junctions are rejected.")
+                segments_file = st.file_uploader("Open-contour segments (.json)", type=["json"], key="lumencad_open_segments")
+                join_tolerance = st.number_input("Maximum endpoint gap (pixels)", min_value=0.0, value=2.0, step=0.1, key="lumencad_join_tolerance")
+                if segments_file is not None and st.button("Join and validate open contours", key="lumencad_join_segments"):
+                    try:
+                        raw_segments = json.loads(segments_file.getvalue().decode("utf-8"))
+                        joined = join_open_contours(raw_segments, tolerance_px=join_tolerance)
+                        repair_report = {
+                            "input_segment_count": len(raw_segments),
+                            "output_chain_count": len(joined),
+                            "join_tolerance_px": join_tolerance,
+                            "chains": [chain.tolist() for chain in joined],
+                            "validation": [validate_repaired_profile(chain) for chain in joined],
+                            "manual_review_required": True,
+                        }
+                        st.json(repair_report)
+                        st.download_button("Download contour repair report", json.dumps(repair_report, indent=2), "contour-repair-report.json", "application/json", key="lumencad_repair_report_download")
+                    except Exception as exc:
+                        st.error(f"Contour joining/repair rejected: {exc}")
             with st.expander("Multi-reference dimensional calibration"):
                 st.write("Enter two independently measured reference spans visible on the same planar image. The calculated scale is a candidate result, not a certified measurement.")
                 c1, c2 = st.columns(2)
@@ -507,6 +558,8 @@ def main() -> None:
                     except Exception as exc:
                         st.error(f"Calibration failed: {exc}")
             reviewed_exports = None
+            stl_artifacts = []
+            include_stl = st.checkbox("Generate and verify STL with reviewed exports", value=True, key="lumencad_include_stl")
             if st.button("Apply selection and create reviewed CAD exports", type="primary", key="lumencad_apply_contour_review"):
                 try:
                     reviewed_manifest = export_selected_contours(
@@ -522,9 +575,25 @@ def main() -> None:
                     )
                     reviewed_dir = root / "reviewed-export"
                     st.success(f"Reviewed export created with {reviewed_manifest['selected_count']} selected contour(s).")
+                    if include_stl:
+                        try:
+                            stl_report = export_stl_from_scad(
+                                reviewed_dir / "reviewed_profile.scad",
+                                reviewed_dir / "reviewed_profile.stl",
+                            )
+                            st.success("STL generated and reopened for mesh verification.")
+                            st.json(stl_report)
+                            stl_artifacts.extend([
+                                ("reviewed_profile.stl", (reviewed_dir / "reviewed_profile.stl").read_bytes(), "model/stl"),
+                                ("reviewed_profile.verification.json", (reviewed_dir / "reviewed_profile.verification.json").read_bytes(), "application/json"),
+                            ])
+                        except Exception as exc:
+                            st.warning(f"STL generation/verification unavailable: {exc}. SVG and OpenSCAD exports remain available.")
                     st.image(str(reviewed_dir / "reviewed_profile_preview.png"), caption="Selected contours only.")
                     st.download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
                     st.download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
+                    for artifact_name, artifact_bytes, artifact_type in stl_artifacts:
+                        st.download_button(f"Download {artifact_name}", artifact_bytes, artifact_name, artifact_type, key=f"reviewed-{artifact_name}")
                     st.download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
                     reviewed_exports = [
                         ("reviewed_profile.svg", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "image/svg+xml"),
@@ -532,6 +601,7 @@ def main() -> None:
                         ("reviewed_profile_preview.png", (reviewed_dir / "reviewed_profile_preview.png").read_bytes(), "image/png"),
                         ("contour_review_manifest.json", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "application/json"),
                     ]
+                    reviewed_exports.extend(stl_artifacts)
                 except Exception as exc:
                     st.error(f"Contour review export failed: {exc}")
             st.caption("Automatic all-contour baseline outputs remain available for comparison; the reviewed exports above contain only the contours you selected.")
