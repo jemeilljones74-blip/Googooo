@@ -105,3 +105,53 @@ def test_audit_event_tampering_is_detected(tmp_path):
     audit_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
     assert not verify_audit_log(audit_path, key)
+
+
+def test_offer_catalog_has_four_explicit_non_payment_offer_definitions():
+    from lumencad.commercial import OFFER_CATALOG
+
+    assert set(OFFER_CATALOG) == {
+        "explorer", "project_package", "studio_monthly", "enterprise_contract"
+    }
+    assert OFFER_CATALOG["explorer"].availability == "available"
+    assert OFFER_CATALOG["project_package"].availability == "not_purchasable"
+    assert OFFER_CATALOG["studio_monthly"].availability == "not_purchasable"
+    assert OFFER_CATALOG["enterprise_contract"].availability == "sales_led"
+    assert all(not hasattr(offer, "price") for offer in OFFER_CATALOG.values())
+
+
+def test_project_request_status_transitions_are_controlled():
+    from lumencad.commercial import ProjectRequest
+
+    request = ProjectRequest.create(
+        owner_key="verified-owner-key",
+        project_id="project-123",
+        offer_key="project_package",
+        deliverables=("reviewed-profile.scad", "provenance.json"),
+        scope_summary="Prepare the reviewed deliverable.",
+    )
+    assert request.status == "draft"
+    submitted = request.transition("submitted")
+    accepted = submitted.transition("accepted")
+    active = accepted.transition("in_progress")
+    delivered = active.transition("delivered")
+    assert delivered.status == "delivered"
+    with pytest.raises(ValueError):
+        delivered.transition("in_progress")
+    with pytest.raises(ValueError):
+        request.transition("delivered")
+
+
+def test_project_request_rejects_unknown_offer_and_empty_deliverable():
+    from lumencad.commercial import ProjectRequest
+
+    with pytest.raises(ValueError):
+        ProjectRequest.create(
+            owner_key="owner", project_id="project", offer_key="unknown",
+            deliverables=("file.scad",),
+        )
+    with pytest.raises(ValueError):
+        ProjectRequest.create(
+            owner_key="owner", project_id="project", offer_key="explorer",
+            deliverables=("",),
+        )
