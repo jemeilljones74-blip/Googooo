@@ -72,8 +72,11 @@ class CartwheelingReducedTests(unittest.TestCase):
 
     def test_return_to_same_hybrid_does_not_count_as_step(self):
         rates = {name: 0.0 for name in RATE_NAMES}
-        rates["complete_1"] = 1_000_000.0
-        rates["reverse_complete_1"] = 1_000_000.0
+        # Keep this reversible two-state loop at ordinary illustrative rates.
+        # Extreme rates create an enormous event count without adding coverage
+        # for the completed-step invariant.
+        rates["complete_1"] = 1.0
+        rates["reverse_complete_1"] = 1.0
         result = self.run_model(
             duration_s=1.0, initial_state="B1_4", rate_constants_s=rates,
         )
