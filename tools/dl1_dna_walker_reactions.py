@@ -126,8 +126,8 @@ def simulate_dna_walker(
             reaction, rate_key, next_state = "strand_displacement", "strand_displacement", "displaced"
         elif state == "displaced":
             reaction, rate_key, next_state = "release", "release", "released"
-        else:
-            reaction, rate_key, next_state = "reattachment", "reattachment", "detached"
+        else:  # released
+            reaction, rate_key, next_state = "reattachment", "reattachment", "attached"
 
         effective_rate = rates[rate_key] * active_multipliers.get(rate_key, 1.0)
         if effective_rate <= 0:
