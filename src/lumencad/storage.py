@@ -7,6 +7,7 @@ on every project and artifact read.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -15,6 +16,9 @@ from contextlib import contextmanager
 import uuid
 from pathlib import Path
 from typing import Iterable
+from datetime import datetime, timezone
+
+from lumencad.project_dna import build_manifest, canonical_json, sha256_hex
 
 
 _SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,119}$")
@@ -92,7 +96,90 @@ class ProjectStore:
                 );
                 CREATE INDEX IF NOT EXISTS artifacts_project_created
                     ON artifacts(project_id, created_at);
+                CREATE TABLE IF NOT EXISTS project_revisions (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                    parent_revision_id TEXT,
+                    created_at TEXT NOT NULL,
+                    manifest_json TEXT NOT NULL,
+                    manifest_sha256 TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS project_revisions_project_created
+                    ON project_revisions(project_id, created_at DESC);
             """)
+            missing = db.execute(
+                """SELECT p.id FROM projects p
+                   WHERE NOT EXISTS (
+                       SELECT 1 FROM project_revisions r WHERE r.project_id = p.id
+                   )"""
+            ).fetchall()
+            for row in missing:
+                self._record_revision(db, row["id"])
+
+    @staticmethod
+    def _record_revision(db, project_id: str) -> str:
+        project = db.execute(
+            "SELECT id, title FROM projects WHERE id = ?", (project_id,)
+        ).fetchone()
+        if project is None:
+            raise ValueError("Project does not exist")
+        parent = db.execute(
+            """SELECT id FROM project_revisions WHERE project_id = ?
+               ORDER BY created_at DESC, id DESC LIMIT 1""",
+            (project_id,),
+        ).fetchone()
+        rows = db.execute(
+            """SELECT id, display_name, content_type, size_bytes, sha256
+               FROM artifacts WHERE project_id = ? ORDER BY id""",
+            (project_id,),
+        ).fetchall()
+        descriptors = [
+            {"id": row["id"], "name": row["display_name"],
+             "content_type": row["content_type"], "size_bytes": row["size_bytes"],
+             "sha256": row["sha256"]}
+            for row in rows
+        ]
+        revision_id = str(uuid.uuid4())
+        created_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        manifest = build_manifest(
+            project["id"], project["title"], descriptors,
+            revision_id=revision_id,
+            parent_revision_id=parent["id"] if parent else None,
+            created_at=created_at,
+        )
+        manifest_json = canonical_json(manifest).decode("utf-8")
+        manifest_digest = sha256_hex(manifest_json.encode("utf-8"))
+        db.execute(
+            """INSERT INTO project_revisions
+               (id, project_id, parent_revision_id, created_at, manifest_json, manifest_sha256)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (revision_id, project_id, parent["id"] if parent else None,
+             created_at, manifest_json, manifest_digest),
+        )
+        return revision_id
+
+    def read_latest_revision(self, issuer: str, subject: str, project_id: str) -> dict | None:
+        with self._connect() as db:
+            project = db.execute(
+                "SELECT id FROM projects WHERE id = ? AND owner_key = ?",
+                (project_id, owner_key(issuer, subject)),
+            ).fetchone()
+            if project is None:
+                raise PermissionError("Project does not exist or access is denied")
+            row = db.execute(
+                """SELECT id, parent_revision_id, created_at, manifest_json, manifest_sha256
+                   FROM project_revisions WHERE project_id = ?
+                   ORDER BY created_at DESC, id DESC LIMIT 1""",
+                (project_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        manifest_bytes = row["manifest_json"].encode("utf-8")
+        if sha256_hex(manifest_bytes) != row["manifest_sha256"]:
+            raise IOError("Stored project revision integrity check failed")
+        return {"id": row["id"], "parent_revision_id": row["parent_revision_id"],
+                "created_at": row["created_at"], "manifest": json.loads(row["manifest_json"]),
+                "manifest_sha256": row["manifest_sha256"]}
 
     def create_project(self, issuer: str, subject: str, title: str) -> str:
         if not title.strip() or len(title) > 160:
@@ -103,6 +190,7 @@ class ProjectStore:
                 "INSERT INTO projects(id, owner_key, title) VALUES (?, ?, ?)",
                 (project_id, owner_key(issuer, subject), title.strip()),
             )
+            self._record_revision(db, project_id)
         return project_id
 
     def list_projects(self, issuer: str, subject: str) -> list[dict]:
@@ -148,6 +236,7 @@ class ProjectStore:
                     (artifact_id, project_id, display_name, storage_name,
                      content_type, len(payload), digest),
                 )
+                self._record_revision(db, project_id)
             except Exception:
                 try:
                     os.unlink(temp_name)
