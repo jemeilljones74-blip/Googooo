@@ -292,3 +292,11 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.13_SENSITIVITY_ROBUSTNESS.md`.
 - Engine commit: `75fdafc28d263fb17e91f4414c6c179d5f9c2508`; test commit: `cb81ad1a6ff891e4d9e2fd857b35987d51054752`; protocol commit: `4a840476216a917fb40b129cb15151b427f65eb7`.
 - Exact-head CI pending. Robustness is limited to the tested dimensionless parameter grid and seeds; no biological, molecular, causal, or calibrated claim is made.
+
+
+### DL1.14 paired robustness uncertainty analysis — 2026-12-25
+
+- Added `tools/dl1_robustness_analysis.py` for deterministic percentile-bootstrap summaries of paired seed differences, including mean, median, min/max, sign consistency, and 95% percentile interval when at least two paired seeds are available.
+- Added four tests covering deterministic summaries, one-seed interval suppression, per-cell/per-strategy separation, and invalid-input rejection.
+- Analysis commit: `a0074bf664487e42a1d29fb61719ac7d378c869b`; test commit: `cb0ba829c0670b725f57081ea6af4bac6b5ac444`.
+- Bootstrap intervals describe only variation among supplied toy-model seed replicates; they are not calibrated biological or population-level intervals. Exact-head CI pending.
