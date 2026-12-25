@@ -23,7 +23,7 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m compileall -q src
-      - name: Verify Project DNA, backup, and antibody security
+      - name: Verify Project DNA, antibody security, recognition, and crypto defense
         env:
           PYTHONPATH: src
-        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py tests/test_recovery.py tests/test_dna_security.py
+        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py tests/test_recovery.py tests/test_dna_security.py tests/test_dna_recognition.py tests/test_crypto_defense.py
