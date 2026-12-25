@@ -338,3 +338,11 @@ This register preserves the milestones, decisions, and intended direction establ
 - The initial comparison gate requires exact matches in observable, unit, comparability group, system class, conditions, and method. No automatic unit conversion or cross-mechanism ranking is performed.
 - DNA-walker step rate, kinesin step size, run length/processivity, polymer translocation, and conformation change remain distinct observables.
 - Implementation and tests committed; GitHub Actions verification for the new head is pending. No biological validation, calibration, wet-lab activity, or novelty claim is made.
+
+
+### DL1.19 quantitative mechanism calibration diagnostics — 2026-12-25
+
+- Added `tools/dl1_calibration.py` for matched-pair validation and descriptive bias, MAE, RMSE, maximum absolute error, and uncertainty-normalized residual diagnostics.
+- Added six tests covering known outputs, minimum sample count, observable mismatch, negative uncertainty, zero-uncertainty behavior, and comparability-group separation.
+- Added `docs/LUMEN-DL1/DL1.19_QUANTITATIVE_CALIBRATION.md` defining input requirements, equations, and interpretation limits.
+- No biological calibration dataset is populated; synthetic fixtures are software tests only. This milestone does not establish a calibrated model or biological validity.
