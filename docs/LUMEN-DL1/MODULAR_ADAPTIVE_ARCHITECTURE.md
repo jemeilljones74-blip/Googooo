@@ -128,3 +128,21 @@ DL1.09 architecture specification drafted. Implementation, automated tests, cali
 Source review of tools/dl1_locomotion_sim.py shows that the current Result object exposes one generic displacement field for all modes. Internally, that value represents different things by mode: polymer displacement for self_translocation, walker position for surface_walker, motor position for protein_motor, and an assumed coupled displacement for shape_coupled. These are not interchangeable physical observables.
 
 Therefore, cross-mode ranking by the current generic displacement output is not a valid comparison of molecular performance. Preserve the old field only as a compatibility output during refactoring; add explicitly named coordinate fields and mark non-applicable fields as null. Re-baseline comparisons only after the coordinate-specific outputs and tests are implemented.
+
+
+## 10. DL1.09a implementation checkpoint
+
+Added `tools/dl1_modular_state.py` with immutable typed state snapshots, typed event records, deterministic configuration identifiers, a provenance-checked event log, and independent transition functions for attachment, locomotion, conformation, and controller switching.
+
+Added `tests/test_dl1_modular_state.py` with seven invariant tests:
+- protein motor movement changes motor-track position without changing DNA coordinates;
+- detached walkers are blocked;
+- shape transitions do not translate coordinates;
+- controller switches preserve inactive module state;
+- deterministic event serialization and coordinate reconciliation;
+- invalid step sizes are rejected;
+- event provenance mismatches are rejected.
+
+The DNA mover currently updates a DNA contour coordinate, not center-of-mass translation. The distinction is explicit. This new module is a separate architecture prototype; the original five-mode simulator remains unchanged pending compatibility integration and baseline comparison.
+
+**Status:** implementation committed; tests are authored but have not yet been executed in this checkpoint. No calibration, physical validation, or biological performance claim.
