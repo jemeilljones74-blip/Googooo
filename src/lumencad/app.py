@@ -52,6 +52,32 @@ def _record_download_event(event: dict) -> None:
 
 
 
+def _audited_download_button(label, data, *args, **kwargs):
+    """Wrap every UI download with integrity metadata and an audit callback."""
+    import hashlib
+
+    if "on_click" not in kwargs:
+        payload = data.encode("utf-8") if isinstance(data, str) else bytes(data)
+        issuer = st.session_state.get("lumencad_audit_issuer", "")
+        subject = st.session_state.get("lumencad_audit_subject", "")
+        if issuer and subject:
+            file_name = kwargs.get("file_name")
+            if file_name is None and args:
+                file_name = args[0]
+            artifact_name = str(file_name or kwargs.get("key") or label)[:160]
+            kwargs["on_click"] = _record_download_event
+            kwargs["args"] = ({
+                "action": "generated_artifact.download",
+                "actor_owner_key": owner_key(issuer, subject),
+                "project_id": st.session_state.get("lumencad_audit_project_id", "generated-output"),
+                "artifact_id": artifact_name,
+                "sha256": hashlib.sha256(payload).hexdigest(),
+                "size_bytes": len(payload),
+                "outcome": "authorized",
+            },)
+    return st.download_button(label, data, *args, **kwargs)
+
+
 def _render_saved_projects(store: ProjectStore, principal) -> None:
     if st.session_state.get("lumencad_audit_warning"):
         st.sidebar.warning(st.session_state["lumencad_audit_warning"])
@@ -303,6 +329,8 @@ def _render_revenue_offers() -> None:
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
+    st.session_state["lumencad_audit_issuer"] = principal.issuer
+    st.session_state["lumencad_audit_subject"] = principal.subject
     _render_revenue_offers()
     store = ProjectStore.from_environment()
     if hasattr(store, "initialize_schema"):
