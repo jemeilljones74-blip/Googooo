@@ -230,41 +230,146 @@ def test_ui_download_wrapper_emits_hmac_audit_event(tmp_path, monkeypatch):
     assert event["artifact_id"] == "model.stl"
     assert event["size_bytes"] == len(b"STL bytes")
 
-def test_project_request_store_survives_store_recreation(tmp_path):
-    """A fresh store instance must recover requests and their status history."""
-    from lumencad.commercial import ProjectRequest, ProjectRequestStore
+def test_project_request_store_survives_process_restart(tmp_path):
+    """A separate interpreter process must recover request and status history."""
+    import json
+    import os
+    import subprocess
+    import sys
 
     database = tmp_path / "requests.sqlite3"
-    first_process_store = ProjectRequestStore(database)
-    request = ProjectRequest.create(
-        owner_key="owner-restart",
-        project_id="project-restart",
-        offer_key="project_package",
-        deliverables=("reviewed.scad",),
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    create_script = """
+import json, os, sys
+sys.path.insert(0, os.environ["PROJECT_ROOT"])
+from lumencad.commercial import ProjectRequest, ProjectRequestStore
+store = ProjectRequestStore(os.environ["REQUEST_DB"])
+request = ProjectRequest.create(
+    owner_key="owner-restart",
+    project_id="project-restart",
+    offer_key="project_package",
+    deliverables=("reviewed.scad",),
+)
+store.create(request)
+store.transition("owner-restart", request.request_id, "submitted")
+print(json.dumps({"request_id": request.request_id}))
+"""
+    created = subprocess.run(
+        [sys.executable, "-c", create_script],
+        cwd=project_root,
+        env={**os.environ, "PROJECT_ROOT": project_root, "REQUEST_DB": str(database)},
+        text=True,
+        capture_output=True,
+        check=True,
     )
-    first_process_store.create(request)
-    first_process_store.transition("owner-restart", request.request_id, "submitted")
+    request_id = json.loads(created.stdout)["request_id"]
 
-    # Reopen the same on-disk database as a new application process would.
-    restarted_store = ProjectRequestStore(database)
-    recovered = restarted_store.get("owner-restart", request.request_id)
-    assert recovered.status == "submitted"
-    assert [event["to_status"] for event in restarted_store.events(
-        "owner-restart", request.request_id
-    )] == ["draft", "submitted"]
+    recover_script = """
+import json, os, sys
+sys.path.insert(0, os.environ["PROJECT_ROOT"])
+from lumencad.commercial import ProjectRequestStore
+store = ProjectRequestStore(os.environ["REQUEST_DB"])
+request = store.get("owner-restart", os.environ["REQUEST_ID"])
+events = store.events("owner-restart", os.environ["REQUEST_ID"])
+print(json.dumps({
+    "status": request.status,
+    "history": [event["to_status"] for event in events],
+}))
+"""
+    recovered = subprocess.run(
+        [sys.executable, "-c", recover_script],
+        cwd=project_root,
+        env={
+            **os.environ,
+            "PROJECT_ROOT": project_root,
+            "REQUEST_DB": str(database),
+            "REQUEST_ID": request_id,
+        },
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    result = json.loads(recovered.stdout)
+    assert result == {"status": "submitted", "history": ["draft", "submitted"]}
 
 
 def test_audit_chain_survives_append_after_process_restart(tmp_path):
-    """A second process can continue the same signed audit chain."""
+    """Separate interpreter processes verify and continue the same HMAC chain."""
+    import json
+    import os
+    import subprocess
+    import sys
+
     audit_path = tmp_path / "audit.jsonl"
     key = "test-audit-key-with-at-least-32-bytes-long"
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    first_script = """
+import os, sys
+sys.path.insert(0, os.environ["PROJECT_ROOT"])
+from lumencad.security import append_audit_event
+append_audit_event(
+    os.environ["AUDIT_PATH"],
+    {"action": "first-process", "sequence": 1},
+    os.environ["AUDIT_KEY"],
+)
+"""
+    subprocess.run(
+        [sys.executable, "-c", first_script],
+        cwd=project_root,
+        env={
+            **os.environ,
+            "PROJECT_ROOT": project_root,
+            "AUDIT_PATH": str(audit_path),
+            "AUDIT_KEY": key,
+        },
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
-    append_audit_event(audit_path, {"action": "first-process", "sequence": 1}, key)
-    assert verify_audit_log(audit_path, key)
+    second_script = """
+import json, os, sys
+sys.path.insert(0, os.environ["PROJECT_ROOT"])
+from lumencad.security import append_audit_event, verify_audit_log
+path, key = os.environ["AUDIT_PATH"], os.environ["AUDIT_KEY"]
+assert verify_audit_log(path, key)
+append_audit_event(path, {"action": "after-restart", "sequence": 2}, key)
+"""
+    subprocess.run(
+        [sys.executable, "-c", second_script],
+        cwd=project_root,
+        env={
+            **os.environ,
+            "PROJECT_ROOT": project_root,
+            "AUDIT_PATH": str(audit_path),
+            "AUDIT_KEY": key,
+        },
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
-    # A fresh verifier/appender instance sees and extends the existing chain.
-    assert verify_audit_log(audit_path, key)
-    append_audit_event(audit_path, {"action": "after-restart", "sequence": 2}, key)
-
-    assert verify_audit_log(audit_path, key)
-    assert len(audit_path.read_text(encoding="utf-8").splitlines()) == 2
+    verify_script = """
+import json, os, sys
+sys.path.insert(0, os.environ["PROJECT_ROOT"])
+from lumencad.security import verify_audit_log
+path, key = os.environ["AUDIT_PATH"], os.environ["AUDIT_KEY"]
+print(json.dumps({
+    "valid": verify_audit_log(path, key),
+    "lines": len(open(path, encoding="utf-8").read().splitlines()),
+}))
+"""
+    verified = subprocess.run(
+        [sys.executable, "-c", verify_script],
+        cwd=project_root,
+        env={
+            **os.environ,
+            "PROJECT_ROOT": project_root,
+            "AUDIT_PATH": str(audit_path),
+            "AUDIT_KEY": key,
+        },
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert json.loads(verified.stdout) == {"valid": True, "lines": 2}
