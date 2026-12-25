@@ -153,3 +153,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - GitHub Actions lookup for the newest commit returned no workflow runs. CI is still unreported; the local 3/3 test result is not GitHub CI.
 - Research update: the 6 July 2026 Tumbleweed paper is now explicitly recorded in the evidence register as an externally controlled, three-legged **protein** walker taking directional 16 nm steps along a designed DNA track, not DNA itself walking.
 - Next gate: inspect and correct simulator assumptions, then define literature-grounded parameter ranges before treating sensitivity results as scientifically predictive.
+
+
+### LUMEN-DL1 calibration planning — 2026-12-25
+
+- Added `docs/LUMEN-DL1/CALIBRATION_AND_SENSITIVITY_PLAN.md` with an evidence-to-parameter map, condition metadata requirements, model limitations, and a staged parameter-sensitivity protocol.
+- Corrected study terminology: `dl1_sensitivity_study.py` varies random seeds while holding transition probabilities fixed. It is a Monte Carlo replicate study, **not** parameter sensitivity analysis. Its JSON output now explicitly records `parameter_sensitivity_analysis: false` and `transition_probabilities_varied: false`.
+- Added current nanopore literature anchors showing that DNA translocation observables depend on pore geometry, voltage, electrolyte/cation conditions, DNA configuration, and assay details. These sources support condition-aware calibration, not direct parameter transfer across mechanisms.
+- No biological parameter values have been claimed calibrated. No physical experiment or wet-lab activity is proposed or performed.
+- Next validation gate: implement a true parameter sweep only after an explicit parameter ledger contains traceable sources, compatible units, and defensible ranges. Synthetic ranges may be used only for software debugging and must be labeled as such.
