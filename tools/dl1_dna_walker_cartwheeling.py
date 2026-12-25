@@ -115,6 +115,9 @@ def simulate_cartwheeling_reduced(
             wait = rng.expovariate(total)
             event_time = time_s + wait
             if event_time > next_frame + 1e-12:
+                # Exponential waiting times are memoryless: advance to the
+                # observation boundary before drawing the next residual wait.
+                time_s = next_frame
                 break
             threshold = rng.random() * total
             cumulative = 0.0
