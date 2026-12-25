@@ -47,6 +47,15 @@ def build_state_network(branch_length: int) -> dict[str, tuple[tuple[str, str], 
     return {state: tuple(edges) for state, edges in states.items()}
 
 
+def _hybrid_path(state: str) -> str | None:
+    """Return the hybrid configuration represented by a branch ladder."""
+    if state.startswith("B1_"):
+        return "S1+2"
+    if state.startswith("B2_"):
+        return "S2+1_prime"
+    return None
+
+
 def _validate_rates(rate_constants_s: dict[str, float]) -> dict[str, float]:
     if not isinstance(rate_constants_s, dict) or set(rate_constants_s) != set(RATE_NAMES):
         raise ValueError("rate_constants_s must define exactly: " + ", ".join(RATE_NAMES))
@@ -70,8 +79,10 @@ def simulate_cartwheeling_reduced(
 ) -> dict[str, Any]:
     """Simulate hidden CTMC events and sample categorical FRET observations.
 
-    FRET categories are qualitative observation labels, not numeric FRET ratios:
-    S1 and S1_prime -> FRET_F1; S2 -> FRET_F2; branch states -> HYBRID.
+    Categories are qualitative labels, not numeric FRET ratios. The two branch
+    ladders remain distinct: B1 -> S1+2 and B2 -> S2+1_prime. Terminal states
+    are separately labelled. A completed step is a crossing between hybrid
+    configurations through S2, not merely a visit to S2.
     Sampling is right-continuous at event times (an event at t is visible at t).
     """
     for name, value in (("duration_s", duration_s), ("frame_interval_s", frame_interval_s)):
@@ -90,16 +101,26 @@ def simulate_cartwheeling_reduced(
         raise ValueError("initial_state is not in the generated state network")
 
     def observe(state: str) -> str:
-        if state in ("S1", "S1_prime"):
-            return "FRET_F1"
-        if state == "S2":
-            return "FRET_F2"
-        return "HYBRID_BRANCH_MIGRATION"
+        categories = {
+            "S1": "FOOTHOLD_S1",
+            "S2": "FOOTHOLD_S2",
+            "S1_prime": "FOOTHOLD_S1_PRIME",
+        }
+        if state in categories:
+            return categories[state]
+        path = _hybrid_path(state)
+        if path == "S1+2":
+            return "HYBRID_S1_2"
+        if path == "S2+1_prime":
+            return "HYBRID_S2_1PRIME"
+        raise ValueError(f"unrecognized hidden state: {state}")
 
     rng = random.Random(seed)
     state = initial_state
     time_s = 0.0
     events: list[dict[str, Any]] = []
+    step_events: list[dict[str, Any]] = []
+    pending_hybrid_path: str | None = None
     frames: list[dict[str, Any]] = []
     frame_index = 0
     next_frame = 0.0
@@ -130,10 +151,25 @@ def simulate_cartwheeling_reduced(
             before = state
             reaction, state, rate = selected
             time_s = event_time
+            before_path = _hybrid_path(before)
+            after_path = _hybrid_path(state)
+            if state == "S2" and before_path is not None:
+                pending_hybrid_path = before_path
+            elif before == "S2" and after_path is not None:
+                if pending_hybrid_path is not None and pending_hybrid_path != after_path:
+                    step_events.append({
+                        "time_s": time_s,
+                        "from_hybrid": pending_hybrid_path,
+                        "to_hybrid": after_path,
+                        "via_state": "S2",
+                        "transition_reaction": reaction,
+                    })
+                pending_hybrid_path = None
             events.append({
                 "time_s": time_s, "state_before": before, "reaction": reaction,
                 "state_after": state, "reaction_rate_s": rate,
                 "total_hazard_s": total,
+                "completed_step_count": len(step_events),
             })
             if len(events) >= max_events and time_s < duration_s:
                 raise RuntimeError("max_events reached before duration; increase safety limit")
@@ -141,12 +177,13 @@ def simulate_cartwheeling_reduced(
             "time_s": round(next_frame, 12),
             "hidden_state": state,
             "fret_category": observe(state),
+            "completed_step_count": len(step_events),
         })
         frame_index += 1
         next_frame = frame_index * frame_interval_s
 
     return {
-        "milestone": "DL1.39",
+        "milestone": "DL1.41",
         "model": "reduced_cartwheeling_branch_migration_ctmc",
         "branch_length": branch_length,
         "state_count": len(network),
@@ -156,12 +193,18 @@ def simulate_cartwheeling_reduced(
         "final_state": state,
         "event_count": len(events),
         "events": events,
+        "completed_step_count": len(step_events),
+        "step_events": step_events,
         "observation_model": {
             "type": "categorical_fret_proxy",
             "mapping": {
-                "S1": "FRET_F1", "S1_prime": "FRET_F1",
-                "S2": "FRET_F2", "all_B_states": "HYBRID_BRANCH_MIGRATION",
+                "S1": "FOOTHOLD_S1",
+                "S2": "FOOTHOLD_S2",
+                "S1_prime": "FOOTHOLD_S1_PRIME",
+                "B1_states": "HYBRID_S1_2",
+                "B2_states": "HYBRID_S2_1PRIME",
             },
+            "step_definition": "crossing from one hybrid ladder to the other via S2",
             "frame_interval_s": float(frame_interval_s),
             "numeric_fret_efficiencies_generated": False,
             "instrument_noise_or_photophysics_modeled": False,
@@ -170,6 +213,8 @@ def simulate_cartwheeling_reduced(
         "assumptions": {
             "constant_hazards": True,
             "branch_migration_is_reversible_on_each_ladder": True,
+            "hybrid_ladders_are_observed_separately": True,
+            "completed_steps_require_hybrid_to_hybrid_crossing": True,
             "three_terminal_states_and_two_ladders_are_reduced_abstraction": True,
             "sequence_specific_rates": False,
             "experimental_rate_calibration": False,
