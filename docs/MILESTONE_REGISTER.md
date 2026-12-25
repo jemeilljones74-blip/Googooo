@@ -427,3 +427,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Engine commit: `e03e83c163f6a73180bee07738fe5d0d729138b9`; correction commit: `3ffd068ac6b2f2b3fa528e5d99f88e4e76871802`; test commit: `d38fb0931c8e8892a09fc5542ae5e17769d6a002`; documentation commit: `120718c41dd60af483f165e6dc624bd33b0687ed`.
 - The environment schedule is supplied scenario data, not sensing or prediction. This is an abstract graph algorithm, not molecular, DNA/protein motor, or biological adaptation. No experimental validation is claimed.
 - Exact-head DL1 and LUMEN CAD workflow verification pending.
+
+
+### DL1.27 — seeded randomized obstacle schedules and repeated trials — 2026-12-25
+
+- Added `tools/dl1_repeated_trials.py` to generate reproducible obstacle schedules from explicit integer seeds and replay each identical schedule against fixed-route and adaptive policies.
+- Records seeds, schedules, completion, elapsed ticks, replanning counts, completion rates, and mean ticks.
+- Added six tests for schedule reproducibility, seed handling, common schedule replay, bounded summary metrics, zero-obstacle handling, and invalid inputs. The common-schedule test was strengthened after initial creation.
+- Added `docs/LUMEN-DL1/DL1.27_REPEATED_TRIALS.md` documenting methodology, controls, and interpretation limits.
+- Commits: engine `8a15e69ad332d7e7c67cd90c0428f7f19c7439a7`; initial tests `e1efaeccf775849d06c52c60834f2c354e37c58b`; test correction `984821ebd108bd1a57f7cca03feab9da82f07622`; documentation `2fba575539473d7308aba8bd747dd6819cd6474d`.
+- This is seeded synthetic graph experimentation, not sensing, molecular motor simulation, or biological adaptation. Exact-head DL1 and CAD verification pending.
