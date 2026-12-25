@@ -229,3 +229,42 @@ def test_ui_download_wrapper_emits_hmac_audit_event(tmp_path, monkeypatch):
     assert event["project_id"] == "project-1"
     assert event["artifact_id"] == "model.stl"
     assert event["size_bytes"] == len(b"STL bytes")
+
+def test_project_request_store_survives_store_recreation(tmp_path):
+    """A fresh store instance must recover requests and their status history."""
+    from lumencad.commercial import ProjectRequest, ProjectRequestStore
+
+    database = tmp_path / "requests.sqlite3"
+    first_process_store = ProjectRequestStore(database)
+    request = ProjectRequest.create(
+        owner_key="owner-restart",
+        project_id="project-restart",
+        offer_key="project_package",
+        deliverables=("reviewed.scad",),
+    )
+    first_process_store.create(request)
+    first_process_store.transition("owner-restart", request.request_id, "submitted")
+
+    # Reopen the same on-disk database as a new application process would.
+    restarted_store = ProjectRequestStore(database)
+    recovered = restarted_store.get("owner-restart", request.request_id)
+    assert recovered.status == "submitted"
+    assert [event["to_status"] for event in restarted_store.events(
+        "owner-restart", request.request_id
+    )] == ["draft", "submitted"]
+
+
+def test_audit_chain_survives_append_after_process_restart(tmp_path):
+    """A second process can continue the same signed audit chain."""
+    audit_path = tmp_path / "audit.jsonl"
+    key = "test-audit-key-with-at-least-32-bytes-long"
+
+    append_audit_event(audit_path, {"action": "first-process", "sequence": 1}, key)
+    assert verify_audit_log(audit_path, key)
+
+    # A fresh verifier/appender instance sees and extends the existing chain.
+    assert verify_audit_log(audit_path, key)
+    append_audit_event(audit_path, {"action": "after-restart", "sequence": 2}, key)
+
+    assert verify_audit_log(audit_path, key)
+    assert len(audit_path.read_text(encoding="utf-8").splitlines()) == 2
