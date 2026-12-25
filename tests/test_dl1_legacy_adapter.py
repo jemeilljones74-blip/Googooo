@@ -25,13 +25,13 @@ class LegacyAdapterTests(unittest.TestCase):
 
     def test_adaptive_aggregate_has_no_mode_specific_displacement_proxy(self):
         adapted = adapt_legacy_result(result("adaptive_toy"))
-        self.assertIsNone(adapted.coordinate_specific_displacement)
+        self.assertIsNone(adapted.mode_specific_displacement_proxy)
         self.assertFalse(adapted.comparable_with_other_modes)
 
     def test_single_mechanism_value_is_preserved_but_not_cross_mode_comparable(self):
         adapted = adapt_legacy_result(result("protein_motor", 4.5))
         self.assertEqual(adapted.legacy_displacement, 4.5)
-        self.assertEqual(adapted.coordinate_specific_displacement, 4.5)
+        self.assertEqual(adapted.mode_specific_displacement_proxy, 4.5)
         self.assertFalse(adapted.comparable_with_other_modes)
         self.assertIn("not DNA translation", adapted.interpretation)
 
