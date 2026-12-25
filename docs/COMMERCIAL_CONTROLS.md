@@ -54,7 +54,9 @@ The current application provides Streamlit download controls after owner-scoped 
 
 A download audit event should contain only metadata: event type, actor owner key, project ID, artifact ID, artifact SHA-256, byte count, timestamp, outcome, and correlation ID. Never log artifact bytes, access tokens, passwords, or secrets. The HMAC chain is tamper-evident, not immutable; production audit retention should copy events to separately administered append-only storage.
 
-**Known implementation gap:** the current Streamlit download-button paths do not yet emit a download event. Do not describe download auditing as active until every saved-artifact and generated-package download path is instrumented and tested.
+**Implemented in this change:** saved-project artifact downloads and complete saved-project backup downloads now invoke an HMAC audit callback with actor, project/artifact IDs, SHA-256, byte count, and outcome metadata. The callback records a visible warning when the external HMAC key is missing or too short.
+
+**Remaining gap:** transient generated-output download buttons (baseline SVG/SCAD/manifest, reviewed exports, and the just-created ZIP) are not yet wired to the audit callback. The default JSONL path must also be placed on persistent storage or shipped to separately administered append-only storage in production. Do not claim complete download audit coverage until those paths and production retention are verified.
 
 ## 5. Revenue and commercial reporting specifications
 
