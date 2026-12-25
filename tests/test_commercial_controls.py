@@ -155,3 +155,41 @@ def test_project_request_rejects_unknown_offer_and_empty_deliverable():
             owner_key="owner", project_id="project", offer_key="explorer",
             deliverables=("",),
         )
+
+
+def test_project_request_store_persists_owner_scoped_status_history(tmp_path):
+    from lumencad.commercial import ProjectRequest, ProjectRequestStore
+
+    store = ProjectRequestStore(tmp_path / "requests.sqlite3")
+    request = ProjectRequest.create(
+        owner_key="owner-a",
+        project_id="project-a",
+        offer_key="project_package",
+        deliverables=("reviewed.scad",),
+    )
+    store.create(request)
+    submitted = store.transition("owner-a", request.request_id, "submitted")
+    assert store.get("owner-a", request.request_id).status == "submitted"
+    assert submitted.status == "submitted"
+    events = store.events("owner-a", request.request_id)
+    assert [event["to_status"] for event in events] == ["draft", "submitted"]
+    with pytest.raises(PermissionError):
+        store.get("owner-b", request.request_id)
+    with pytest.raises(PermissionError):
+        store.events("owner-b", request.request_id)
+
+
+def test_project_request_store_rejects_invalid_status_transition(tmp_path):
+    from lumencad.commercial import ProjectRequest, ProjectRequestStore
+
+    store = ProjectRequestStore(tmp_path / "requests.sqlite3")
+    request = ProjectRequest.create(
+        owner_key="owner-a",
+        project_id="project-a",
+        offer_key="explorer",
+        deliverables=("preview.png",),
+    )
+    store.create(request)
+    with pytest.raises(ValueError):
+        store.transition("owner-a", request.request_id, "delivered")
+    assert store.get("owner-a", request.request_id).status == "draft"
