@@ -6,6 +6,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import cv2
+import numpy as np
 import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
@@ -46,6 +48,23 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                     )
             except (PermissionError, OSError, IOError) as exc:
                 st.error(f"Saved project could not be opened: {exc}")
+
+
+def _calibration_sample_png() -> bytes:
+    """Create a deterministic synthetic stepped profile with a known reference bar."""
+    image = np.full((700, 1000, 3), 255, dtype=np.uint8)
+    profile = np.array(
+        [[180, 150], [650, 150], [650, 300], [520, 300],
+         [520, 500], [180, 500]], dtype=np.int32
+    )
+    cv2.polylines(image, [profile], isClosed=True, color=(0, 0, 0), thickness=8, lineType=cv2.LINE_AA)
+    cv2.line(image, (180, 590), (380, 590), (0, 0, 0), 8, cv2.LINE_AA)
+    cv2.line(image, (180, 575), (180, 605), (0, 0, 0), 4, cv2.LINE_AA)
+    cv2.line(image, (380, 575), (380, 605), (0, 0, 0), 4, cv2.LINE_AA)
+    ok, encoded = cv2.imencode(".png", image)
+    if not ok:
+        raise RuntimeError("Could not create the built-in calibration sample.")
+    return encoded.tobytes()
 
 
 def main() -> None:
@@ -151,13 +170,29 @@ def main() -> None:
             ref_px = st.number_input("Reference length in pixels", min_value=0.1, value=100.0)
             ref_mm = st.number_input("Reference length in millimetres", min_value=0.1, value=10.0)
 
+    st.subheader("Built-in pipeline calibration")
+    st.write("Load a synthetic stepped outline with a 200-pixel reference bar. It is a software test fixture, not a physical part or measured object.")
+    sample_col, upload_col = st.columns(2)
+    with sample_col:
+        if st.button("Load built-in calibration drawing"):
+            st.session_state["lumencad_calibration_sample"] = _calibration_sample_png()
+    with upload_col:
+        if st.button("Clear built-in drawing"):
+            st.session_state.pop("lumencad_calibration_sample", None)
     upload = st.file_uploader("Upload a source photograph or drawing", type=["png", "jpg", "jpeg", "bmp", "tif", "tiff"])
-    if upload is None:
-        st.info("Upload one image to extract visible 2D outlines and generate SVG and OpenSCAD files.")
+    sample_payload = st.session_state.get("lumencad_calibration_sample")
+    if upload is not None:
+        payload = upload.getvalue()
+        source_name = upload.name
+    elif sample_payload is not None:
+        payload = sample_payload
+        source_name = "lumencad-calibration-sample.png"
+    else:
+        st.info("Load the built-in calibration drawing or upload one image to extract visible 2D outlines and generate SVG and OpenSCAD files.")
         st.warning("A single image cannot reveal hidden geometry or establish metric scale without a known reference.")
         return
 
-    st.image(upload, caption="Original source image", use_container_width=True)
+    st.image(payload, caption="Built-in synthetic calibration drawing" if upload is None else "Original source image", use_container_width=True)
 
     with st.expander("Optional single-image AI 3D preview"):
         st.write("This uses a separately installed Stable Fast 3D backend to infer a plausible visual mesh from one image. Hidden surfaces and absolute dimensions are model-inferred, not measured.")
@@ -166,10 +201,9 @@ def main() -> None:
             try:
                 with tempfile.TemporaryDirectory(prefix="lumen-single-view-") as tmp:
                     root = Path(tmp)
-                    suffix = Path(upload.name).suffix.lower()
+                    suffix = Path(source_name).suffix.lower()
                     source = root / ("source" + suffix)
-                    payload = upload.getvalue()
-                    validate_image_upload(upload.name, payload)
+                    validate_image_upload(source_name, payload)
                     source.write_bytes(payload)
                     result = run_single_image_3d(source, root / "output", sf3d_repo)
                     mesh_path = root / "output" / result["backend_output"]
@@ -191,11 +225,10 @@ def main() -> None:
             return
         with tempfile.TemporaryDirectory(prefix="lumencad-") as tmp:
             root = Path(tmp)
-            suffix = Path(upload.name).suffix.lower()
+            suffix = Path(source_name).suffix.lower()
             source = root / ("source" + suffix)
-            payload = upload.getvalue()
             try:
-                validate_image_upload(upload.name, payload)
+                validate_image_upload(source_name, payload)
             except ValueError as exc:
                 st.error(f"Upload rejected by security validation: {exc}")
                 return
