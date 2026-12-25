@@ -4,7 +4,8 @@ import pytest
 
 from lumencad.geometry_validation import (
     calibrate_multiple_references, calibrate_planar_homography,
-    classify_contour_hierarchy, join_open_contours, validate_closed_profile,
+    classify_contour_hierarchy, extract_hierarchy_contours, join_open_contours,
+    validate_closed_profile,
 )
 
 
