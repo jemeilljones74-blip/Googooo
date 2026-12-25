@@ -12,6 +12,9 @@ from .depth import run_depth_estimation
 from .pointcloud import backproject_depth_to_ply
 from .segmentation import run_sam2_segmentation
 from .mesh_validation import validate_triangle_mesh
+from .stl_export import export_stl_from_scad
+from .profile_repair import join_open_contours, validate_repaired_profile
+from .calibration_uncertainty import propagate_scale_uncertainty, evaluate_tolerance
 from .step_export import export_mesh_to_step
 from .geometry_analysis import analyze_mesh_geometry
 from .deviation_analysis import compare_registered_point_clouds
@@ -37,7 +40,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-area", type=float, default=100.0)
     parser.add_argument("--simplify", type=float, default=1.5)
     parser.add_argument("--export-stl", action="store_true",
-                        help="Render the generated SCAD to STL using OpenSCAD")
+                        help="Render SCAD to STL and reopen/verify the generated mesh")
+    parser.add_argument("--openscad-executable", help="Optional explicit OpenSCAD executable path")
+    parser.add_argument("--join-segments", help="JSON file containing an array of open 2D polyline arrays")
+    parser.add_argument("--join-tolerance", type=float, default=2.0, help="Maximum endpoint gap to repair in source pixel units")
+    parser.add_argument("--reference-uncertainty-mm", type=float, default=0.0)
+    parser.add_argument("--pixel-uncertainty-px", type=float, default=0.0)
+    parser.add_argument("--uncertainty-coverage-factor", type=float, default=2.0)
+    parser.add_argument("--nominal-mm", type=float)
+    parser.add_argument("--measured-mm", type=float)
+    parser.add_argument("--tolerance-mm", type=float)
     parser.add_argument("--single-image-3d", action="store_true",
                         help="Run optional Stable Fast 3D single-image mesh backend")
     parser.add_argument("--sf3d-repo", help="Path to a separately installed stable-fast-3d repository")
@@ -101,7 +113,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     args = build_parser().parse_args()
     data_operations = (args.analyze_sonar or args.build_cscan or args.export_sonar_point_cloud
-                       or args.register_correspondences or args.fuse_registered_clouds or args.qualify_manifest or args.multiview_dir)
+                       or args.register_correspondences or args.fuse_registered_clouds or args.qualify_manifest or args.multiview_dir or args.join_segments)
     data_only = data_operations and args.image is None
     image_operations = any((
         args.export_stl, args.single_image_3d, args.export_step,
@@ -126,18 +138,46 @@ def main() -> None:
         result = run_pipeline(args.image, args.out_dir, cfg)
 
     if args.export_stl:
-        openscad = shutil.which("openscad")
-        if not openscad:
-            raise SystemExit("--export-stl requires OpenSCAD installed and available on PATH.")
-        stl = out / "profile.stl"
-        completed = subprocess.run(
-            [openscad, "-o", str(stl), str(out / "profile.scad")],
-            cwd=out, capture_output=True, text=True, check=False
+        result["stl_export"] = export_stl_from_scad(
+            out / "profile.scad", out / "profile.stl",
+            openscad_executable=args.openscad_executable,
         )
-        if completed.returncode != 0 or not stl.is_file() or stl.stat().st_size == 0:
-            raise SystemExit("OpenSCAD STL export failed:\n" + completed.stderr[-4000:])
-        result["outputs"].append("profile.stl")
-        result["stl_export"] = "success"
+        result["outputs"].extend(["profile.stl", "profile.verification.json"])
+
+    if args.join_segments:
+        segment_file = Path(args.join_segments).expanduser().resolve()
+        raw_segments = json.loads(segment_file.read_text(encoding="utf-8"))
+        if not isinstance(raw_segments, list):
+            raise SystemExit("--join-segments JSON must contain an array of polylines.")
+        joined = join_open_contours(raw_segments, tolerance_px=args.join_tolerance)
+        repair_dir = out / "contour_repair"
+        repair_dir.mkdir(parents=True, exist_ok=True)
+        repair_payload = {
+            "input_segment_count": len(raw_segments),
+            "output_chain_count": len(joined),
+            "join_tolerance_px": args.join_tolerance,
+            "chains": [item.tolist() for item in joined],
+            "profile_validation": [validate_repaired_profile(item) for item in joined],
+            "warning": "Gap snapping is a geometric edit; inspect every repaired contour before use.",
+        }
+        (repair_dir / "contour_repair.json").write_text(json.dumps(repair_payload, indent=2), encoding="utf-8")
+        result["contour_repair"] = repair_payload
+        result["outputs"].append("contour_repair/contour_repair.json")
+
+    if args.reference_pixels is not None and args.reference_mm is not None:
+        uncertainty = propagate_scale_uncertainty(
+            args.reference_mm, args.reference_pixels,
+            args.reference_uncertainty_mm, args.pixel_uncertainty_px,
+            args.uncertainty_coverage_factor,
+        )
+        result["calibration_uncertainty"] = uncertainty
+        if args.nominal_mm is not None or args.measured_mm is not None or args.tolerance_mm is not None:
+            if None in (args.nominal_mm, args.measured_mm, args.tolerance_mm):
+                raise SystemExit("Tolerance evaluation requires --nominal-mm, --measured-mm, and --tolerance-mm.")
+            result["tolerance_evaluation"] = evaluate_tolerance(
+                args.measured_mm, args.nominal_mm, args.tolerance_mm,
+                uncertainty["expanded_uncertainty_mm_per_px"] * args.reference_pixels,
+            )
 
     if args.single_image_3d:
         if not args.sf3d_repo:
