@@ -170,3 +170,10 @@ The original five-mode simulator remains the legacy source of results. Its `Resu
 - `adaptive_toy`: mixed aggregate; mode-specific displacement proxy is unavailable and represented as null.
 
 The adapter does not calculate cross-mode rankings. It labels every adapted result as not cross-mode comparable. All values remain dimensionless model proxies, not measured biological quantities. The adapter is a compatibility boundary, not proof that the legacy mechanisms share a common coordinate system.
+
+
+## DL1.09d — ordered-event modular runner
+
+Added `tools/dl1_modular_runner.py` to apply caller-prescribed attach, detach, shape, movement, and controller-switch events to the typed state primitives. Output includes separate state fields, configuration ID, event count, ordered event records, and SHA-256 event-log digest.
+
+Five tests cover coordinate separation, detached-walker gating, deterministic replay, unsupported-event rejection, and event-log integrity. This runner is a software integration harness; it does not implement stochastic molecular dynamics, autonomous adaptation, or biological prediction. The legacy simulator remains unchanged. The two systems are not treated as physically equivalent.
