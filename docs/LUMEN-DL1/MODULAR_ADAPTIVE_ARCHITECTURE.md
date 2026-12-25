@@ -167,6 +167,6 @@ The original five-mode simulator remains the legacy source of results. Its `Resu
 - `surface_walker`: walker track-position proxy.
 - `protein_motor`: protein-motor track-position proxy.
 - `shape_coupled`: illustrative shape-coupled displacement proxy.
-- `adaptive_toy`: mixed aggregate; coordinate-specific displacement is unavailable and represented as null.
+- `adaptive_toy`: mixed aggregate; mode-specific displacement proxy is unavailable and represented as null.
 
 The adapter does not calculate cross-mode rankings. It labels every adapted result as not cross-mode comparable. All values remain dimensionless model proxies, not measured biological quantities. The adapter is a compatibility boundary, not proof that the legacy mechanisms share a common coordinate system.
