@@ -319,3 +319,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added six tests for valid experimental records, missing provenance, numeric-measurement gates, computational limitations, duplicate IDs/copy safety, and invalid classifications.
 - Added `docs/LUMEN-DL1/DL1.16_EVIDENCE_FRAMEWORK.md`, defining observable vocabulary for attachment, detachment, locomotion, DNA translocation, energy input/output, and barrier navigation.
 - No numeric biological measurements are asserted or populated. Literature anchors are review-level context; quantitative ledger entries require traceable primary sources. Exact-head CI pending.
+
+
+### DL1.17 primary-source quantitative evidence ledger — 2026-12-25
+
+- Added `data/dl1_primary_evidence.json` with five source-indexed primary-study records covering kinesin step/coupling, DNA acrobat stepping, DNA biped walking, and kinesin processivity.
+- Added `docs/LUMEN-DL1/DL1.17_PRIMARY_SOURCE_EVIDENCE.md` documenting observables, units, conditions, methods, and comparability rules.
+- Approximate source language remains approximate; exact values not extracted are null or explicitly described. DNA walker and protein motor measurements are kept separate.
+- Source records are based on primary research publications: DOI 10.1074/jbc.274.6.3667; 10.1038/41111; 10.1038/s41565-018-0130-2; 10.1093/nar/gkx1282; 10.1073/pnas.96.23.13147.
+- This is an initial evidence index, not a complete meta-analysis or new experimental discovery. Full-text and supporting-information extraction remains outstanding.
