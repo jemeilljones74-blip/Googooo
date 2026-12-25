@@ -26,9 +26,10 @@ class RepeatedTrialTests(unittest.TestCase):
 
     def test_both_policies_receive_same_schedule(self):
         result = run_repeated_trials(GRAPH, "s", "g", seeds=[3, 7], ticks=3)
+        expected = generate_schedules(GRAPH, "s", "g", seeds=[3, 7], ticks=3)
         for trial in result["trials"]:
             self.assertEqual(trial["schedule"],
-                             result["trials"][[x["seed"] for x in result["trials"]].index(trial["seed"])]["schedule"])
+                             {t: sorted(nodes) for t, nodes in expected[trial["seed"]].items()})
         self.assertTrue(result["same_schedule_replayed_for_both_policies"])
 
     def test_summary_metrics_are_bounded(self):
