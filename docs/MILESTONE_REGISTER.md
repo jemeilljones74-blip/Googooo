@@ -437,3 +437,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.27_REPEATED_TRIALS.md` documenting methodology, controls, and interpretation limits.
 - Commits: engine `8a15e69ad332d7e7c67cd90c0428f7f19c7439a7`; initial tests `e1efaeccf775849d06c52c60834f2c354e37c58b`; test correction `984821ebd108bd1a57f7cca03feab9da82f07622`; documentation `2fba575539473d7308aba8bd747dd6819cd6474d`.
 - This is seeded synthetic graph experimentation, not sensing, molecular motor simulation, or biological adaptation. Exact-head DL1 and CAD verification pending.
+
+
+### DL1.28 — topology sensitivity and policy robustness — 2026-12-25
+
+- Added `tools/dl1_topology_sweep.py` to run the DL1.27 seeded paired-trial protocol over a declared collection of synthetic graph topologies.
+- Uses the same explicit seed set and obstacle-generation settings across topologies; retains per-scenario and per-seed outcomes and reports pooled completion rates with equal trial weighting.
+- Added four tests for scenario enumeration, pooled metric bounds, consistent seed sets, and invalid scenario contracts.
+- Added `docs/LUMEN-DL1/DL1.28_TOPOLOGY_SENSITIVITY.md` documenting controls, metrics, and interpretation limits.
+- Commits: engine `61e7eb203c32b056c63645ee76327c9498365340`; tests `e3debc3d4614b6bf31c9c0df8932ed61f321565e`; documentation `10835ec6f99787526a6dadadc0213423a975f3f4`.
+- Synthetic graph-policy research only; no molecular or biological inference. Exact-head DL1 and CAD verification pending.
