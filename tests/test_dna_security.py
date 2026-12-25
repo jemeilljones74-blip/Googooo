@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from lumencad.dna_security import (
     AntibodyNode, BundleRejected, create_bundle, public_key_bytes, verify_bundle,
 )
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey\nfrom cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 
 @pytest.fixture
@@ -114,4 +114,4 @@ def test_raw_key_export_is_public_only(keys):
     private, _ = keys
     raw = public_key_bytes(private)
     assert len(raw) == 32
-    assert raw == Ed25519PublicKey.from_public_bytes(raw).public_bytes_raw()
+    assert raw == Ed25519PublicKey.from_public_bytes(raw).public_bytes(Encoding.Raw, PublicFormat.Raw)
