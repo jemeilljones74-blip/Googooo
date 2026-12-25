@@ -5,12 +5,14 @@ The bucket must remain private and use an organization-approved encryption/reten
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import uuid
 from datetime import datetime, timezone
 
 from lumencad.storage import owner_key
+from lumencad.project_dna import build_manifest, canonical_json, sha256_hex
 
 _SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,119}$")
 
@@ -83,6 +85,96 @@ class CloudProjectStore:
                     CREATE INDEX IF NOT EXISTS lumencad_artifacts_project_created
                     ON lumencad_artifacts(project_id, created_at)
                 """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS lumencad_project_revisions (
+                        id UUID PRIMARY KEY,
+                        project_id UUID NOT NULL REFERENCES lumencad_projects(id) ON DELETE CASCADE,
+                        parent_revision_id UUID,
+                        created_at TIMESTAMPTZ NOT NULL,
+                        manifest_json TEXT NOT NULL,
+                        manifest_sha256 CHAR(64) NOT NULL
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS lumencad_revisions_project_created
+                    ON lumencad_project_revisions(project_id, created_at DESC)
+                """)
+                cur.execute("""
+                    SELECT p.id FROM lumencad_projects p
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM lumencad_project_revisions r WHERE r.project_id = p.id
+                    )
+                """)
+                for (existing_project_id,) in cur.fetchall():
+                    self._record_revision(cur, str(existing_project_id))
+
+    @staticmethod
+    def _record_revision(cur, project_id: str) -> str:
+        cur.execute("SELECT id, title FROM lumencad_projects WHERE id = %s", (project_id,))
+        project = cur.fetchone()
+        if project is None:
+            raise ValueError("Project does not exist")
+        cur.execute(
+            """SELECT id FROM lumencad_project_revisions WHERE project_id = %s
+               ORDER BY created_at DESC, id DESC LIMIT 1""",
+            (project_id,),
+        )
+        parent = cur.fetchone()
+        cur.execute(
+            """SELECT id, display_name, content_type, size_bytes, sha256
+               FROM lumencad_artifacts WHERE project_id = %s ORDER BY id""",
+            (project_id,),
+        )
+        descriptors = [
+            {"id": str(row[0]), "name": row[1], "content_type": row[2],
+             "size_bytes": row[3], "sha256": row[4].strip()}
+            for row in cur.fetchall()
+        ]
+        revision_id = str(uuid.uuid4())
+        created_at = datetime.now(timezone.utc)
+        created_at_text = created_at.isoformat(timespec="microseconds").replace("+00:00", "Z")
+        manifest = build_manifest(
+            str(project[0]), project[1], descriptors,
+            revision_id=revision_id,
+            parent_revision_id=str(parent[0]) if parent else None,
+            created_at=created_at_text,
+        )
+        manifest_json = canonical_json(manifest).decode("utf-8")
+        manifest_digest = sha256_hex(manifest_json.encode("utf-8"))
+        cur.execute(
+            """INSERT INTO lumencad_project_revisions
+               (id, project_id, parent_revision_id, created_at, manifest_json, manifest_sha256)
+               VALUES (%s, %s, %s, %s, %s, %s)""",
+            (revision_id, project_id, str(parent[0]) if parent else None,
+             created_at, manifest_json, manifest_digest),
+        )
+        return revision_id
+
+    def read_latest_revision(self, issuer: str, subject: str, project_id: str) -> dict | None:
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM lumencad_projects WHERE id = %s AND owner_key = %s",
+                    (project_id, owner_key(issuer, subject)),
+                )
+                if cur.fetchone() is None:
+                    raise PermissionError("Project does not exist or access is denied")
+                cur.execute(
+                    """SELECT id, parent_revision_id, created_at, manifest_json, manifest_sha256
+                       FROM lumencad_project_revisions WHERE project_id = %s
+                       ORDER BY created_at DESC, id DESC LIMIT 1""",
+                    (project_id,),
+                )
+                row = cur.fetchone()
+        if row is None:
+            return None
+        manifest_json = row[3]
+        manifest_bytes = manifest_json.encode("utf-8")
+        if sha256_hex(manifest_bytes) != str(row[4]).strip():
+            raise IOError("Stored project revision integrity check failed")
+        return {"id": str(row[0]), "parent_revision_id": str(row[1]) if row[1] else None,
+                "created_at": self._timestamp(row[2]), "manifest": json.loads(manifest_json),
+                "manifest_sha256": str(row[4]).strip()}
 
     @staticmethod
     def _dict(cursor, row):
@@ -102,6 +194,7 @@ class CloudProjectStore:
                     "INSERT INTO lumencad_projects(id, owner_key, title) VALUES (%s, %s, %s)",
                     (project_id, owner_key(issuer, subject), title.strip()),
                 )
+                self._record_revision(cur, project_id)
         return project_id
 
     def list_projects(self, issuer: str, subject: str) -> list[dict]:
@@ -148,6 +241,7 @@ class CloudProjectStore:
                         (artifact_id, project_id, display_name, object_name,
                          content_type, len(payload), digest),
                     )
+                    self._record_revision(cur, project_id)
                 except Exception:
                     self._s3.delete_object(Bucket=self._bucket_name, Key=object_name)
                     raise
