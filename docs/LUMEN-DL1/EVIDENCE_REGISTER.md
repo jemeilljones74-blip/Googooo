@@ -56,3 +56,12 @@ A scientifically meaningful integrated ATA-DNA model should not assume that one 
 - **LUMEN proposal:** architecture or hypothesis requiring testing.
 - **Simulation:** output from a stated abstract model; not biological evidence.
 - **Validated discovery:** reserved for independently reproducible experimental or computational findings.
+
+
+## 5. 2026 artificial protein walker — Tumbleweed
+
+- Nilsson et al. (2026), “Clocked stepping of an artificial protein walker along a DNA track,” *Nature Nanotechnology* 21, 987–995. Published 6 July 2026. https://doi.org/10.1038/s41565-026-02211-3
+- The reported Tumbleweed system is an engineered three-legged **protein** walker whose ligand-gated DNA-binding domains interact with ordered sites on a designed DNA track. The study reports externally controlled directional 16 nm steps and up to 11 steps in the demonstrated conditions.
+- Classification: protein-assisted movement along DNA / engineered protein walker. The DNA is the track; this is not evidence that an unmodified DNA polymer autonomously walks.
+- Relevance to LUMEN-DL1: use as a literature comparator for attachment sequencing, track-site order, ligand-controlled binding/release, stepping direction, processivity, and timing. Do not treat its measured performance as a parameter set for the current toy simulator without matching definitions and calibration.
+- Evidence status: published experimental result in the specific engineered system; not validation of ATA-DNA.
