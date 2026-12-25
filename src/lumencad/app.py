@@ -125,7 +125,7 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                                 "sha256": metadata["sha256"],
                                 "integrity": "verified",
                             })
-                            st.download_button(
+                            _audited_download_button(
                                 f"Download {metadata['display_name']}",
                                 payload,
                                 file_name=metadata["display_name"],
@@ -169,7 +169,7 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                         )
                     backup_bytes = backup.getvalue()
                     import hashlib
-                    st.download_button(
+                    _audited_download_button(
                         "Download complete project backup (.zip)",
                         backup_bytes,
                         file_name=f"lumencad-{project_id}.zip",
@@ -409,7 +409,7 @@ def main() -> None:
                             [("lumen-multiview-reconstruction.zip", package_bytes, "application/zip")],
                         )
                         st.success(f"Saved project {project_id} to your private workspace.")
-                        st.download_button(
+                        _audited_download_button(
                             "Download multi-view reconstruction package",
                             package_bytes,
                             "lumen-multiview-reconstruction.zip",
@@ -479,7 +479,7 @@ def main() -> None:
                         [("lumen-single-image-inferred.glb", mesh_bytes, "model/gltf-binary")],
                     )
                     st.success(f"Saved project {project_id} to your private workspace.")
-                    st.download_button("Download inferred GLB mesh", mesh_bytes, "lumen-single-image-inferred.glb", "model/gltf-binary")
+                    _audited_download_button("Download inferred GLB mesh", mesh_bytes, "lumen-single-image-inferred.glb", "model/gltf-binary")
             except Exception as exc:
                 st.error(f"Single-image 3D inference failed: {exc}")
                 st.info("Install the Stable Fast 3D backend, its model weights, and a compatible PyTorch environment on the machine running LUMEN CAD.")
@@ -627,7 +627,7 @@ def main() -> None:
                             "manual_review_required": True,
                         }
                         st.json(repair_report)
-                        st.download_button("Download contour repair report", json.dumps(repair_report, indent=2), "contour-repair-report.json", "application/json", key="lumencad_repair_report_download")
+                        _audited_download_button("Download contour repair report", json.dumps(repair_report, indent=2), "contour-repair-report.json", "application/json", key="lumencad_repair_report_download")
                     except Exception as exc:
                         st.error(f"Contour joining/repair rejected: {exc}")
             with st.expander("Multi-reference dimensional calibration"):
@@ -678,11 +678,11 @@ def main() -> None:
                         except Exception as exc:
                             st.warning(f"STL generation/verification unavailable: {exc}. SVG and OpenSCAD exports remain available.")
                     st.image(str(reviewed_dir / "reviewed_profile_preview.png"), caption="Selected contours only.")
-                    st.download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
-                    st.download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
+                    _audited_download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
+                    _audited_download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
                     for artifact_name, artifact_bytes, artifact_type in stl_artifacts:
-                        st.download_button(f"Download {artifact_name}", artifact_bytes, artifact_name, artifact_type, key=f"reviewed-{artifact_name}")
-                    st.download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
+                        _audited_download_button(f"Download {artifact_name}", artifact_bytes, artifact_name, artifact_type, key=f"reviewed-{artifact_name}")
+                    _audited_download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
                     reviewed_exports = [
                         ("reviewed_profile.svg", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "image/svg+xml"),
                         ("reviewed_profile.scad", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "text/plain"),
@@ -693,9 +693,9 @@ def main() -> None:
                 except Exception as exc:
                     st.error(f"Contour review export failed: {exc}")
             st.caption("Automatic all-contour baseline outputs remain available for comparison; the reviewed exports above contain only the contours you selected.")
-            st.download_button("Download baseline SVG (all candidates)", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
-            st.download_button("Download baseline OpenSCAD model (all candidates)", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
-            st.download_button("Download baseline provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
+            _audited_download_button("Download baseline SVG (all candidates)", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
+            _audited_download_button("Download baseline OpenSCAD model (all candidates)", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
+            _audited_download_button("Download baseline provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
             package = io.BytesIO()
             with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
@@ -717,7 +717,7 @@ def main() -> None:
                 store, principal, "Image-to-profile CAD project", project_artifacts,
             )
             st.success(f"Saved project {project_id} to your private workspace.")
-            st.download_button(
+            _audited_download_button(
                 "Download complete CAD package",
                 package_bytes,
                 "lumencad-project.zip",
