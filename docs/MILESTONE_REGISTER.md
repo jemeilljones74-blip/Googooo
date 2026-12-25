@@ -447,3 +447,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.28_TOPOLOGY_SENSITIVITY.md` documenting controls, metrics, and interpretation limits.
 - Commits: engine `61e7eb203c32b056c63645ee76327c9498365340`; tests `e3debc3d4614b6bf31c9c0df8932ed61f321565e`; documentation `10835ec6f99787526a6dadadc0213423a975f3f4`.
 - Synthetic graph-policy research only; no molecular or biological inference. Exact-head DL1 and CAD verification pending.
+
+
+### DL1.29 — movement efficiency and computational cost proxy — 2026-12-25
+
+- Added `tools/dl1_efficiency.py` to compare fixed-route and adaptive-route movement steps, waiting ticks, replanning events, elapsed ticks, and a transparent weighted cost proxy.
+- Cost proxy is `C = w_m M + w_w W + w_r R`; defaults are illustrative dimensionless weights (1.0, 0.5, 0.25), not physical energy units or biochemical measurements.
+- Both policies use identical graph, start/goal, obstacle schedule, initial blocked nodes, and tick limit.
+- Added six tests and `docs/LUMEN-DL1/DL1.29_MOVEMENT_EFFICIENCY.md`.
+- Commits: engine `01ecba57b17348f36e9a47f19d00cad9bdf3447f`; tests `dec42f03e94f7f620d69ada504d0b3bcd58380d8`; documentation `130001dfb86616d3705e3672152d6b1cf7093d26`.
+- Synthetic graph-policy comparison only. No molecular energy, ATP consumption, motor efficiency, or biological validation is claimed. Exact-head DL1 and CAD verification pending.
