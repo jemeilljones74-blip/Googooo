@@ -17,6 +17,7 @@ from lumencad.security import validate_image_upload
 from lumencad.auth import require_authenticated_user
 from lumencad.storage import ProjectStore
 from lumencad.backup import inspect_backup
+from lumencad.project_dna import build_manifest, sign_manifest
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -77,6 +78,18 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                             )
                             st.caption("SHA-256")
                             st.code(metadata["sha256"], language=None)
+                        dna_private_key = os.environ.get("LUMENCAD_DNA_PRIVATE_KEY_B64")
+                        if dna_private_key:
+                            dna_artifacts = [
+                                {key: item[key] for key in ("id", "name", "content_type", "size_bytes", "sha256")}
+                                for item in backup_manifest["artifacts"]
+                            ]
+                            dna_manifest = build_manifest(
+                                project_id, project["title"], dna_artifacts
+                            )
+                            backup_manifest["project_dna"] = sign_manifest(
+                                dna_manifest, dna_private_key
+                            )
                         archive.writestr(
                             "LUMEN-CAD-backup-manifest.json",
                             __import__("json").dumps(backup_manifest, indent=2),
@@ -108,7 +121,10 @@ def _render_backup_restore(store: ProjectStore, principal) -> None:
     if uploaded is None:
         return
     try:
-        inspected = inspect_backup(uploaded.getvalue())
+        inspected = inspect_backup(
+            uploaded.getvalue(),
+            trusted_public_key_b64=os.environ.get("LUMENCAD_DNA_PUBLIC_KEY_B64"),
+        )
     except (ValueError, OSError, zipfile.BadZipFile) as exc:
         st.sidebar.error(f"Backup validation failed: {exc}")
         return
@@ -117,6 +133,10 @@ def _render_backup_restore(store: ProjectStore, principal) -> None:
         f"Verified {inspected['artifact_count']} artifacts · "
         f"{sum(len(item[1]) for item in inspected['artifacts']):,} bytes"
     )
+    if inspected.get("dna_verified"):
+        st.sidebar.success("Project DNA signature verified (Ed25519).")
+    else:
+        st.sidebar.warning("Legacy backup: artifact hashes verified, but no trusted Project DNA signature was present.")
     st.sidebar.caption(f"Original project title: {inspected['title']}")
     with st.sidebar.expander("Verified files", expanded=False):
         for name, data, content_type in inspected["artifacts"]:
