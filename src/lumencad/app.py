@@ -38,6 +38,12 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
             st.caption("Project ID")
             st.code(project_id, language=None)
             try:
+                revisions = store.list_revisions(
+                    principal.issuer, principal.subject, project_id
+                )
+                if revisions:
+                    st.caption(f"Project DNA · {len(revisions)} immutable revisions")
+                    st.caption(f"Latest revision · {revisions[-1]['id']}")
                 artifacts = store.list_artifacts(principal.issuer, principal.subject, project_id)
                 if not artifacts:
                     st.caption("No saved outputs.")
