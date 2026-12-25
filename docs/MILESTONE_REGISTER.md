@@ -129,3 +129,7 @@ This register preserves the milestones, decisions, and intended direction establ
 **Evidence anchors:** nanopore-driven DNA translocation; artificial DNA walkers; the 2026 artificial protein walker Tumbleweed; SMC-family DNA translocation/loop extrusion; and DNA mechanics in nanochannels. See the evidence register for bibliographic details and source links.
 
 **Current branch:** `research/lumen-dl1-dna-locomotion`.
+
+- Opened draft pull request **#14** against `test/durable-request-audit-recovery` for review; it is not merged.
+- Latest GitHub Actions query for `research/lumen-dl1-dna-locomotion` returned zero workflow runs. CI remains pending/unreported; local tests are not a substitute for repository CI.
+- Review link: https://github.com/jemeilljones74-blip/Googooo/pull/14
