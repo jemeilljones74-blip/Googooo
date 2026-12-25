@@ -356,3 +356,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - All probabilities and conditions are synthetic dimensionless software inputs. Position is counted in model steps; no physical time, distance, energy, biological prediction, or empirical validation is claimed.
 - Commits: simulator `647662dd08eff8b09662171bcb30393a1849c8e6`; tests `db6ed51be83b4985423adf877657d16d619cfe32`; documentation `686f030b89d7674c18ae183ee879fe25f0e9dee0`.
 - **Verification pending:** exact-head GitHub Actions run required before marking the milestone tested.
+
+
+### DL1.21 — parameter sensitivity and uncertainty mapping — 2026-12-25
+
+- Added `tools/dl1_sensitivity.py` for one-at-a-time parameter perturbation diagnostics, signed/absolute output changes, local elasticity where defined, and descriptive within-model ranking.
+- Added six tests for arithmetic, ranking, unknown parameters, duplicate parameter scenarios, output schema mismatches, and zero-baseline elasticity handling.
+- Added `docs/LUMEN-DL1/DL1.21_SENSITIVITY_MAPPING.md` documenting scope and limits.
+- This milestone does not perform probabilistic uncertainty propagation, global sensitivity analysis, parameter fitting, or biological causal inference. Results depend on the supplied model, baseline, output scale, and perturbation sizes.
+- Commits: engine `807f1d45e91b5ae1df3063a4401c9f8f1fa993eb`; tests `b55d5c54eb75c1237c08355a60e25765eb8ed41c`; documentation `6e71d2e8e6f3ba624dbc78ed0d003bbb23254891`.
+- Exact-head DL1 and CAD CI verification pending.
