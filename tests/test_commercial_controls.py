@@ -195,3 +195,37 @@ def test_project_request_store_rejects_invalid_status_transition(tmp_path):
     with pytest.raises(ValueError):
         store.transition("owner-a", request.request_id, "delivered")
     assert store.get("owner-a", request.request_id).status == "draft"
+
+
+def test_ui_download_wrapper_emits_hmac_audit_event(tmp_path, monkeypatch):
+    import json
+    from unittest.mock import patch
+
+    from lumencad import app
+    from lumencad.security import verify_audit_log
+
+    key = "test-audit-key-with-at-least-32-bytes-long"
+    log_path = tmp_path / "audit.jsonl"
+    monkeypatch.setenv("LUMEN_AUDIT_HMAC_KEY", key)
+    monkeypatch.setenv("LUMEN_AUDIT_LOG", str(log_path))
+    session = {
+        "lumencad_audit_issuer": "https://issuer.example.test/",
+        "lumencad_audit_subject": "subject-1",
+        "lumencad_audit_project_id": "project-1",
+    }
+    with patch.object(app.st, "session_state", session), patch.object(
+        app.st, "download_button", return_value=True
+    ) as download:
+        app._audited_download_button(
+            "Download model", b"STL bytes", "model.stl", "model/stl"
+        )
+        kwargs = download.call_args.kwargs
+        assert callable(kwargs["on_click"])
+        kwargs["on_click"](*kwargs["args"])
+
+    assert verify_audit_log(log_path, key)
+    event = json.loads(log_path.read_text(encoding="utf-8"))["event"]
+    assert event["action"] == "generated_artifact.download"
+    assert event["project_id"] == "project-1"
+    assert event["artifact_id"] == "model.stl"
+    assert event["size_bytes"] == len(b"STL bytes")
