@@ -345,3 +345,26 @@ The app also exposes an optional single-image visual mesh route through a separa
 The `lumencad.security` module provides upload filename normalization, image signature/size checks, SHA-256 file fingerprints, and an HMAC-linked JSONL audit chain. Supply `LUMEN_AUDIT_HMAC_KEY` from a deployment secret manager (minimum 32 bytes); never commit it or store it beside the log. The audit chain detects edits but is not immutable storage: production must export events to separately administered append-only/WORM storage.
 
 This is a security foundation, not a claim of a completed enterprise inventory vault. Before storing valuable inventory or confidential IP, deploy behind HTTPS and an identity provider with MFA, enforce least-privilege roles server-side, encrypt database/object storage and backups with managed keys, isolate production secrets, enable dependency/image scanning, rate limits, alerting, tested restores, and private repository access with branch protection and required reviews. Do not put passwords, API keys, recovery codes, or confidential asset records in Git.
+
+
+## LUMEN CAD v0.4 — geometry repair, metrology uncertainty, and STL verification
+
+The v0.4 workflow adds deterministic open-contour joining from JSON polyline inputs:
+
+```bash
+python -m lumencad.cli --out-dir output --join-segments segments.json --join-tolerance 2
+```
+
+Ambiguous endpoint branches are rejected. Gaps within the explicit tolerance are midpoint-snapped and reported; each resulting chain receives finite-coordinate, unique-vertex, area, and self-intersection checks. Every repair is a geometry edit and requires operator review.
+
+STL generation now renders the reviewed OpenSCAD profile and reopens the resulting STL with Open3D. The verification report records a SHA-256 digest, mesh counts, watertightness, edge-manifold status, and self-intersection. Install OpenSCAD and the geometry extra (`pip install -e ".[geometry]"`) on the machine running the export.
+
+Calibration uncertainty uses first-order propagation for independent reference-length and pixel-span standard uncertainties. A configurable coverage factor produces expanded uncertainty. Tolerance evaluation applies the guard-band rule:
+
+`absolute_error + expanded_uncertainty <= bilateral_tolerance`
+
+CLI options include `--reference-uncertainty-mm`, `--pixel-uncertainty-px`, `--uncertainty-coverage-factor`, `--nominal-mm`, `--measured-mm`, `--measured-pixels`, and `--tolerance-mm`.
+
+Backup restoration remains a separate-project import: archive entries, path safety, byte sizes, SHA-256 hashes, and optional Project DNA signatures are verified before import. The restore workflow creates a new project ID and does not overwrite the source project. Regression tests cover preservation of existing projects.
+
+Manufacturing qualification remains an evidence dossier screen only. Passing software tests, mesh topology checks, or calibration calculations does not establish material suitability, physical dimensional conformance, structural safety, regulatory compliance, or authorization to manufacture.
