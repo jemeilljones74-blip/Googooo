@@ -29,7 +29,7 @@ class LegacyObservation:
     steps: int
     legacy_displacement: float
     semantic: LegacySemantic
-    coordinate_specific_displacement: float | None
+    mode_specific_displacement_proxy: float | None
     velocity_proxy: float
     directionality: float
     energy_cost_proxy: float
@@ -64,17 +64,17 @@ _SEMANTICS: dict[str, tuple[LegacySemantic, bool, str]] = {
 def adapt_legacy_result(result: Result) -> LegacyObservation:
     """Name the legacy scalar's mode-specific meaning without cross-mode ranking."""
     try:
-        semantic, within_mode_comparable, interpretation = _SEMANTICS[result.mode]
+        semantic, _within_mode_comparable, interpretation = _SEMANTICS[result.mode]
     except KeyError as exc:
         raise ValueError(f"unsupported legacy mode: {result.mode}") from exc
 
-    coordinate_value = None if result.mode == "adaptive_toy" else result.displacement
+    mode_proxy = None if result.mode == "adaptive_toy" else result.displacement
     return LegacyObservation(
         mode=result.mode,
         steps=result.steps,
         legacy_displacement=result.displacement,
         semantic=semantic,
-        coordinate_specific_displacement=coordinate_value,
+        mode_specific_displacement_proxy=mode_proxy,
         velocity_proxy=result.velocity,
         directionality=result.directionality,
         energy_cost_proxy=result.energy_units,
