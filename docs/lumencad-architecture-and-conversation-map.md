@@ -44,7 +44,7 @@ flowchart TD
 | Multi-view reconstruction | `multiview.py` | Reconstruct from overlapping views and camera poses | Implemented code; depends on COLMAP and suitable source images |
 | Reconstruction pipeline | `pipeline.py` | Geometry processing and output generation | Implemented code; production accuracy/format QA pending |
 | Local persistence | SQLite + private filesystem blobs, `storage.py` | Local development/test persistence with owner-scoped reads | Implemented |
-| Cloud persistence | PostgreSQL + private S3-compatible object storage, `cloud_storage.py` | Hosted metadata and artifact persistence | Adapter implemented; live database/bucket connection and restore drill pending |
+| Cloud persistence | PostgreSQL + private S3-compatible object storage via boto3, `cloud_storage.py` | Hosted metadata and artifact persistence | Adapter implemented in this branch; live database/bucket connection and restore drill pending |
 | Project provenance | `project_dna.py` | Canonical manifests, artifact inventory digests, revision identity and lineage | Implemented |
 | Digital signatures | Ed25519 via `cryptography` | Sign and verify Project DNA manifests | Implemented; production key deployment/rotation verification pending |
 | Backup/restore | `backup.py` + app integration | ZIP validation, file-size limits, SHA-256 checks, signed-manifest verification, restore as a new project | Implemented; live round-trip drill pending |
@@ -102,6 +102,13 @@ The first Recovery Lab implementation is deliberately read-only.
 | Recovery audit against actual production data | Pending |
 | Railway staged configuration applied and deployment healthy | Not confirmed |
 | Production release / merge | Not performed |
+
+### Important integration discrepancies to reconcile
+
+- This working branch's `cloud_storage.py` uses boto3 and an S3-compatible endpoint. The existing draft PR description and some deployment notes describe Google Cloud Storage. These are not interchangeable configuration contracts; choose one provider and align code, environment variable names, IAM policy, tests, and runbook before merge.
+- The latest observed successful Railway deployment belongs to branch `main` at commit `112d8a4`; it does not prove this draft branch is deployed. The working branch remains PR #4, draft and unmerged.
+- A Cloudflare preview build for an earlier PR commit was reported failed and not deployed. Do not treat it as a production status or as validation of the current head.
+- Latest observed GitHub Actions: Project DNA tests run #17 (ID `51702470508`) is executing its test step; full CAD checks run #373 (ID `51702470596`) is still installing OpenSCAD. Neither has a completed result yet.
 
 ## 7. Recommended next validation sequence
 
