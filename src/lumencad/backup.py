@@ -7,6 +7,8 @@ import re
 import zipfile
 from io import BytesIO
 
+from lumencad.project_dna import canonical_json, sha256_hex, verify_manifest
+
 FORMAT = "LUMEN-CAD-project-backup-v1"
 MANIFEST_NAME = "LUMEN-CAD-backup-manifest.json"
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,119}$")
@@ -17,7 +19,7 @@ MAX_ARTIFACT_BYTES = 25 * 1024 * 1024
 MAX_ARTIFACTS = 100
 
 
-def inspect_backup(payload: bytes) -> dict:
+def inspect_backup(payload: bytes, trusted_public_key_b64: str | None = None) -> dict:
     """Validate archive structure, metadata, sizes and every artifact digest."""
     if not isinstance(payload, bytes) or not payload or len(payload) > MAX_ARCHIVE_BYTES:
         raise ValueError("Backup file is empty or exceeds the 50 MB upload limit.")
@@ -49,6 +51,37 @@ def inspect_backup(payload: bytes) -> dict:
         artifacts = manifest.get("artifacts")
         if not isinstance(project, dict) or not isinstance(artifacts, list):
             raise ValueError("Backup manifest is missing project or artifact metadata.")
+
+        dna_verified = False
+        project_dna = manifest.get("project_dna")
+        if project_dna is not None:
+            if not trusted_public_key_b64:
+                raise ValueError("This backup has a signed Project DNA manifest, but no trusted public key is configured.")
+            verify_manifest(project_dna, trusted_public_key_b64)
+            if project_dna.get("project", {}).get("id") != project.get("id"):
+                raise ValueError("Project DNA identity does not match the backup project.")
+            if project_dna.get("project", {}).get("title") != project.get("title"):
+                raise ValueError("Project DNA title does not match the backup project.")
+            dna_artifacts = project_dna.get("artifacts")
+            if not isinstance(dna_artifacts, list):
+                raise ValueError("Project DNA artifact inventory is invalid.")
+            if project_dna.get("artifact_set_sha256") != sha256_hex(canonical_json(dna_artifacts)):
+                raise ValueError("Project DNA artifact-set digest does not match.")
+            expected_dna = sorted(
+                [{"id": item.get("id"), "name": item.get("name"),
+                  "content_type": item.get("content_type"), "size_bytes": item.get("size_bytes"),
+                  "sha256": item.get("sha256")} for item in artifacts if isinstance(item, dict)],
+                key=lambda item: item["id"] or "",
+            )
+            actual_dna = sorted(
+                [{"id": item.get("id"), "name": item.get("name"),
+                  "content_type": item.get("content_type"), "size_bytes": item.get("size_bytes"),
+                  "sha256": item.get("sha256")} for item in dna_artifacts if isinstance(item, dict)],
+                key=lambda item: item["id"] or "",
+            )
+            if len(actual_dna) != len(dna_artifacts) or actual_dna != expected_dna:
+                raise ValueError("Project DNA artifact inventory does not match the backup manifest.")
+            dna_verified = True
         title = project.get("title")
         if not isinstance(title, str) or not title.strip() or len(title) > 140:
             raise ValueError("Backup project title is invalid.")
@@ -90,4 +123,4 @@ def inspect_backup(payload: bytes) -> dict:
 
         if set(names) != expected_names:
             raise ValueError("ZIP contains files not listed in the backup manifest.")
-        return {"title": title.strip(), "artifacts": restored, "artifact_count": len(restored)}
+        return {"title": title.strip(), "artifacts": restored, "artifact_count": len(restored), "dna_verified": dna_verified}
