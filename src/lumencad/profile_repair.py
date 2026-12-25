@@ -69,6 +69,10 @@ def join_open_contours(segments: Sequence[np.ndarray], tolerance_px: float = 2.0
             current_i, next_entry = next_endpoint
             entry_e = next_entry
         if chain is not None:
+            if next_endpoint == (start_i, start_e) and len(chain) >= 3:
+                closure = (chain[-1] + chain[0]) / 2.0
+                chain[0] = closure
+                chain[-1] = closure
             result.append(np.rint(chain).astype(np.int32))
     return result
 
