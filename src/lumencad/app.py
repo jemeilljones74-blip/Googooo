@@ -12,6 +12,7 @@ import numpy as np
 import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
+from lumencad.contour_review import build_contour_review, export_selected_contours
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload
@@ -433,25 +434,79 @@ def main() -> None:
                     st.info("Positive result: visible outline extraction succeeded. Metric scale is not yet calculated because no measured reference was supplied.")
                 st.write(f"**Extrusion depth:** {feedback['extrusion_depth_mm_user_input']} mm (user-selected input, not a measured result)")
                 st.write("**Scale status:**", manifest["calibration"]["status"])
-            st.image(str(output / "profile_preview.png"), caption="Detected contours overlaid on the source image — inspect for missed or false edges.", use_container_width=True)
-            st.caption("Generated vector profile is available as an SVG download; inspect it before using the extrusion script.")
-            st.download_button("Download SVG profile", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
-            st.download_button("Download OpenSCAD model", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
-            st.download_button("Download provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
+            review = build_contour_review(source, root / "contour-review", PipelineConfig(
+                canny_low=low, canny_high=high,
+                min_contour_area_px=float(min_area),
+                simplify_epsilon_px=float(simplify),
+                extrusion_mm=float(extrusion),
+                reference_pixels=float(ref_px) if ref_px is not None else None,
+                reference_mm=float(ref_mm) if ref_mm is not None else None,
+            ))
+            st.subheader("Operator contour review")
+            st.write("Review the numbered candidates and select only the outlines to include in the reviewed export. The software does not decide which contour is the true part boundary.")
+            st.image(review["preview_path"], caption="Numbered contour candidates — IDs are shown beside the detected outlines.", use_container_width=True)
+            labels = {
+                item["id"]: f"Contour {item['id']} · {item['area_px2']:.0f} px² · {item['vertex_count']} vertices"
+                for item in review["candidates"]
+            }
+            selected_ids = st.multiselect(
+                "Contours to include",
+                options=list(labels),
+                default=list(labels),
+                format_func=lambda item: labels[item],
+                key="lumencad_review_selected_contours",
+            )
+            reviewed_exports = None
+            if st.button("Apply selection and create reviewed CAD exports", type="primary", key="lumencad_apply_contour_review"):
+                try:
+                    reviewed_manifest = export_selected_contours(
+                        source, root / "reviewed-export", selected_ids,
+                        PipelineConfig(
+                            canny_low=low, canny_high=high,
+                            min_contour_area_px=float(min_area),
+                            simplify_epsilon_px=float(simplify),
+                            extrusion_mm=float(extrusion),
+                            reference_pixels=float(ref_px) if ref_px is not None else None,
+                            reference_mm=float(ref_mm) if ref_mm is not None else None,
+                        ),
+                    )
+                    reviewed_dir = root / "reviewed-export"
+                    st.success(f"Reviewed export created with {reviewed_manifest['selected_count']} selected contour(s).")
+                    st.image(str(reviewed_dir / "reviewed_profile_preview.png"), caption="Selected contours only.")
+                    st.download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
+                    st.download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
+                    st.download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
+                    reviewed_exports = [
+                        ("reviewed_profile.svg", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "image/svg+xml"),
+                        ("reviewed_profile.scad", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "text/plain"),
+                        ("reviewed_profile_preview.png", (reviewed_dir / "reviewed_profile_preview.png").read_bytes(), "image/png"),
+                        ("contour_review_manifest.json", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "application/json"),
+                    ]
+                except Exception as exc:
+                    st.error(f"Contour review export failed: {exc}")
+            st.caption("Automatic all-contour baseline outputs remain available for comparison; the reviewed exports above contain only the contours you selected.")
+            st.download_button("Download baseline SVG (all candidates)", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
+            st.download_button("Download baseline OpenSCAD model (all candidates)", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
+            st.download_button("Download baseline provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
             package = io.BytesIO()
             with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
                     archive.write(output / filename, arcname=filename)
+                if reviewed_exports:
+                    for filename, payload_bytes, _mime in reviewed_exports:
+                        archive.writestr(filename, payload_bytes)
             package_bytes = package.getvalue()
+            project_artifacts = [
+                ("profile.svg", (output / "profile.svg").read_bytes(), "image/svg+xml"),
+                ("profile.scad", (output / "profile.scad").read_bytes(), "text/plain"),
+                ("profile_preview.png", (output / "profile_preview.png").read_bytes(), "image/png"),
+                ("manifest.json", (output / "manifest.json").read_bytes(), "application/json"),
+                ("lumencad-project.zip", package_bytes, "application/zip"),
+            ]
+            if reviewed_exports:
+                project_artifacts.extend(reviewed_exports)
             project_id = _save_generated_project(
-                store, principal, "Image-to-profile CAD project",
-                [
-                    ("profile.svg", (output / "profile.svg").read_bytes(), "image/svg+xml"),
-                    ("profile.scad", (output / "profile.scad").read_bytes(), "text/plain"),
-                    ("profile_preview.png", (output / "profile_preview.png").read_bytes(), "image/png"),
-                    ("manifest.json", (output / "manifest.json").read_bytes(), "application/json"),
-                    ("lumencad-project.zip", package_bytes, "application/zip"),
-                ],
+                store, principal, "Image-to-profile CAD project", project_artifacts,
             )
             st.success(f"Saved project {project_id} to your private workspace.")
             st.download_button(
