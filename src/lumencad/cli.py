@@ -14,7 +14,7 @@ from .segmentation import run_sam2_segmentation
 from .mesh_validation import validate_triangle_mesh
 from .stl_export import export_stl_from_scad
 from .profile_repair import join_open_contours, validate_repaired_profile
-from .calibration_uncertainty import propagate_scale_uncertainty, evaluate_tolerance
+from .calibration_uncertainty import propagate_scale_uncertainty, propagate_dimension_uncertainty, evaluate_tolerance
 from .step_export import export_mesh_to_step
 from .geometry_analysis import analyze_mesh_geometry
 from .deviation_analysis import compare_registered_point_clouds
@@ -50,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--nominal-mm", type=float)
     parser.add_argument("--measured-mm", type=float)
     parser.add_argument("--measured-pixels", type=float, help="Pixel span corresponding to the measured dimension for uncertainty propagation")
+    parser.add_argument("--measured-pixel-uncertainty-px", type=float, default=0.0, help="Standard uncertainty of the target feature pixel-span measurement")
     parser.add_argument("--tolerance-mm", type=float)
     parser.add_argument("--single-image-3d", action="store_true",
                         help="Run optional Stable Fast 3D single-image mesh backend")
@@ -175,9 +176,13 @@ def main() -> None:
         if args.nominal_mm is not None or args.measured_mm is not None or args.tolerance_mm is not None:
             if None in (args.nominal_mm, args.measured_mm, args.measured_pixels, args.tolerance_mm):
                 raise SystemExit("Tolerance evaluation requires --nominal-mm, --measured-mm, and --tolerance-mm.")
+            dimension_u = propagate_dimension_uncertainty(
+                uncertainty, args.measured_pixels, args.measured_pixel_uncertainty_px,
+            )
+            result["dimension_uncertainty"] = dimension_u
             result["tolerance_evaluation"] = evaluate_tolerance(
                 args.measured_mm, args.nominal_mm, args.tolerance_mm,
-                uncertainty["expanded_uncertainty_mm_per_px"] * args.measured_pixels,
+                dimension_u["expanded_dimension_uncertainty_mm"],
             )
 
     if args.single_image_3d:
