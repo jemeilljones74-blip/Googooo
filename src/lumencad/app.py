@@ -241,9 +241,30 @@ def _calibration_sample_png() -> bytes:
     return encoded.tobytes()
 
 
+def _render_revenue_offers() -> None:
+    """Show the independent product offer ladder without implying checkout is live."""
+    st.sidebar.divider()
+    st.sidebar.header("LUMEN CAD plans")
+    st.sidebar.caption("Independent LUMEN CAD product offers")
+    with st.sidebar.expander("Explorer · Free"):
+        st.write("Evaluate the image-to-profile workflow and inspect candidate geometry.")
+    with st.sidebar.expander("Project Engineering Package · Paid"):
+        st.write("Reviewed project exports, provenance manifest, and downloadable engineering package.")
+        st.caption("Paid checkout is not yet enabled.")
+    with st.sidebar.expander("Studio · Subscription"):
+        st.write("Professional capacity and advanced workflows as released.")
+        st.caption("Subscription billing is not yet enabled.")
+    with st.sidebar.expander("Enterprise · Commercial"):
+        st.write("Team and commercial licensing, subject to feature availability and agreement.")
+        st.caption("Enterprise contracting is not yet enabled.")
+    st.info("LUMEN CAD paid plans are being prepared. No payment is collected in this release.")
+    st.caption("Image-derived geometry is not certified engineering data or manufacturing approval.")
+
+
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
+    _render_revenue_offers()
     store = ProjectStore.from_environment()
     if hasattr(store, "initialize_schema"):
         store.initialize_schema()
