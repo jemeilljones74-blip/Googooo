@@ -37,3 +37,14 @@ def test_profile_validator_detects_bow_tie():
     result = validate_repaired_profile([[0,0],[10,10],[0,10],[10,0]])
     assert not result["valid"]
     assert "self_intersection" in result["errors"]
+
+
+def test_closed_endpoint_loop_is_returned_with_closure_point():
+    joined = join_open_contours([
+        [[0, 0], [10, 0]],
+        [[10, 0], [10, 10]],
+        [[10, 10], [0, 10]],
+        [[0, 10], [0, 0]],
+    ], tolerance_px=0)
+    assert len(joined) == 1
+    assert np.array_equal(joined[0][0], joined[0][-1])
