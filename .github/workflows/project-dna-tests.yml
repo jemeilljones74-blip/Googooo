@@ -19,4 +19,4 @@ jobs:
       - name: Verify Project DNA and backup signatures
         env:
           PYTHONPATH: src
-        run: pytest -q tests/test_project_dna.py tests/test_backup.py
+        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py
