@@ -210,3 +210,11 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `tests/test_dl1_modular_runner.py` with five tests: coordinate separation, detach/block/reattach gating, deterministic replay, unsupported-event rejection, and output metadata.
 - The original five-mode simulator remains unchanged as the legacy baseline.
 - **Verification status:** implementation and tests committed; test execution and CI results pending. This is prescribed-event software integration, not autonomous biological adaptation or a validated molecular model.
+
+
+### LUMEN-DL1 CI defect and correction — 2026-12-25
+
+- The first dedicated DL1 Actions run exposed a Python syntax error in the Monte Carlo report metadata: escaped newline characters had been written literally into the dictionary source.
+- Corrected the malformed source in `tools/dl1_sensitivity_study.py` in commit `8568190b0f0385839c99df0f4405781b62e26fe0`.
+- A new dedicated DL1 test run was queued for the corrected commit. Its result is pending; do not treat the correction as verified until that run completes.
+- The earlier failure is retained in the audit trail rather than overwritten or described as a successful test.
