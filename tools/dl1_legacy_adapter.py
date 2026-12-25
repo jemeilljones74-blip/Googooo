@@ -9,7 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from dl1_locomotion_sim import Result
+try:  # package import in tests; script-style fallback for direct execution
+    from .dl1_locomotion_sim import Result
+except ImportError:  # pragma: no cover - exercised by script-style environments
+    from dl1_locomotion_sim import Result
 
 LegacySemantic = Literal[
     "polymer_displacement_proxy",
