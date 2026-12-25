@@ -557,6 +557,7 @@ def main() -> None:
                         st.error(f"Calibration failed: {exc}")
             reviewed_exports = None
             stl_artifacts = []
+            include_stl = st.checkbox("Generate and verify STL with reviewed exports", value=True, key="lumencad_include_stl")
             if st.button("Apply selection and create reviewed CAD exports", type="primary", key="lumencad_apply_contour_review"):
                 try:
                     reviewed_manifest = export_selected_contours(
@@ -572,10 +573,7 @@ def main() -> None:
                     )
                     reviewed_dir = root / "reviewed-export"
                     st.success(f"Reviewed export created with {reviewed_manifest['selected_count']} selected contour(s).")
-                    st.image(str(reviewed_dir / "reviewed_profile_preview.png"), caption="Selected contours only.")
-                    st.download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
-                    st.download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
-                    if st.button("Generate and verify reviewed STL", key="lumencad_export_stl"):
+                    if include_stl:
                         try:
                             stl_report = export_stl_from_scad(
                                 reviewed_dir / "reviewed_profile.scad",
@@ -583,14 +581,17 @@ def main() -> None:
                             )
                             st.success("STL generated and reopened for mesh verification.")
                             st.json(stl_report)
-                            st.download_button("Download verified STL", (reviewed_dir / "reviewed_profile.stl").read_bytes(), "reviewed_profile.stl", "model/stl", key="reviewed-stl")
-                            st.download_button("Download STL verification report", (reviewed_dir / "reviewed_profile.verification.json").read_bytes(), "reviewed_profile.verification.json", "application/json", key="reviewed-stl-report")
                             stl_artifacts.extend([
                                 ("reviewed_profile.stl", (reviewed_dir / "reviewed_profile.stl").read_bytes(), "model/stl"),
                                 ("reviewed_profile.verification.json", (reviewed_dir / "reviewed_profile.verification.json").read_bytes(), "application/json"),
                             ])
                         except Exception as exc:
-                            st.error(f"STL generation or verification failed: {exc}")
+                            st.warning(f"STL generation/verification unavailable: {exc}. SVG and OpenSCAD exports remain available.")
+                    st.image(str(reviewed_dir / "reviewed_profile_preview.png"), caption="Selected contours only.")
+                    st.download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
+                    st.download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
+                    for artifact_name, artifact_bytes, artifact_type in stl_artifacts:
+                        st.download_button(f"Download {artifact_name}", artifact_bytes, artifact_name, artifact_type, key=f"reviewed-{artifact_name}")
                     st.download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
                     reviewed_exports = [
                         ("reviewed_profile.svg", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "image/svg+xml"),
