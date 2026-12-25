@@ -546,3 +546,14 @@ This register preserves the milestones, decisions, and intended direction establ
 - Commits: sensitivity runner `7d36998373d4d0dab0c040e5f42581ea6fe22f0a`; tests `9fe775a7ae0cf12847e4d14b49b5d66da1a4df53`; documentation `f1332483187f54e293dd1ef4e7102efb5f17e01a`.
 - All rates and multipliers remain explicit simulation inputs. Percentiles are descriptive rather than confidence intervals. No wet-lab experiment, experimental calibration, autonomous adaptation, or biological discovery is claimed. Exact-head DL1 and CAD workflow verification required.
 
+
+
+### DL1.37 reaction competition — 2026-12-25
+
+- Added `tools/dl1_dna_walker_competition.py`, a separate branching continuous-time Markov model using competing outgoing reaction hazards and hazard-proportional event selection. DL1.35's serial model remains unchanged.
+- Modeled two alternative foothold-recognition routes, route-specific strand displacement/release/reattachment, off-pathway attachment followed by detachment, and detachment from attached or recognized states.
+- Route-specific position increments are explicit abstract bookkeeping inputs. Event logs preserve the state, selected reaction, selected hazard, and total competing hazard.
+- Added `tests/test_dl1_dna_walker_competition.py` for seeded replay, legal transition paths, route competition, off-pathway failure, route-specific displacement, zero-hazard handling, invalid inputs, and event-limit protection.
+- Added `docs/LUMEN-DL1/DL1.37_DNA_WALKER_REACTION_COMPETITION.md` defining the state network, Gillespie-style competing-hazard equations, output interpretation, and experimental evidence gate.
+- Engine commit: `d874d152e50e65d05cc82edf30b9d54a1dbd3023`; initial test commit: `318f37a91ee9653f26507fdc0455398ae74c27ab`; test assertion refinement: `27d42ee8c41788418f58347b4c50a37d41604c73`; report commit: `4202edafb7921a069ff6345b40c4c1401db8c3d0`.
+- All rate constants remain explicit illustrative inputs. No DNA sequence-specific calibration, wet-lab experiment, biological validation, autonomous adaptation, or new biological discovery is claimed. Exact-head CI is required before verification.
