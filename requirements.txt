@@ -5,3 +5,4 @@ streamlit[auth]>=1.45
 psycopg[binary]>=3.2
 boto3>=1.35
 cryptography>=42.0
+open3d>=0.18
