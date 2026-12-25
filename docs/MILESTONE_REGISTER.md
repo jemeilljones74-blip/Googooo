@@ -133,3 +133,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Opened draft pull request **#14** against `test/durable-request-audit-recovery` for review; it is not merged.
 - Latest GitHub Actions query for `research/lumen-dl1-dna-locomotion` returned zero workflow runs. CI remains pending/unreported; local tests are not a substitute for repository CI.
 - Review link: https://github.com/jemeilljones74-blip/Googooo/pull/14
+
+
+### LUMEN-DL1 Monte Carlo comparison continuation — 2026-12-25
+
+- Added `tools/dl1_sensitivity_study.py` to run repeatable multi-seed comparisons across all five abstract simulator modes and report mean, sample standard deviation, minimum, and maximum for displacement, velocity, directionality, detachments, illustrative energy units, and adaptive switches.
+- Added `tests/test_dl1_sensitivity_study.py` for output coverage, fixed-seed reproducibility, and invalid-input rejection.
+- Added `docs/LUMEN-DL1/MONTE_CARLO_PROTOCOL.md` defining the run protocol and interpretation limits.
+- Outputs are dimensionless simulator values. The energy field is an arbitrary cost proxy, not joules or ATP/free-energy accounting. The adaptive controller's environment switches are prescribed, not autonomous biological adaptation.
+- Local execution and CI for these new files have not yet been independently confirmed. GitHub Actions lookup for the newest commit returned no runs at this checkpoint.
+- No wet-lab activity, production deployment, or biological validation is claimed.
