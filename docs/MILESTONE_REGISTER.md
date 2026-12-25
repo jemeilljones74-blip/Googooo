@@ -193,3 +193,11 @@ This register preserves the milestones, decisions, and intended direction establ
 - Protein motor/walker position is tracked separately from DNA contour displacement; neither is silently treated as DNA center-of-mass movement.
 - The original five-mode simulator was not changed; compatibility integration and baseline comparison remain pending.
 - **Verification status:** code and tests committed; the seven new tests have not yet been executed in this checkpoint. No CI result, calibration, physical validation, or biological performance claim is made.
+
+
+### LUMEN-DL1 CI activation — 2026-12-25
+
+- Added `.github/workflows/lumen-dl1-tests.yml` to run the DL1-focused unittest suite on pushes, pull requests, and manual dispatch.
+- A pull-request CI run was observed for head commit `1283016a1e0b988dae317128a10a285a126d0df9`, using the repository's existing LUMEN CAD checks workflow. At last inspection, the job was in progress at OpenSCAD installation; unit tests had not started. This is not yet a pass/fail result for the DL1 test suite.
+- The dedicated DL1 workflow has been committed but its independent execution has not yet been confirmed.
+- No merge or release action taken.
