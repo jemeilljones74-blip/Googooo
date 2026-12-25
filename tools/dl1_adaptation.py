@@ -73,7 +73,8 @@ def simulate_adaptation(graph: dict[str, list[str]], start: str, goal: str, *,
     for tick in range(1, max_ticks + 1):
         blocked.update(schedule.get(tick, set()))
         replanned = False
-        if adaptive:
+        environment_changed = bool(schedule.get(tick, set()))
+        if adaptive and environment_changed:
             new_route = _shortest_path(graph, position, goal, blocked)
             if new_route != planned_route:
                 planned_route = list(new_route) if new_route else None
