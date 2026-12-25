@@ -517,3 +517,22 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.34_EXPERIMENTAL_EVIDENCE_COMPARISON.md` describing source-level findings, missing metadata, provenance requirements, and next validation steps.
 - Commits: evidence registry `35ca2bc402181eb2f5ef8985fbc77273b56b918b`; comparator `baf23491259e0ba5a72e9850cbee893596802d5d`; tests `a13a1608942c92842a3d2a5ffa8a24eab7a2427f`; documentation `e257b2c27f92669bfac00bf3f168cbbf4ee5b34f`.
 - Records are abstract-level curated metadata with partial condition coverage. No raw-data extraction, parameter calibration, cross-study pooling, model validation, or new biological discovery is claimed. Exact-head CI pending.
+
+### DL1.34 — CI regression correction — 2026-12-25
+
+- Exact-head CI identified one shared test defect: the cross-mechanism test requested an observable absent from one record, while the comparator validated observable presence before rejecting different mechanism classes.
+- Corrected the comparator to reject cross-mechanism pooling first; observable presence is then required for comparisons within the same mechanism class.
+- Corrected regression coverage so cross-mechanism rejection and same-mechanism missing-observable rejection are tested independently.
+- Commits: comparator fix `27014084d54ff4eeee8077f7cf1edb463af068af`; tests `0ccb719dc4f389cd8403c9de19524ef5b9c12360`.
+- The two original exact-head workflows failed because of this one test error; replacement exact-head workflows must pass before DL1.34 is marked verified.
+
+### DL1.35 — DNA walker reaction & adaptation engine — 2026-12-25
+
+- Added `tools/dl1_dna_walker_reactions.py`, a separate serial continuous-time Markov model for initial attachment, foothold recognition, strand displacement, release, and reattachment.
+- Added explicit reaction-rate inputs in s^-1 and piecewise-constant environmental multipliers, allowing controlled evaluation of condition-dependent transition probabilities and waiting times.
+- The model records event time, reaction, state transition, environment label, effective rate, and abstract track position. A reattachment increments the abstract position by one step.
+- Added ten automated tests covering reaction order, initially attached behavior, seeded replay, environmental switching, blocked transitions, exponential event probability, zero-duration behavior, and invalid inputs.
+- Added `docs/LUMEN-DL1/DL1.35_DNA_WALKER_REACTION_ADAPTATION_ENGINE.md` documenting equations, state transitions, assumptions, limits, and the held-out validation gate.
+- Commits: engine `b950be5692a447fde708ef0e544fb4c5a3cf9c2d`, corrective transition update `317008a9c2b57d5e7b86c3f7585235e7432789cd`; tests `bd52410a693413853a71ad161e23eb0a71d08b71`; documentation `49c68c46e57e16dcc0f3aa12c887b5d647eba1e2`.
+- Rates and environmental multipliers are explicit illustrative inputs, not extracted or calibrated biological values. The model is not molecular dynamics, detailed sequence-level strand-displacement kinetics, autonomous learning, or biological validation. Exact-head DL1 and CAD workflows must pass before this increment is marked CI-verified.
+
