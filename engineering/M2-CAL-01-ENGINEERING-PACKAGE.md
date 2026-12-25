@@ -15,11 +15,11 @@ A non-powered planar calibration coupon to exercise image-to-profile reconstruct
 | Thickness | 8 mm |
 | Four corner holes | Ø6 mm |
 | Corner-hole center offsets | 12 mm from adjacent edges |
-| Central hole | Ø12 mm |
+| Central hole | Ø12 mm at (0, 0) |
 | Obround slot | 24 × 6 mm |
-| Slot center | (0, 0) |
+| Slot center | (0, 20) mm; slot axis parallel to X |
 
-Parametric source: M2-CAL-01.scad. These are proposed concept dimensions, not measured or supplier-confirmed values and not released manufacturing dimensions.
+The slot is intentionally offset from the central hole so the two internal features remain distinct for image-recognition and contour-classification tests. Parametric source: M2-CAL-01.scad. These are proposed concept dimensions, not measured or supplier-confirmed values and not released manufacturing dimensions.
 
 ## 3. Proposed datums and inspection
 - Datum A: primary broad face, established by inspection fixture.
