@@ -497,18 +497,21 @@ def main() -> None:
             with st.expander("Calibration uncertainty and dimensional tolerance"):
                 st.write("Enter standard uncertainties for the physical reference and pixel-span measurement. The app propagates independent uncertainties and applies a conservative guard band.")
                 u1, u2, u3 = st.columns(3)
-                ref_u = u1.number_input("Reference standard uncertainty (mm)", min_value=0.0, value=0.05, step=0.01, key="lumencad_ref_uncertainty")
+                unc_ref_mm = u1.number_input("Reference length (mm)", min_value=0.001, value=10.0, step=0.1, key="lumencad_unc_ref_mm")
+                unc_ref_px = u1.number_input("Reference span (px)", min_value=0.001, value=100.0, step=1.0, key="lumencad_unc_ref_px")
+                ref_u = u2.number_input("Reference standard uncertainty (mm)", min_value=0.0, value=0.05, step=0.01, key="lumencad_ref_uncertainty")
                 px_u = u2.number_input("Pixel-span standard uncertainty (px)", min_value=0.0, value=0.5, step=0.1, key="lumencad_pixel_uncertainty")
                 coverage = u3.number_input("Coverage factor k", min_value=0.1, value=2.0, step=0.1, key="lumencad_uncertainty_k")
+                dimension_px = u3.number_input("Dimension span being checked (px)", min_value=0.001, value=100.0, step=1.0, key="lumencad_dimension_px")
                 n1, n2, n3 = st.columns(3)
                 nominal = n1.number_input("Nominal dimension (mm)", min_value=0.0, value=10.0, step=0.1, key="lumencad_nominal_mm")
                 measured = n2.number_input("Measured dimension (mm)", min_value=0.0, value=10.0, step=0.1, key="lumencad_measured_mm")
                 tolerance = n3.number_input("Bilateral tolerance (mm)", min_value=0.0, value=0.1, step=0.01, key="lumencad_tolerance_mm")
                 if st.button("Evaluate uncertainty and tolerance", key="lumencad_uncertainty_eval"):
                     try:
-                        result_u = propagate_scale_uncertainty(mm1, px1, ref_u, px_u, coverage)
+                        result_u = propagate_scale_uncertainty(unc_ref_mm, unc_ref_px, ref_u, px_u, coverage)
                         st.json(result_u)
-                        expanded_dimension_u = result_u["expanded_uncertainty_mm_per_px"] * px1
+                        expanded_dimension_u = result_u["expanded_uncertainty_mm_per_px"] * dimension_px
                         decision = evaluate_tolerance(measured, nominal, tolerance, expanded_dimension_u)
                         st.json(decision)
                         if decision["within_tolerance_with_guard_band"]:
