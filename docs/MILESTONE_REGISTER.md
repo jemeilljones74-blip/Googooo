@@ -300,3 +300,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added four tests covering deterministic summaries, one-seed interval suppression, per-cell/per-strategy separation, and invalid-input rejection.
 - Analysis commit: `a0074bf664487e42a1d29fb61719ac7d378c869b`; test commit: `cb0ba829c0670b725f57081ea6af4bac6b5ac444`.
 - Bootstrap intervals describe only variation among supplied toy-model seed replicates; they are not calibrated biological or population-level intervals. Exact-head CI pending.
+
+
+### DL1.15 evidence-grounded molecular locomotion mechanism registry — 2026-12-25
+
+- Added `tools/dl1_mechanism_registry.py`, a qualitative catalog of synthetic DNA strand-displacement walkers, enzyme-fueled DNA walkers, biological protein motors, and DNA-programmed protein-motor hybrids.
+- Comparison dimensions: track, attachment cycle, energy source, directionality source, detachment risk, and autonomy. The comparison API explicitly does not rank unlike mechanism families.
+- Added four tests for unique mechanism identifiers, evidence fields, qualitative comparison, and rejection of unknown identifiers.
+- Engine commit: `15d2ae3bdbee39d953933c66d61b13e81a9d81d7`; test commit: `b1e7c0eac475814190f61c36cba6a7e86340c9e6`.
+- Literature basis includes Zhang & Liu (2024), Yildiz (2025), Pan et al. (2015), and the 2016 *Chemical Reviews* article on artificial molecular machines.
+- This is a literature synthesis, not a new experimental discovery or a validated molecular simulation. Exact-head CI pending.
