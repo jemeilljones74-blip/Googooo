@@ -30,9 +30,13 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
     if not projects:
         st.sidebar.caption("No saved projects yet.")
     for project in projects[:30]:
-        with st.sidebar.expander(project["title"], expanded=False):
+        project_id = str(project["id"])
+        with st.sidebar.expander(f"{project['title']} · {project_id[:8]}", expanded=False):
+            st.caption(f"Created: {project.get('created_at', 'timestamp unavailable')}")
+            st.caption("Project ID")
+            st.code(project_id, language=None)
             try:
-                artifacts = store.list_artifacts(principal.issuer, principal.subject, project["id"])
+                artifacts = store.list_artifacts(principal.issuer, principal.subject, project_id)
                 if not artifacts:
                     st.caption("No saved outputs.")
                 for artifact in artifacts:
@@ -46,8 +50,13 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                         mime=metadata["content_type"],
                         key=f"saved-{metadata['id']}",
                     )
+                    st.success(
+                        f"Integrity verified · {metadata['size_bytes']:,} bytes"
+                    )
+                    st.caption("SHA-256")
+                    st.code(metadata["sha256"], language=None)
             except (PermissionError, OSError, IOError) as exc:
-                st.error(f"Saved project could not be opened: {exc}")
+                st.error(f"Saved project could not be opened or verified: {exc}")
 
 
 def _calibration_sample_png() -> bytes:
