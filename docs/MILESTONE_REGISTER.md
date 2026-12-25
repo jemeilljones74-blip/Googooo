@@ -366,3 +366,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - This milestone does not perform probabilistic uncertainty propagation, global sensitivity analysis, parameter fitting, or biological causal inference. Results depend on the supplied model, baseline, output scale, and perturbation sizes.
 - Commits: engine `807f1d45e91b5ae1df3063a4401c9f8f1fa993eb`; tests `b55d5c54eb75c1237c08355a60e25765eb8ed41c`; documentation `6e71d2e8e6f3ba624dbc78ed0d003bbb23254891`.
 - Exact-head DL1 and CAD CI verification pending.
+
+
+### DL1.22 — molecular navigation and directional intelligence — 2026-12-25
+
+- Added `tools/dl1_navigation.py` with graph validation, breadth-first shortest-path selection, blocked-node handling, preferred-next tracking, and reroute reporting.
+- Added six tests covering shortest route, obstacle rerouting, preference use, preference failure, unreachable goals, and invalid graph edges.
+- Added `docs/LUMEN-DL1/DL1.22_NAVIGATION_MODEL.md` defining the abstract graph model and strict physical interpretation limits.
+- This is an abstract graph-algorithm prototype only. Nodes and edges are not molecular positions, binding energies, measured rates, or observed trajectories. No biological navigation claim is made.
+- Commits: engine `69600537dbd2eb556e7f647e40df781eeda1471e`; tests `7046585e366859dc59303de67ffa6a2260e53fbc`; documentation `a20a163f24d201fd53d23a80450d3f5ef1eb113f`.
+- Exact-head DL1 and CAD CI verification pending.
