@@ -2,9 +2,8 @@ name: LUMEN CAD checks
 
 on:
   push:
-    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24]
+    branches: [main, feature/lumencad-revenue-foundation, feature/lumencad-commercial-controls, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24]
   pull_request:
-    branches: [main]
 
 jobs:
   test:

@@ -22,9 +22,9 @@ from lumencad.calibration_uncertainty import propagate_scale_uncertainty, propag
 from lumencad.stl_export import export_stl_from_scad
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
-from lumencad.security import validate_image_upload
+from lumencad.security import validate_image_upload, append_audit_event
 from lumencad.auth import require_authenticated_user
-from lumencad.storage import ProjectStore
+from lumencad.storage import ProjectStore, owner_key
 from lumencad.backup import inspect_backup
 from lumencad.project_dna import build_manifest, sign_manifest
 from lumencad.recovery import run_recovery_audit
@@ -37,7 +37,50 @@ def _save_generated_project(store: ProjectStore, principal, title: str, artifact
     return project_id
 
 
+
+def _record_download_event(event: dict) -> None:
+    """Record a download click without storing artifact bytes or secrets."""
+    key = os.environ.get("LUMEN_AUDIT_HMAC_KEY")
+    if not key or len(key.encode("utf-8")) < 32:
+        st.session_state["lumencad_audit_warning"] = (
+            "Download audit logging is not configured. Set a 32+ byte "
+            "LUMEN_AUDIT_HMAC_KEY in the deployment secret manager."
+        )
+        return
+    audit_path = Path(os.environ.get("LUMEN_AUDIT_LOG", ".lumencad-data/audit.jsonl"))
+    append_audit_event(audit_path, event, key)
+
+
+
+def _audited_download_button(label, data, *args, **kwargs):
+    """Wrap every UI download with integrity metadata and an audit callback."""
+    import hashlib
+
+    if "on_click" not in kwargs:
+        payload = data.encode("utf-8") if isinstance(data, str) else bytes(data)
+        issuer = st.session_state.get("lumencad_audit_issuer", "")
+        subject = st.session_state.get("lumencad_audit_subject", "")
+        if issuer and subject:
+            file_name = kwargs.get("file_name")
+            if file_name is None and args:
+                file_name = args[0]
+            artifact_name = str(file_name or kwargs.get("key") or label)[:160]
+            kwargs["on_click"] = _record_download_event
+            kwargs["args"] = ({
+                "action": "generated_artifact.download",
+                "actor_owner_key": owner_key(issuer, subject),
+                "project_id": st.session_state.get("lumencad_audit_project_id", "generated-output"),
+                "artifact_id": artifact_name,
+                "sha256": hashlib.sha256(payload).hexdigest(),
+                "size_bytes": len(payload),
+                "outcome": "authorized",
+            },)
+    return st.download_button(label, data, *args, **kwargs)
+
+
 def _render_saved_projects(store: ProjectStore, principal) -> None:
+    if st.session_state.get("lumencad_audit_warning"):
+        st.sidebar.warning(st.session_state["lumencad_audit_warning"])
     projects = store.list_projects(principal.issuer, principal.subject)
     if not projects:
         st.sidebar.caption("No saved projects yet.")
@@ -82,12 +125,22 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                                 "sha256": metadata["sha256"],
                                 "integrity": "verified",
                             })
-                            st.download_button(
+                            _audited_download_button(
                                 f"Download {metadata['display_name']}",
                                 payload,
                                 file_name=metadata["display_name"],
                                 mime=metadata["content_type"],
                                 key=f"saved-{metadata['id']}",
+                                on_click=_record_download_event,
+                                args=({
+                                    "action": "artifact.download",
+                                    "actor_owner_key": owner_key(principal.issuer, principal.subject),
+                                    "project_id": project_id,
+                                    "artifact_id": metadata["id"],
+                                    "sha256": metadata["sha256"],
+                                    "size_bytes": metadata["size_bytes"],
+                                    "outcome": "authorized",
+                                },),
                             )
                             st.success(
                                 f"Integrity verified · {metadata['size_bytes']:,} bytes"
@@ -114,13 +167,25 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                             "LUMEN-CAD-backup-manifest.json",
                             __import__("json").dumps(backup_manifest, indent=2),
                         )
-                    st.download_button(
+                    backup_bytes = backup.getvalue()
+                    import hashlib
+                    _audited_download_button(
                         "Download complete project backup (.zip)",
-                        backup.getvalue(),
+                        backup_bytes,
                         file_name=f"lumencad-{project_id}.zip",
                         mime="application/zip",
                         key=f"backup-{project_id}",
                         type="primary",
+                        on_click=_record_download_event,
+                        args=({
+                            "action": "project.backup.download",
+                            "actor_owner_key": __import__("lumencad.storage", fromlist=["owner_key"]).owner_key(principal.issuer, principal.subject),
+                            "project_id": project_id,
+                            "artifact_id": "project-backup",
+                            "sha256": hashlib.sha256(backup_bytes).hexdigest(),
+                            "size_bytes": len(backup_bytes),
+                            "outcome": "authorized",
+                        },),
                     )
             except (PermissionError, OSError, IOError) as exc:
                 st.error(f"Saved project could not be opened or verified: {exc}")
@@ -221,6 +286,16 @@ def _render_recovery_lab(store: ProjectStore, principal) -> None:
             file_name="lumencad-recovery-audit.json",
             mime="application/json",
             key="lumencad_recovery_report_download",
+            on_click=_record_download_event,
+            args=({
+                "action": "recovery_report.download",
+                "actor_owner_key": owner_key(principal.issuer, principal.subject),
+                "project_id": "recovery-audit",
+                "artifact_id": "lumencad-recovery-audit.json",
+                "sha256": __import__("hashlib").sha256(json.dumps(report, indent=2).encode("utf-8")).hexdigest(),
+                "size_bytes": len(json.dumps(report, indent=2).encode("utf-8")),
+                "outcome": "authorized",
+            },),
         )
 
 
@@ -261,14 +336,97 @@ def _render_revenue_offers() -> None:
     st.caption("Image-derived geometry is not certified engineering data or manufacturing approval.")
 
 
+def _render_project_requests(store, principal) -> None:
+    """Create and track non-financial project requests in the authenticated owner's workspace."""
+    import os
+    from lumencad.commercial import OFFER_CATALOG, ProjectRequest, ProjectRequestStore
+
+    db_path = os.environ.get(
+        "LUMENCAD_REQUESTS_DB",
+        str(Path(os.environ.get("LUMENCAD_DATA_DIR", ".lumencad-data")) / "project-requests.sqlite3"),
+    )
+    request_store = ProjectRequestStore(db_path)
+    owner = owner_key(principal.issuer, principal.subject)
+    with st.sidebar.expander("Project requests", expanded=False):
+        projects = store.list_projects(principal.issuer, principal.subject)
+        if not projects:
+            st.caption("Save a project before creating a request.")
+        else:
+            project_options = {
+                f"{item.get('title', 'Untitled')} · {str(item['id'])[:8]}": str(item["id"])
+                for item in projects
+            }
+            selected_label = st.selectbox("Workspace project", list(project_options), key="request_project")
+            offer_options = {
+                f"{offer.name} — {offer.availability.replace('_', ' ')}": key
+                for key, offer in OFFER_CATALOG.items()
+            }
+            selected_offer = st.selectbox("Request type", list(offer_options), key="request_offer")
+            deliverables_text = st.text_area(
+                "Requested deliverables (one per line)",
+                value="reviewed_profile.scad",
+                key="request_deliverables",
+            )
+            scope = st.text_area("Scope notes", key="request_scope")
+            if st.button("Create project request", key="create_project_request"):
+                deliverables = tuple(line.strip() for line in deliverables_text.splitlines() if line.strip())
+                try:
+                    request = ProjectRequest.create(
+                        owner_key=owner,
+                        project_id=project_options[selected_label],
+                        offer_key=offer_options[selected_offer],
+                        deliverables=deliverables,
+                        scope_summary=scope,
+                    )
+                    request_store.create(request)
+                    st.success(f"Request created: {request.request_id[:8]}")
+                except (ValueError, PermissionError) as exc:
+                    st.error(str(exc))
+        requests = request_store.list_for_owner(owner)
+        if requests:
+            st.caption("Your recent requests")
+            for request in requests[:20]:
+                with st.container(border=True):
+                    st.write(f"**{OFFER_CATALOG[request.offer_key].name}** · {request.status}")
+                    st.caption(f"Project {request.project_id[:8]} · Request {request.request_id[:8]}")
+                    st.caption(", ".join(request.deliverables))
+                    st.caption(f"Updated {request.updated_at}")
+                    allowed = {
+                        "draft": ["submitted", "cancelled"],
+                        "submitted": ["accepted", "cancelled"],
+                        "accepted": ["in_progress", "cancelled"],
+                        "in_progress": ["delivered", "cancelled"],
+                        "delivered": [],
+                        "cancelled": [],
+                    }[request.status]
+                    if allowed:
+                        next_status = st.selectbox(
+                            "Update status",
+                            ["(no change)"] + allowed,
+                            key=f"request_status_{request.request_id}",
+                        )
+                        if next_status != "(no change)" and st.button(
+                            "Apply status", key=f"apply_request_status_{request.request_id}"
+                        ):
+                            try:
+                                request_store.transition(owner, request.request_id, next_status)
+                                st.rerun()
+                            except (ValueError, PermissionError) as exc:
+                                st.error(str(exc))
+        st.caption("Requests track work only. They do not collect payment or grant paid access.")
+
+
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
+    st.session_state["lumencad_audit_issuer"] = principal.issuer
+    st.session_state["lumencad_audit_subject"] = principal.subject
     _render_revenue_offers()
     store = ProjectStore.from_environment()
     if hasattr(store, "initialize_schema"):
         store.initialize_schema()
     _render_saved_projects(store, principal)
+    _render_project_requests(store, principal)
     _render_backup_restore(store, principal)
     _render_recovery_lab(store, principal)
     if isinstance(store, ProjectStore):
@@ -342,7 +500,7 @@ def main() -> None:
                             [("lumen-multiview-reconstruction.zip", package_bytes, "application/zip")],
                         )
                         st.success(f"Saved project {project_id} to your private workspace.")
-                        st.download_button(
+                        _audited_download_button(
                             "Download multi-view reconstruction package",
                             package_bytes,
                             "lumen-multiview-reconstruction.zip",
@@ -412,7 +570,7 @@ def main() -> None:
                         [("lumen-single-image-inferred.glb", mesh_bytes, "model/gltf-binary")],
                     )
                     st.success(f"Saved project {project_id} to your private workspace.")
-                    st.download_button("Download inferred GLB mesh", mesh_bytes, "lumen-single-image-inferred.glb", "model/gltf-binary")
+                    _audited_download_button("Download inferred GLB mesh", mesh_bytes, "lumen-single-image-inferred.glb", "model/gltf-binary")
             except Exception as exc:
                 st.error(f"Single-image 3D inference failed: {exc}")
                 st.info("Install the Stable Fast 3D backend, its model weights, and a compatible PyTorch environment on the machine running LUMEN CAD.")
@@ -560,7 +718,7 @@ def main() -> None:
                             "manual_review_required": True,
                         }
                         st.json(repair_report)
-                        st.download_button("Download contour repair report", json.dumps(repair_report, indent=2), "contour-repair-report.json", "application/json", key="lumencad_repair_report_download")
+                        _audited_download_button("Download contour repair report", json.dumps(repair_report, indent=2), "contour-repair-report.json", "application/json", key="lumencad_repair_report_download")
                     except Exception as exc:
                         st.error(f"Contour joining/repair rejected: {exc}")
             with st.expander("Multi-reference dimensional calibration"):
@@ -611,11 +769,11 @@ def main() -> None:
                         except Exception as exc:
                             st.warning(f"STL generation/verification unavailable: {exc}. SVG and OpenSCAD exports remain available.")
                     st.image(str(reviewed_dir / "reviewed_profile_preview.png"), caption="Selected contours only.")
-                    st.download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
-                    st.download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
+                    _audited_download_button("Download reviewed SVG", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "reviewed_profile.svg", "image/svg+xml", key="reviewed-svg")
+                    _audited_download_button("Download reviewed OpenSCAD model", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "reviewed_profile.scad", "text/plain", key="reviewed-scad")
                     for artifact_name, artifact_bytes, artifact_type in stl_artifacts:
-                        st.download_button(f"Download {artifact_name}", artifact_bytes, artifact_name, artifact_type, key=f"reviewed-{artifact_name}")
-                    st.download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
+                        _audited_download_button(f"Download {artifact_name}", artifact_bytes, artifact_name, artifact_type, key=f"reviewed-{artifact_name}")
+                    _audited_download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
                     reviewed_exports = [
                         ("reviewed_profile.svg", (reviewed_dir / "reviewed_profile.svg").read_bytes(), "image/svg+xml"),
                         ("reviewed_profile.scad", (reviewed_dir / "reviewed_profile.scad").read_bytes(), "text/plain"),
@@ -626,9 +784,9 @@ def main() -> None:
                 except Exception as exc:
                     st.error(f"Contour review export failed: {exc}")
             st.caption("Automatic all-contour baseline outputs remain available for comparison; the reviewed exports above contain only the contours you selected.")
-            st.download_button("Download baseline SVG (all candidates)", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
-            st.download_button("Download baseline OpenSCAD model (all candidates)", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
-            st.download_button("Download baseline provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
+            _audited_download_button("Download baseline SVG (all candidates)", (output / "profile.svg").read_bytes(), "profile.svg", "image/svg+xml")
+            _audited_download_button("Download baseline OpenSCAD model (all candidates)", (output / "profile.scad").read_bytes(), "profile.scad", "text/plain")
+            _audited_download_button("Download baseline provenance manifest", (output / "manifest.json").read_bytes(), "manifest.json", "application/json")
             package = io.BytesIO()
             with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for filename in ("profile.svg", "profile.scad", "profile_preview.png", "manifest.json"):
@@ -650,7 +808,7 @@ def main() -> None:
                 store, principal, "Image-to-profile CAD project", project_artifacts,
             )
             st.success(f"Saved project {project_id} to your private workspace.")
-            st.download_button(
+            _audited_download_button(
                 "Download complete CAD package",
                 package_bytes,
                 "lumencad-project.zip",
