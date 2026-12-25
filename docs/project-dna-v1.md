@@ -18,7 +18,7 @@ Canonical JSON sorts object keys, uses compact separators, encodes UTF-8, and re
 
 The application must keep the Ed25519 private key in the deployment secret manager. It must never be committed to Git, embedded in a backup, or logged. The public key is distributed to restore/verification clients as trusted configuration. The key identifier is the first 24 hexadecimal characters of SHA-256 over the raw public key.
 
-The module accepts base64-encoded raw Ed25519 key bytes:
+The production service uses Railway variables LUMENCAD_DNA_PRIVATE_KEY_B64 and LUMENCAD_DNA_PUBLIC_KEY_B64. The private value is write-only secret material; the public value is safe to distribute with verification clients. Both values have been staged for the production service and are not live until the code-and-secret deployment is committed. The module accepts base64-encoded raw Ed25519 key bytes:
 - private key: 32 bytes before base64 encoding;
 - public key: 32 bytes before base64 encoding.
 
