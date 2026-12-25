@@ -394,3 +394,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Labels are supplied synthetic scenario inputs; this is not sensor recognition, molecular sensing, or a biological recovery claim.
 - Commits: engine `4296bcb5c5eeb2d15c869ece9ee56913a6f8de46`; tests `9c073bed0e3690ac6e7a8596f3ce8c0a391ee206`; documentation `83e24f2d8afac921becdebeaa9ac1f75457050ed`.
 - Exact-head DL1 and CAD CI verification pending.
+
+
+### DL1.24 — independent and cooperative locomotion — 2026-12-25
+
+- Added `tools/dl1_cooperative_locomotion.py` to compare independent shortest-path choices with a deterministic cooperative policy that reserves distinct next nodes.
+- Added six tests for reproducibility, reservation behavior, side-by-side comparison, goal completion, unreachable goals, and invalid inputs.
+- Added `docs/LUMEN-DL1/DL1.24_COOPERATIVE_LOCOMOTION.md` with model definitions, interpretation limits, and follow-on research questions.
+- The coordination rule is an algorithmic proxy only. It does not model molecular signaling, DNA/protein motor communication, chemical gradients, physical forces, or biological cooperation. All graph nodes and ticks are synthetic and unitless.
+- Commits: engine `ad793102eae1808ee0f8fdb196ea86fab0aabc76`; tests `cf3bf61a03eec7b06d6f616474cf5907f4495d7b`; documentation `da0d43da4f25ac871d3e148811f5ee327f7b6f08`.
+- Exact-head DL1 and LUMEN CAD workflow verification pending.
