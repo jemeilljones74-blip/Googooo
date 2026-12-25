@@ -201,3 +201,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - A pull-request CI run was observed for head commit `1283016a1e0b988dae317128a10a285a126d0df9`, using the repository's existing LUMEN CAD checks workflow. At last inspection, the job was in progress at OpenSCAD installation; unit tests had not started. This is not yet a pass/fail result for the DL1 test suite.
 - The dedicated DL1 workflow has been committed but its independent execution has not yet been confirmed.
 - No merge or release action taken.
+
+
+### LUMEN-DL1 DL1.09b — modular scenario integration — 2026-12-25
+
+- Added `tools/dl1_modular_runner.py` to coordinate attachment, conformation, locomotion, and controller functions using explicit ordered scenario events.
+- Runner output preserves separate coordinates and includes configuration ID, event count, SHA-256 event-log digest, and full event records.
+- Added `tests/test_dl1_modular_runner.py` with five tests: coordinate separation, detach/block/reattach gating, deterministic replay, unsupported-event rejection, and output metadata.
+- The original five-mode simulator remains unchanged as the legacy baseline.
+- **Verification status:** implementation and tests committed; test execution and CI results pending. This is prescribed-event software integration, not autonomous biological adaptation or a validated molecular model.
