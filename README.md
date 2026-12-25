@@ -368,3 +368,8 @@ CLI options include `--reference-uncertainty-mm`, `--pixel-uncertainty-px`, `--u
 Backup restoration remains a separate-project import: archive entries, path safety, byte sizes, SHA-256 hashes, and optional Project DNA signatures are verified before import. The restore workflow creates a new project ID and does not overwrite the source project. Regression tests cover preservation of existing projects.
 
 Manufacturing qualification remains an evidence dossier screen only. Passing software tests, mesh topology checks, or calibration calculations does not establish material suitability, physical dimensional conformance, structural safety, regulatory compliance, or authorization to manufacture.
+
+
+## Independent commercial offers
+
+LUMEN CAD is developed as an independently marketed product. The Explorer, Project Engineering Package, Studio, and Enterprise offer definitions and revenue release gates are documented in [docs/REVENUE_SYSTEM.md](docs/REVENUE_SYSTEM.md). Paid checkout is not enabled until provider credentials, approved prices and policies, signed webhook handling, entitlement enforcement, protected delivery, and sandbox acceptance are complete. The application does not simulate purchases or grant paid access without verified payment.
