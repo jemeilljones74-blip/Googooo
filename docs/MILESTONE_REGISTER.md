@@ -237,3 +237,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - Dedicated DL1 CI runs for these two commits are queued: run IDs `51762299789` and `51762303122`. No pass is claimed until completed.
 - The runner is prescribed-event software integration, not autonomous adaptation or biological kinetics. The legacy simulator remains unchanged and no physical equivalence between models is claimed.
 - The separate LUMEN CAD checks failed on commit `5fe1211ced0d1302b7434c6b2a4cef1d039e6555`; this is outside the DL1 test workflow and remains a separate unresolved build issue.
+
+
+### LUMEN-DL1 DL1.09d verification complete — 2026-12-25
+
+- Dedicated LUMEN-DL1 workflow completed successfully on current documentation commit `73c196479f8f35fb18cda4468d5982a6c215f533`, run `51762325441`.
+- Workflow log reports **24 tests passed**. This includes the five ordered-event runner tests, five legacy-adapter tests, seven modular-state tests, four legacy simulator tests, and three Monte Carlo utility tests.
+- The ordered-event runner and its test file are present in the branch. Runner implementation commit: `950c9360ea97b40cd739ac4336d4334792337b7f`; runner test commit: `f823c9e579d3e91fbd930285e145af4aa7891953`.
+- Separate LUMEN CAD checks on commit `f823c9e579d3e91fbd930285e145af4aa7891953` remained in progress at last inspection. This is not a DL1 test failure, but the broader PR gate is not yet cleared.
+- PR #14 remains draft and unmerged pending CAD workflow completion and review. No biological validation, calibrated prediction, or physical performance claim is made.
