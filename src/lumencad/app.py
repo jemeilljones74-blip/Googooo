@@ -84,8 +84,12 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                                 {key: item[key] for key in ("id", "name", "content_type", "size_bytes", "sha256")}
                                 for item in backup_manifest["artifacts"]
                             ]
-                            dna_manifest = build_manifest(
-                                project_id, project["title"], dna_artifacts
+                            revision = store.read_latest_revision(
+                                principal.issuer, principal.subject, project_id
+                            )
+                            dna_manifest = (
+                                revision["manifest"] if revision else
+                                build_manifest(project_id, project["title"], dna_artifacts)
                             )
                             backup_manifest["project_dna"] = sign_manifest(
                                 dna_manifest, dna_private_key
