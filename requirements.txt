@@ -1,4 +1,7 @@
 numpy>=1.26
 opencv-python-headless>=4.9
 pytest>=8.0
-streamlit>=1.36
+streamlit[auth]>=1.45
+psycopg[binary]>=3.2
+boto3>=1.35
+cryptography>=42.0
