@@ -67,3 +67,9 @@ def test_homography_recovers_planar_transform():
 def test_homography_requires_four_pairs():
     with pytest.raises(ValueError):
         calibrate_planar_homography([[0,0],[1,0],[1,1]],[[0,0],[1,0],[1,1]])
+
+
+def test_closed_profile_detects_collinear_overlap():
+    result = validate_closed_profile(np.array([[0, 0], [10, 0], [5, 0], [5, 5]]))
+    assert not result["valid"]
+    assert "self_intersection" in result["errors"]
