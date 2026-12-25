@@ -404,3 +404,14 @@ This register preserves the milestones, decisions, and intended direction establ
 - The coordination rule is an algorithmic proxy only. It does not model molecular signaling, DNA/protein motor communication, chemical gradients, physical forces, or biological cooperation. All graph nodes and ticks are synthetic and unitless.
 - Commits: engine `ad793102eae1808ee0f8fdb196ea86fab0aabc76`; tests `cf3bf61a03eec7b06d6f616474cf5907f4495d7b`; documentation `da0d43da4f25ac871d3e148811f5ee327f7b6f08`.
 - Exact-head DL1 and LUMEN CAD workflow verification pending.
+
+
+### DL1.25 — congestion and multi-walker stress tests — 2026-12-25
+
+- Added `tools/dl1_congestion.py` to compare independent shortest-path routing and cooperative next-node reservation under shared-path congestion.
+- Both policies receive identical graph, walker starts/goals, blocked nodes, and tick limits. Outputs include completion, makespan, wait counts, and per-tick traces.
+- Added six tests for reservation behavior, identical-input comparison, completion, blocked bottlenecks, wait-count validity, and invalid inputs.
+- Added `docs/LUMEN-DL1/DL1.25_CONGESTION_STRESS_TESTS.md` with methodology, metrics, and interpretation limits.
+- The model is a unitless synthetic graph scheduling experiment, not molecular transport or biological locomotion.
+- Commits: engine `0e7465e3c8bdfed3f445ceff004ff3913b8a207b`; tests `3bc7f3da4085b51e1cb82d36d8246ce734c54240`; documentation `70b4b90ce1ee3f38d18c79c4ef166522bf74ebbc`.
+- Exact-head DL1 and LUMEN CAD verification pending.
