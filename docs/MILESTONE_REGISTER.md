@@ -477,3 +477,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Defines a future two-head stochastic-model boundary and an independent validation plan; no unsupported rate constants are invented.
 - Sources include Visscher et al. (1999), DOI 10.1038/22146; Yildiz (2025), DOI 10.1038/s41580-024-00780-6; a 2025 kinesin head-coordination study; and Karnawat et al. (2026), DOI 10.1038/s41467-026-69573-z.
 - Literature-derived framework only; no new biological discovery, experimental validation, or calibrated molecular simulation is claimed. Exact-head DL1 and CAD verification required.
+
+
+### DL1.31 — kinesin-1 mechanism parameter study — 2026-12-25
+
+- Added `tools/dl1_kinesin_parameters.py`, a provenance-aware registry for three primary kinesin-1 studies: Visscher et al. (1999), Schnitzer & Block (1997), and Kojima et al. (1997).
+- Preserves study-specific observations (approximately 8 nm step size; ATP coupling; study-specific force/run-length findings) without pooling measurements across constructs, assay conditions, or load protocols.
+- Records required conditions for quantitative reuse and explicitly marks that no pooled parameter set, kinetic fit, or independent validation has been performed.
+- Added six automated provenance/validation tests and `docs/LUMEN-DL1/DL1.31_KINESIN_PARAMETER_STUDY.md`.
+- Commits: parameter registry `939b9243ebf4c3274e34f54e641ed733ff0b9ce2`; tests `67f14a72cc95e222b8527d39d4927abca0276c53`; documentation `ed22ae6f98cd99aeb7c6a1fcd471fa57db0f219f`.
+- Literature-derived parameter inventory only. No new biological discovery, fitted mechanochemical simulation, or experimental validation is claimed. Exact-head DL1 and CAD workflow checks required.
