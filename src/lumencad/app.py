@@ -13,6 +13,10 @@ import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.contour_review import build_contour_review, export_selected_contours
+from lumencad.geometry_validation import (
+    calibrate_multiple_references, classify_contour_hierarchy,
+    extract_hierarchy_contours, validate_closed_profile,
+)
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload
@@ -456,6 +460,52 @@ def main() -> None:
                 format_func=lambda item: labels[item],
                 key="lumencad_review_selected_contours",
             )
+            with st.expander("Geometry integrity and boundary classification", expanded=True):
+                try:
+                    geometry_image = cv2.imread(str(source), cv2.IMREAD_COLOR)
+                    geometry_contours, geometry_hierarchy = extract_hierarchy_contours(
+                        geometry_image, canny_low=low, canny_high=high,
+                        min_contour_area_px=float(min_area),
+                        simplify_epsilon_px=float(simplify),
+                    )
+                    classifications = classify_contour_hierarchy(geometry_contours, geometry_hierarchy)
+                    if selected_ids:
+                        rows = []
+                        for contour_id in selected_ids:
+                            if contour_id >= len(geometry_contours):
+                                continue
+                            item = classifications[contour_id]
+                            integrity = validate_closed_profile(geometry_contours[contour_id])
+                            rows.append({
+                                "Contour": contour_id,
+                                "Boundary role": item["role"],
+                                "Nesting depth": item["depth"],
+                                "Area (px²)": round(item["area_px2"], 2),
+                                "Profile valid": integrity["valid"],
+                                "Issues": ", ".join(integrity["errors"]) or "None",
+                            })
+                        if rows:
+                            st.dataframe(rows, use_container_width=True, hide_index=True)
+                        st.caption("Boundary roles are inferred from the detected RETR_TREE nesting hierarchy. Confirm the classification against the source image before using it.")
+                    else:
+                        st.info("Select at least one contour to run integrity checks.")
+                except Exception as exc:
+                    st.error(f"Geometry analysis could not be completed: {exc}")
+            with st.expander("Multi-reference dimensional calibration"):
+                st.write("Enter two independently measured reference spans visible on the same planar image. The calculated scale is a candidate result, not a certified measurement.")
+                c1, c2 = st.columns(2)
+                px1 = c1.number_input("Reference A length (pixels)", min_value=0.001, value=100.0, step=1.0, key="lumencad_ref_a_px")
+                mm1 = c1.number_input("Reference A measured length (mm)", min_value=0.001, value=10.0, step=0.1, key="lumencad_ref_a_mm")
+                px2 = c2.number_input("Reference B length (pixels)", min_value=0.001, value=200.0, step=1.0, key="lumencad_ref_b_px")
+                mm2 = c2.number_input("Reference B measured length (mm)", min_value=0.001, value=20.0, step=0.1, key="lumencad_ref_b_mm")
+                if st.button("Calculate multi-reference scale", key="lumencad_multiref_calibrate"):
+                    try:
+                        calibration = calibrate_multiple_references([px1, px2], [mm1, mm2])
+                        st.metric("Median scale", f"{calibration.scale_mm_per_px:.8f} mm/px")
+                        st.metric("Relative scale spread", f"{calibration.relative_scale_spread * 100:.4f}%")
+                        st.caption(f"Residual RMSE: {calibration.reprojection_rmse_px:.8f} mm/px. Reference count: {calibration.reference_count}. Independent verification remains required.")
+                    except Exception as exc:
+                        st.error(f"Calibration failed: {exc}")
             reviewed_exports = None
             if st.button("Apply selection and create reviewed CAD exports", type="primary", key="lumencad_apply_contour_review"):
                 try:
