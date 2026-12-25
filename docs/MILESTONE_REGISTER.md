@@ -507,3 +507,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.33_MOLECULAR_MOVEMENT_EXPERIMENT_LAB.md` with method, assumptions, interpretation boundaries, and the next evidence gate.
 - Commits: engine `ccd077792f2d82f5a81b26bd87e14582e8856f38`; tests `d2aa8eb75f083012d76b6600e2233116cd823f20`; documentation `11328c49279008263fe6b6542e8e7953d35c54ab`.
 - Parameter values remain explicit model inputs. Percentiles are descriptive, not confidence intervals; no biological calibration, held-out validation, wet-lab experiment, or new biological discovery is claimed. Exact-head DL1 and CAD workflows must be checked.
+
+
+### DL1.34 — experimental evidence & model comparison — 2026-12-25
+
+- Added a curated six-record primary-literature evidence register covering kinesin protein motors and DNA hybridization walkers as distinct mechanism classes.
+- Added a conservative compatibility gate requiring matching observable, mechanism class, construct, assay geometry, ATP/fuel metadata, temperature, and load before quantitative comparison.
+- Added six automated tests covering registry schema, cross-mechanism rejection, incomplete-condition rejection, observable checks, valid matched conditions, and duplicate IDs.
+- Added `docs/LUMEN-DL1/DL1.34_EXPERIMENTAL_EVIDENCE_COMPARISON.md` describing source-level findings, missing metadata, provenance requirements, and next validation steps.
+- Commits: evidence registry `35ca2bc402181eb2f5ef8985fbc77273b56b918b`; comparator `baf23491259e0ba5a72e9850cbee893596802d5d`; tests `a13a1608942c92842a3d2a5ffa8a24eab7a2427f`; documentation `e257b2c27f92669bfac00bf3f168cbbf4ee5b34f`.
+- Records are abstract-level curated metadata with partial condition coverage. No raw-data extraction, parameter calibration, cross-study pooling, model validation, or new biological discovery is claimed. Exact-head CI pending.
