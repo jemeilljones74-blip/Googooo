@@ -610,3 +610,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Requires repository read-back before claiming documentation completion; queued/running checks are not passes, and commits are not merges.
 - Applies prospectively to all project work. Historical records are preserved; corrections are dated amendments rather than silent rewrites.
 - Standard commit: `f83fa5d8da2f884c4899c46812e7de2252a73641`.
+
+
+### DL1.42 — finite-exposure observation engine — 2026-12-25
+
+- Added \`tools/dl1_finite_time_observation.py\` to integrate hidden-state dwell time over finite exposure windows and report category occupancy durations/fractions and the dominant occupancy category.
+- Added deterministic handling of partial final windows, seeded categorical-confusion stress tests, and missing-frame stress tests. The two hybrid categories remain distinct.
+- Added \`tests/test_dl1_finite_time_observation.py\` and \`docs/LUMEN-DL1/DL1.42_FINITE_EXPOSURE_OBSERVATION.md\`.
+- The confusion control is a categorical software proxy, not photon noise or a calibrated detector model. The module does not produce numeric FRET efficiencies, photon counts, photobleaching, or calibrated camera response.
+- No experimental trajectory fit, kinetic calibration, wet-lab result, biological validation, or new biological discovery is claimed. Exact-head DL1 and CAD CI required.
+- Commits: engine \`0138ae1c1e1f07b30b139f8d0491f29c1ce2c3e8\`; tests \`3289a5ce17cae4c7c84b37ad94beaf64078bba0a\`; documentation \`0bab8853cea41c729e284a2a83b2cef3fe3f80aa\`.
