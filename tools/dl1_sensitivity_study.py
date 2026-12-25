@@ -1,7 +1,7 @@
-"""Reproducible Monte Carlo comparison for the abstract LUMEN-DL1 model.
+"""Monte Carlo replicate study for the abstract LUMEN-DL1 model.
 
-Outputs descriptive statistics for the existing toy simulator. These are
-dimensionless model outputs, not measured molecular quantities or predictions.
+This varies random seeds at fixed transition probabilities; it is NOT a
+parameter sensitivity analysis. Outputs are dimensionless model quantities.
 """
 from __future__ import annotations
 
