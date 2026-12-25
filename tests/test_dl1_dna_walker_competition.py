@@ -18,8 +18,19 @@ class CompetingPathwayTests(unittest.TestCase):
 
     def test_event_log_has_valid_state_transitions(self):
         result = self.run_model()
+        allowed = {
+            "detached": {"initial_attachment", "off_pathway_attachment"},
+            "attached": {"foothold_recognition_route_a", "foothold_recognition_route_b", "detachment"},
+            "recognized_route_a": {"strand_displacement_route_a", "detachment"},
+            "recognized_route_b": {"strand_displacement_route_b", "detachment"},
+            "displaced_route_a": {"release_route_a"},
+            "displaced_route_b": {"release_route_b"},
+            "released_route_a": {"reattachment_route_a"},
+            "released_route_b": {"reattachment_route_b"},
+            "off_pathway": {"off_pathway_detachment"},
+        }
         for event in result["events"]:
-            self.assertEqual(event["state_before"], event["state_after"] if False else event["state_before"])
+            self.assertIn(event["reaction"], allowed[event["state_before"]])
             self.assertGreater(event["effective_rate_s"], 0)
             self.assertGreaterEqual(event["total_competing_hazard_s"], event["effective_rate_s"])
 
