@@ -33,6 +33,9 @@ def export_stl_from_scad(scad_path: str | Path, stl_path: str | Path,
         raise ValueError("Generated STL could not be reopened as a non-empty triangle mesh.")
     if not all(math.isfinite(float(coordinate)) for vertex in mesh.vertices for coordinate in vertex):
         raise ValueError("Generated STL contains non-finite vertex coordinates.")
+    mesh.compute_triangle_normals()
+    bounds_extent = mesh.get_axis_aligned_bounding_box().get_extent()
+    normals_finite = all(math.isfinite(float(coordinate)) for normal in mesh.triangle_normals for coordinate in normal)
     report = {
         "source_scad": source.name,
         "stl_file": target.name,
@@ -40,6 +43,9 @@ def export_stl_from_scad(scad_path: str | Path, stl_path: str | Path,
         "file_size_bytes": target.stat().st_size,
         "vertex_count": int(len(mesh.vertices)),
         "triangle_count": int(len(mesh.triangles)),
+        "bounds_extent_model_units": [float(value) for value in bounds_extent],
+        "triangle_normals_count": int(len(mesh.triangle_normals)),
+        "triangle_normals_finite": bool(normals_finite),
         "watertight": bool(mesh.is_watertight()),
         "edge_manifold": bool(mesh.is_edge_manifold(allow_boundary_edges=False)),
         "self_intersecting": bool(mesh.is_self_intersecting()),
