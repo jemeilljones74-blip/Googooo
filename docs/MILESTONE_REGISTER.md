@@ -536,3 +536,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Commits: engine `b950be5692a447fde708ef0e544fb4c5a3cf9c2d`, corrective transition update `317008a9c2b57d5e7b86c3f7585235e7432789cd`; tests `bd52410a693413853a71ad161e23eb0a71d08b71`; documentation `49c68c46e57e16dcc0f3aa12c887b5d647eba1e2`.
 - Rates and environmental multipliers are explicit illustrative inputs, not extracted or calibrated biological values. The model is not molecular dynamics, detailed sequence-level strand-displacement kinetics, autonomous learning, or biological validation. Exact-head DL1 and CAD workflows must pass before this increment is marked CI-verified.
 
+### DL1.36 — DNA walker environmental sensitivity — 2026-12-25
+
+- Added `tools/dl1_dna_walker_sensitivity.py`, a one-factor-at-a-time sensitivity runner for the five DL1.35 DNA-walker reaction rates.
+- Requires a baseline multiplier of 1.0 and reuses the same unique seed set across every condition for paired stochastic comparisons.
+- Reports per-condition mean, median, 5th/95th percentiles, minimum, maximum, and paired per-seed differences for transition counts, completed cycles, event counts, and abstract displacement.
+- Added ten automated tests covering paired seed reuse, baseline enforcement, selected-reaction isolation, paired contrasts, deterministic replay, input validation, and summary integrity.
+- Added `docs/LUMEN-DL1/DL1.36_DNA_WALKER_ENVIRONMENTAL_SENSITIVITY.md` defining the model, equations, interpretation controls, and experimental calibration gate.
+- Commits: sensitivity runner `7d36998373d4d0dab0c040e5f42581ea6fe22f0a`; tests `9fe775a7ae0cf12847e4d14b49b5d66da1a4df53`; documentation `f1332483187f54e293dd1ef4e7102efb5f17e01a`.
+- All rates and multipliers remain explicit simulation inputs. Percentiles are descriptive rather than confidence intervals. No wet-lab experiment, experimental calibration, autonomous adaptation, or biological discovery is claimed. Exact-head DL1 and CAD workflow verification required.
+
