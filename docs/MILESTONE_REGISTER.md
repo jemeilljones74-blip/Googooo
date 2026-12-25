@@ -557,3 +557,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.37_DNA_WALKER_REACTION_COMPETITION.md` defining the state network, Gillespie-style competing-hazard equations, output interpretation, and experimental evidence gate.
 - Engine commit: `d874d152e50e65d05cc82edf30b9d54a1dbd3023`; initial test commit: `318f37a91ee9653f26507fdc0455398ae74c27ab`; test assertion refinement: `27d42ee8c41788418f58347b4c50a37d41604c73`; report commit: `4202edafb7921a069ff6345b40c4c1401db8c3d0`.
 - All rate constants remain explicit illustrative inputs. No DNA sequence-specific calibration, wet-lab experiment, biological validation, autonomous adaptation, or new biological discovery is claimed. Exact-head CI is required before verification.
+
+### DL1.38 — parameter calibration and experimental evidence mapping — 2026-12-25
+
+- Selected the published cartwheeling DNA acrobat as a mechanism-specific experimental reference: Li et al. (2018), DOI 10.1038/s41565-018-0130-2.
+- Recorded construct-specific smFRET dwell summaries (W8_13_8: median 31.3 s; W5_13_5: median 1.4 s), the reported 0.03–0.72 s⁻¹ apparent stepping-rate range, approximately 7 nm foothold spacing, a 12 ± 3 ms branch-migration correlation timescale, and particle-tracking observables.
+- Distinguished experimental summaries from supplementary-model inputs (including estimated/selected binding, branch-migration, and initiation rates); no model input was relabeled as a direct measurement.
+- Identified a structural mismatch between DL1.37's compact abstract branching CTMC and the published cartwheeling mechanism's explicit branch-migration states and FRET observation process. Direct parameter transfer is therefore blocked pending a mechanism-specific state/observation model.
+- Added docs/LUMEN-DL1/DL1.38_PARAMETER_CALIBRATION_EVIDENCE_MAPPING.md with the evidence ledger, provenance rules, compatibility assessment, and calibration/held-out-validation gates.
+- Status: evidence mapping recorded; no parameter fit, independent validation, or physical validation claimed.
