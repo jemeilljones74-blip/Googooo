@@ -556,6 +556,7 @@ def main() -> None:
                     except Exception as exc:
                         st.error(f"Calibration failed: {exc}")
             reviewed_exports = None
+            stl_artifacts = []
             if st.button("Apply selection and create reviewed CAD exports", type="primary", key="lumencad_apply_contour_review"):
                 try:
                     reviewed_manifest = export_selected_contours(
@@ -584,6 +585,10 @@ def main() -> None:
                             st.json(stl_report)
                             st.download_button("Download verified STL", (reviewed_dir / "reviewed_profile.stl").read_bytes(), "reviewed_profile.stl", "model/stl", key="reviewed-stl")
                             st.download_button("Download STL verification report", (reviewed_dir / "reviewed_profile.verification.json").read_bytes(), "reviewed_profile.verification.json", "application/json", key="reviewed-stl-report")
+                            stl_artifacts.extend([
+                                ("reviewed_profile.stl", (reviewed_dir / "reviewed_profile.stl").read_bytes(), "model/stl"),
+                                ("reviewed_profile.verification.json", (reviewed_dir / "reviewed_profile.verification.json").read_bytes(), "application/json"),
+                            ])
                         except Exception as exc:
                             st.error(f"STL generation or verification failed: {exc}")
                     st.download_button("Download contour review manifest", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "contour_review_manifest.json", "application/json", key="reviewed-manifest")
@@ -593,6 +598,7 @@ def main() -> None:
                         ("reviewed_profile_preview.png", (reviewed_dir / "reviewed_profile_preview.png").read_bytes(), "image/png"),
                         ("contour_review_manifest.json", (reviewed_dir / "contour_review_manifest.json").read_bytes(), "application/json"),
                     ]
+                    reviewed_exports.extend(stl_artifacts)
                 except Exception as exc:
                     st.error(f"Contour review export failed: {exc}")
             st.caption("Automatic all-contour baseline outputs remain available for comparison; the reviewed exports above contain only the contours you selected.")
