@@ -363,7 +363,7 @@ Calibration uncertainty uses first-order propagation for independent reference-l
 
 `absolute_error + expanded_uncertainty <= bilateral_tolerance`
 
-CLI options include `--reference-uncertainty-mm`, `--pixel-uncertainty-px`, `--uncertainty-coverage-factor`, `--nominal-mm`, `--measured-mm`, `--measured-pixels`, and `--tolerance-mm`.
+CLI options include `--reference-uncertainty-mm`, `--pixel-uncertainty-px`, `--uncertainty-coverage-factor`, `--nominal-mm`, `--measured-mm`, `--measured-pixels`, and `--tolerance-mm`. Use `--measured-pixel-uncertainty-px` for the target feature's separate pixel-span uncertainty; both the reference and target-span uncertainties contribute to the final dimensional uncertainty.
 
 Backup restoration remains a separate-project import: archive entries, path safety, byte sizes, SHA-256 hashes, and optional Project DNA signatures are verified before import. The restore workflow creates a new project ID and does not overwrite the source project. Regression tests cover preservation of existing projects.
 
