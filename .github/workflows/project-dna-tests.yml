@@ -1,0 +1,26 @@
+name: LUMEN Project DNA tests
+
+on:
+  push:
+    branches: [lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24]
+  pull_request:
+    branches: [main]
+
+jobs:
+  project-dna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install focused test dependencies
+        run: python -m pip install pytest cryptography
+      - name: Compile all LUMEN CAD modules
+        env:
+          PYTHONPATH: src
+        run: python -m compileall -q src
+      - name: Verify Project DNA and backup signatures
+        env:
+          PYTHONPATH: src
+        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py tests/test_recovery.py
