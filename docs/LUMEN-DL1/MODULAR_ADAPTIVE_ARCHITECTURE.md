@@ -157,3 +157,16 @@ Added `tests/test_dl1_modular_runner.py` with five tests covering mixed coordina
 This is prescribed-event software integration. It does not implement autonomous biological adaptation, molecular dynamics, or biochemical kinetics. It does not change the original five-mode simulator. The DNA mover currently records contour displacement only; it does not infer center-of-mass translation.
 
 **Status:** runner and tests committed; execution and CI results pending.
+
+
+## 11. DL1.09c legacy compatibility boundary
+
+The original five-mode simulator remains the legacy source of results. Its `Result.displacement` scalar has mode-dependent semantics and cannot be ranked across modes. The new `tools/dl1_legacy_adapter.py` preserves the original scalar as `legacy_displacement` while assigning an explicit semantic label:
+
+- `self_translocation`: polymer displacement proxy; the legacy implementation does not resolve center-of-mass versus contour coordinates.
+- `surface_walker`: walker track-position proxy.
+- `protein_motor`: protein-motor track-position proxy.
+- `shape_coupled`: illustrative shape-coupled displacement proxy.
+- `adaptive_toy`: mixed aggregate; coordinate-specific displacement is unavailable and represented as null.
+
+The adapter does not calculate cross-mode rankings. It labels every adapted result as not cross-mode comparable. All values remain dimensionless model proxies, not measured biological quantities. The adapter is a compatibility boundary, not proof that the legacy mechanisms share a common coordinate system.
