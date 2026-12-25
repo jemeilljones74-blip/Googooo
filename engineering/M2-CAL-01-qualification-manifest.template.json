@@ -1,0 +1,12 @@
+{
+  "part_number":"M2-CAL-01",
+  "revision":"A-CONCEPT",
+  "coordinate_units":"mm",
+  "geometry_model":{"path":"M2-CAL-01.scad","sha256":"POPULATE_AFTER_APPROVED_MODEL_FREEZE"},
+  "calibration":{"evidence_file":"evidence/calibration-record.pdf","sha256":"POPULATE_AFTER_EVIDENCE_FINAL","method":"TBD","uncertainty":null,"uncertainty_units":"mm"},
+  "dimensional_inspection":{"report_file":"evidence/dimensional-inspection.pdf","sha256":"POPULATE_AFTER_EVIDENCE_FINAL","result":"not_run","acceptance_criteria":"TBD_AND_APPROVED_BEFORE_FABRICATION"},
+  "material":{"certificate_file":"evidence/material-certificate.pdf","sha256":"POPULATE_AFTER_EVIDENCE_FINAL"},
+  "manufacturing_process":{"qualification_evidence":"evidence/process-traveler.pdf","sha256":"POPULATE_AFTER_EVIDENCE_FINAL","process_specification":"TBD"},
+  "structural_validation":{"analysis_report":"evidence/structural-validation.pdf","sha256":"POPULATE_AFTER_EVIDENCE_FINAL","result":"not_run","load_cases":[]},
+  "independent_engineering_review":{"status":"pending","reviewer":"","approval_reference":"","scope":""}
+}
