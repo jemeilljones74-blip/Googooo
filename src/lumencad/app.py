@@ -336,6 +336,86 @@ def _render_revenue_offers() -> None:
     st.caption("Image-derived geometry is not certified engineering data or manufacturing approval.")
 
 
+def _render_project_requests(store, principal) -> None:
+    """Create and track non-financial project requests in the authenticated owner's workspace."""
+    import os
+    from lumencad.commercial import OFFER_CATALOG, ProjectRequest, ProjectRequestStore
+
+    db_path = os.environ.get(
+        "LUMENCAD_REQUESTS_DB",
+        str(Path(os.environ.get("LUMENCAD_DATA_DIR", ".lumencad-data")) / "project-requests.sqlite3"),
+    )
+    request_store = ProjectRequestStore(db_path)
+    owner = owner_key(principal.issuer, principal.subject)
+    with st.sidebar.expander("Project requests", expanded=False):
+        projects = store.list_projects(principal.issuer, principal.subject)
+        if not projects:
+            st.caption("Save a project before creating a request.")
+        else:
+            project_options = {
+                f"{item.get('title', 'Untitled')} · {str(item['id'])[:8]}": str(item["id"])
+                for item in projects
+            }
+            selected_label = st.selectbox("Workspace project", list(project_options), key="request_project")
+            offer_options = {
+                f"{offer.name} — {offer.availability.replace('_', ' ')}": key
+                for key, offer in OFFER_CATALOG.items()
+            }
+            selected_offer = st.selectbox("Request type", list(offer_options), key="request_offer")
+            deliverables_text = st.text_area(
+                "Requested deliverables (one per line)",
+                value="reviewed_profile.scad",
+                key="request_deliverables",
+            )
+            scope = st.text_area("Scope notes", key="request_scope")
+            if st.button("Create project request", key="create_project_request"):
+                deliverables = tuple(line.strip() for line in deliverables_text.splitlines() if line.strip())
+                try:
+                    request = ProjectRequest.create(
+                        owner_key=owner,
+                        project_id=project_options[selected_label],
+                        offer_key=offer_options[selected_offer],
+                        deliverables=deliverables,
+                        scope_summary=scope,
+                    )
+                    request_store.create(request)
+                    st.success(f"Request created: {request.request_id[:8]}")
+                except (ValueError, PermissionError) as exc:
+                    st.error(str(exc))
+        requests = request_store.list_for_owner(owner)
+        if requests:
+            st.caption("Your recent requests")
+            for request in requests[:20]:
+                with st.container(border=True):
+                    st.write(f"**{OFFER_CATALOG[request.offer_key].name}** · {request.status}")
+                    st.caption(f"Project {request.project_id[:8]} · Request {request.request_id[:8]}")
+                    st.caption(", ".join(request.deliverables))
+                    st.caption(f"Updated {request.updated_at}")
+                    allowed = {
+                        "draft": ["submitted", "cancelled"],
+                        "submitted": ["accepted", "cancelled"],
+                        "accepted": ["in_progress", "cancelled"],
+                        "in_progress": ["delivered", "cancelled"],
+                        "delivered": [],
+                        "cancelled": [],
+                    }[request.status]
+                    if allowed:
+                        next_status = st.selectbox(
+                            "Update status",
+                            ["(no change)"] + allowed,
+                            key=f"request_status_{request.request_id}",
+                        )
+                        if next_status != "(no change)" and st.button(
+                            "Apply status", key=f"apply_request_status_{request.request_id}"
+                        ):
+                            try:
+                                request_store.transition(owner, request.request_id, next_status)
+                                st.rerun()
+                            except (ValueError, PermissionError) as exc:
+                                st.error(str(exc))
+        st.caption("Requests track work only. They do not collect payment or grant paid access.")
+
+
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
@@ -346,6 +426,7 @@ def main() -> None:
     if hasattr(store, "initialize_schema"):
         store.initialize_schema()
     _render_saved_projects(store, principal)
+    _render_project_requests(store, principal)
     _render_backup_restore(store, principal)
     _render_recovery_lab(store, principal)
     if isinstance(store, ProjectStore):
