@@ -171,3 +171,14 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added nanopore literature anchors showing that DNA translocation observables depend on pore geometry, voltage, electrolyte/cation conditions, DNA configuration, and assay details. These sources support condition-aware calibration, not direct parameter transfer across mechanisms.
 - No biological parameter values have been claimed calibrated. No physical experiment or wet-lab activity is proposed or performed.
 - Next validation gate: implement a true parameter sweep only after an explicit parameter ledger contains traceable sources, compatible units, and defensible ranges. Synthetic ranges may be used only for software debugging and must be labeled as such.
+
+
+### LUMEN-DL1 modular adaptive movement architecture — 2026-12-25
+
+- Added docs/LUMEN-DL1/MODULAR_ADAPTIVE_ARCHITECTURE.md as the DL1.09 architecture specification.
+- Defined independent attachment, locomotion, DNA-conformation, environment/controller, and observation/metrics responsibilities.
+- Required separate coordinate frames for DNA center-of-mass displacement, motor position along DNA, DNA contour displacement, and conformation state. This prevents protein movement along a DNA track from being misreported as DNA translation.
+- Specified a per-tick event contract and verification gates for coordinate isolation, attachment gating, conformation isolation, state persistence, deterministic event logs, and metric reconciliation.
+- No transition probabilities were tuned and no simulator code was changed in this architecture-only milestone. This isolates design decisions from scientific parameter assumptions.
+- Scientific grounding: published reviews describe stochastic mechanochemical motor models and multilevel descriptions; these support the modeling approach but do not validate the proposed LUMEN-DL1 architecture or establish novelty.
+- Status: architecture drafted; implementation and tests remain pending. No wet-lab activity, biological validation, calibration, or performance advantage is claimed.
