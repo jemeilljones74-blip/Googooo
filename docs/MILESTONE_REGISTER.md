@@ -589,3 +589,14 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.40_REACTION_NETWORK_TOPOLOGY_AUDIT.md` with the source-to-code comparison, rate provenance, discrepancies, and follow-on acceptance gates.
 - No topology replacement was required. Follow-on work: branch-specific hybrid observations, explicit step-crossing metrics, physically typed rate parameters, and finite-time-resolution observation modeling.
 - No experimental calibration, raw-trajectory fit, wet-lab result, biological validation, or new biological discovery is claimed.
+
+
+### DL1.41 — hybrid identity and completed-step tracking — 2026-12-25
+
+- Updated `tools/dl1_dna_walker_cartwheeling.py` so the two branch ladders retain distinct symbolic identities: B1 → S1+2 and B2 → S2+1′. The three terminal foothold states also receive distinct labels.
+- Added completed-step tracking. A step is counted only when a trajectory crosses from one hybrid ladder to the other through shared state S2; a return to the same hybrid ladder is not counted.
+- Added step-event provenance (time, source/destination hybrid, shared state, transition reaction) and cumulative step counts in event and frame outputs.
+- Expanded `tests/test_dl1_dna_walker_cartwheeling.py` for hybrid identity, directed crossings, and non-counted returns to the same hybrid state.
+- Added `docs/LUMEN-DL1/DL1.41_HYBRID_IDENTITY_STEP_TRACKING.md` with source basis, implementation details, limits, and follow-on gates.
+- The observation labels are qualitative, not numeric FRET efficiencies. Frame output remains right-continuous point sampling; finite exposure/bin-occupancy modeling and physically typed kinetic rates remain future work.
+- No raw experimental fit, parameter calibration, wet-lab result, biological validation, or new biological discovery is claimed. Exact-head CI pending.
