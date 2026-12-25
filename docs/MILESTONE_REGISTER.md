@@ -415,3 +415,15 @@ This register preserves the milestones, decisions, and intended direction establ
 - The model is a unitless synthetic graph scheduling experiment, not molecular transport or biological locomotion.
 - Commits: engine `0e7465e3c8bdfed3f445ceff004ff3913b8a207b`; tests `3bc7f3da4085b51e1cb82d36d8246ce734c54240`; documentation `70b4b90ce1ee3f38d18c79c4ef166522bf74ebbc`.
 - Exact-head DL1 and LUMEN CAD verification pending.
+
+
+
+## DL1.26 — adaptive route replanning under changing obstacles — 2026-12-25
+
+- Added `tools/dl1_adaptation.py` to compare a fixed initial route with a policy that recomputes a shortest route when a predeclared obstacle schedule changes the synthetic graph.
+- Both policies receive identical graph, start/goal, initial blocked nodes, obstacle schedule, and tick limit. Outputs include initial route, route-change history, per-tick position, completion, and elapsed ticks.
+- Added six tests for obstacle recovery, route-history recording, identical scenario inputs, unchanged-environment behavior, unreachable routes, and invalid inputs.
+- Added `docs/LUMEN-DL1/DL1.26_ADAPTIVE_REPLANNING.md` with method, metrics, and interpretation limits.
+- Engine commit: `e03e83c163f6a73180bee07738fe5d0d729138b9`; correction commit: `3ffd068ac6b2f2b3fa528e5d99f88e4e76871802`; test commit: `d38fb0931c8e8892a09fc5542ae5e17769d6a002`; documentation commit: `120718c41dd60af483f165e6dc624bd33b0687ed`.
+- The environment schedule is supplied scenario data, not sensing or prediction. This is an abstract graph algorithm, not molecular, DNA/protein motor, or biological adaptation. No experimental validation is claimed.
+- Exact-head DL1 and LUMEN CAD workflow verification pending.
