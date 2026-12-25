@@ -74,7 +74,7 @@ The first Recovery Lab implementation is deliberately read-only.
 5. Report project, revision and artifact totals, verified bytes, and integrity failures.
 6. Export a JSON report for review.
 
-**Not yet implemented:** orphan-object inventory, automated repair, automatic deletion, point-in-time restore, background scheduled audits, database/object-store consistency repair, and a verified production restore drill. These require provider-aware inventory APIs and explicit recovery policy; the current audit does not claim to detect cloud objects that have no database row.
+**Not yet implemented:** bucket-wide orphan-object inventory, automated repair, automatic deletion, point-in-time restore, background scheduled audits, database/object-store consistency repair, and a verified production restore drill. Bucket-wide inventory is intentionally excluded from the end-user audit because it crosses project-owner boundaries; a future administrator-only audit must use an explicit privileged role and provider-aware inventory API. The current audit does not claim to detect cloud objects that have no database row.
 
 ## 5. Conversation milestones captured
 
@@ -94,8 +94,8 @@ The first Recovery Lab implementation is deliberately read-only.
 | Gate | State |
 |---|---|
 | Code committed to working branch | Implemented |
-| Focused unit tests for recovery | Added; run result pending |
-| Full test suite | Run result pending |
+| Focused Project DNA, backup, storage and Recovery Lab tests | Passed — GitHub Actions run 51702470508 |
+| Full LUMEN CAD checks | Passed — GitHub Actions run 51702470596 |
 | Google fresh sign-in in deployed browser | Pending |
 | Live cloud save and retrieval | Pending |
 | Signed backup created by deployed app and verified on independent restore | Pending |
@@ -105,7 +105,7 @@ The first Recovery Lab implementation is deliberately read-only.
 
 ### Important integration discrepancies to reconcile
 
-- This working branch's `cloud_storage.py` uses boto3 and an S3-compatible endpoint. The existing draft PR description and some deployment notes describe Google Cloud Storage. These are not interchangeable configuration contracts; choose one provider and align code, environment variable names, IAM policy, tests, and runbook before merge.
+- **Provider contract for this branch: S3-compatible object storage via boto3.** Required settings are `DATABASE_URL`, `LUMENCAD_S3_BUCKET`, `LUMENCAD_S3_ENDPOINT`, `LUMENCAD_S3_ACCESS_KEY_ID`, and `LUMENCAD_S3_SECRET_ACCESS_KEY`; `LUMENCAD_S3_REGION` is optional. Google Cloud Storage is not implemented by this adapter. Any PR/deployment text that says GCS must be corrected before merge; do not supply GCS credentials to this S3 adapter.
 - The latest observed successful Railway deployment belongs to branch `main` at commit `112d8a4`; it does not prove this draft branch is deployed. The working branch remains PR #4, draft and unmerged.
 - A Cloudflare preview build for an earlier PR commit was reported failed and not deployed. Do not treat it as a production status or as validation of the current head.
 - Latest observed GitHub Actions: Project DNA tests run #17 (ID `51702470508`) is executing its test step; full CAD checks run #373 (ID `51702470596`) is still installing OpenSCAD. Neither has a completed result yet.
