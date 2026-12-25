@@ -566,3 +566,14 @@ This register preserves the milestones, decisions, and intended direction establ
 - Identified a structural mismatch between DL1.37's compact abstract branching CTMC and the published cartwheeling mechanism's explicit branch-migration states and FRET observation process. Direct parameter transfer is therefore blocked pending a mechanism-specific state/observation model.
 - Added docs/LUMEN-DL1/DL1.38_PARAMETER_CALIBRATION_EVIDENCE_MAPPING.md with the evidence ledger, provenance rules, compatibility assessment, and calibration/held-out-validation gates.
 - Status: evidence mapping recorded; no parameter fit, independent validation, or physical validation claimed.
+
+### DL1.39 — reduced cartwheeling-walker state model — 2026-12-25
+
+- Added `tools/dl1_dna_walker_cartwheeling.py`, a reduced explicit-state CTMC with three terminal states and two reversible branch-migration ladders. Its state count is 2b + 5; at b = 13, the model contains 31 hidden states.
+- Added a categorical FRET observation proxy sampled at a configurable frame interval. It maps terminal states to symbolic FRET categories and branch-migration intermediates to a hybrid category; it does not generate numeric FRET efficiencies or model instrument photophysics/noise.
+- Added `tests/test_dl1_dna_walker_cartwheeling.py` for state-count invariants, network connectivity, deterministic replay, observation timing/categories, zero-hazard handling, input validation, and event-log consistency.
+- Corrected observation-boundary waiting-time handling using the memoryless property of exponential waiting times.
+- Added `docs/LUMEN-DL1/DL1.39_REDUCED_CARTWHEELING_STATE_MODEL.md` documenting the model, equations, software tests, evidence limits, and acceptance gates.
+- Important boundary: this is a reduced abstraction inspired by the published 2b + 5 state-count structure, not a claimed reproduction of the paper's full kinetic reaction graph. Rates are uncalibrated; no raw trajectories, wet-lab data, or biological validation were used.
+- Engine initial commit: `03bb8e42c9fffa6e040bfa9b999f72597d63ecb5`; test commit: `f730cea04fb2d759b3de1ed0f293f2d29d426c4c`; waiting-time correction: `4bebecccd4b13366d29973d24ea96b5d0119e7ce`; report commit: `093d2da0474766a39eadcf2c802ccdc3dd051464`.
+- Status: implementation and tests committed; exact-head CI verification pending.
