@@ -496,3 +496,14 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added `docs/LUMEN-DL1/DL1.32_STOCHASTIC_MOLECULAR_MOVEMENT.md` with state definitions, equations, assumptions, limitations, and a held-out experimental validation plan.
 - Commits: engine `38247e1c4941b54b4be12b4990c4d65591e5fe8f`; tests `74b2a7ce4e4f97431a7ca4327cc1490821901c69`; documentation `bd97b376893fad5ca26e64e020b5328297c936f8`.
 - Parameters are explicit software inputs and are not calibrated from the literature registry. ATP-per-step is a simplifying model assumption; the model is not a complete two-head mechanochemical cycle, molecular dynamics, or biological validation. Exact-head DL1 and CAD verification pending.
+
+
+
+### DL1.33 — molecular movement experiment lab — 2026-12-25
+
+- Added `tools/dl1_experiment_lab.py`, a Cartesian parameter-grid harness around the DL1.32 Gillespie model. Each grid cell runs the same explicit set of unique integer seeds and retains per-trial outputs.
+- Reports descriptive n, mean, median, minimum, maximum, and interpolated 5th/95th percentiles for displacement, position, step counts, event counts, and modeled ATP count.
+- Added eight tests covering grid size, deterministic replay, shared seed sets, summary integrity, single-replicate handling, invalid inputs, and simulator validation.
+- Added `docs/LUMEN-DL1/DL1.33_MOLECULAR_MOVEMENT_EXPERIMENT_LAB.md` with method, assumptions, interpretation boundaries, and the next evidence gate.
+- Commits: engine `ccd077792f2d82f5a81b26bd87e14582e8856f38`; tests `d2aa8eb75f083012d76b6600e2233116cd823f20`; documentation `11328c49279008263fe6b6542e8e7953d35c54ab`.
+- Parameter values remain explicit model inputs. Percentiles are descriptive, not confidence intervals; no biological calibration, held-out validation, wet-lab experiment, or new biological discovery is claimed. Exact-head DL1 and CAD workflows must be checked.
