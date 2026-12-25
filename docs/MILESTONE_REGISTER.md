@@ -487,3 +487,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added six automated provenance/validation tests and `docs/LUMEN-DL1/DL1.31_KINESIN_PARAMETER_STUDY.md`.
 - Commits: parameter registry `939b9243ebf4c3274e34f54e641ed733ff0b9ce2`; tests `67f14a72cc95e222b8527d39d4927abca0276c53`; documentation `ed22ae6f98cd99aeb7c6a1fcd471fa57db0f219f`.
 - Literature-derived parameter inventory only. No new biological discovery, fitted mechanochemical simulation, or experimental validation is claimed. Exact-head DL1 and CAD workflow checks required.
+
+
+### DL1.32 — stochastic molecular movement — 2026-12-25
+
+- Added `tools/dl1_stochastic_motor.py`, a separate continuous-time Gillespie simulation with forward/backward stepping, attachment/detachment, ATP saturation, and a declared symmetric load-dependent rate approximation.
+- Added nine automated tests covering reproducibility, transition behavior, ATP gating/accounting, load-rate direction, validation, and displacement arithmetic.
+- Added `docs/LUMEN-DL1/DL1.32_STOCHASTIC_MOLECULAR_MOVEMENT.md` with state definitions, equations, assumptions, limitations, and a held-out experimental validation plan.
+- Commits: engine `38247e1c4941b54b4be12b4990c4d65591e5fe8f`; tests `74b2a7ce4e4f97431a7ca4327cc1490821901c69`; documentation `bd97b376893fad5ca26e64e020b5328297c936f8`.
+- Parameters are explicit software inputs and are not calibrated from the literature registry. ATP-per-step is a simplifying model assumption; the model is not a complete two-head mechanochemical cycle, molecular dynamics, or biological validation. Exact-head DL1 and CAD verification pending.
