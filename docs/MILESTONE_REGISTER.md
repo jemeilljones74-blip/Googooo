@@ -184,3 +184,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - Status: architecture drafted; implementation and tests remain pending. No wet-lab activity, biological validation, calibration, or performance advantage is claimed.
 
 - Source audit identified a prototype interpretation issue: the existing generic Result.displacement field represents different coordinates in different modes (DNA polymer displacement, walker position, motor position, or assumed shape-coupled displacement). Cross-mode rankings of that field are not valid physical performance comparisons. This is now documented as a DL1.09 refactor requirement; no biological conclusion is drawn.
+
+
+### LUMEN-DL1 DL1.09a — typed state and event prototype — 2026-12-25
+
+- Added `tools/dl1_modular_state.py` with immutable state snapshots, explicit coordinate frames, attachment/conformation/locomotion/controller transitions, configuration IDs, and a provenance-checked deterministic event log.
+- Added `tests/test_dl1_modular_state.py` with seven invariant tests for coordinate isolation, detached-walker gating, shape-only transitions, controller-state persistence, deterministic event serialization/reconciliation, invalid step size, and provenance mismatch.
+- Protein motor/walker position is tracked separately from DNA contour displacement; neither is silently treated as DNA center-of-mass movement.
+- The original five-mode simulator was not changed; compatibility integration and baseline comparison remain pending.
+- **Verification status:** code and tests committed; the seven new tests have not yet been executed in this checkpoint. No CI result, calibration, physical validation, or biological performance claim is made.
