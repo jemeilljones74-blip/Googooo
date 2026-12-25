@@ -246,3 +246,10 @@ This register preserves the milestones, decisions, and intended direction establ
 - The ordered-event runner and its test file are present in the branch. Runner implementation commit: `950c9360ea97b40cd739ac4336d4334792337b7f`; runner test commit: `f823c9e579d3e91fbd930285e145af4aa7891953`.
 - Separate LUMEN CAD checks on commit `f823c9e579d3e91fbd930285e145af4aa7891953` remained in progress at last inspection. This is not a DL1 test failure, but the broader PR gate is not yet cleared.
 - PR #14 remains draft and unmerged pending CAD workflow completion and review. No biological validation, calibrated prediction, or physical performance claim is made.
+
+
+### LUMEN CAD CI import-path correction — 2026-12-25
+
+- Separate LUMEN CAD workflow run `51762305280` completed with failure during pytest collection; three DL1 test modules could not import the top-level `tools` namespace (`ModuleNotFoundError: No module named 'tools'`). Dependency installation succeeded; image-to-STL integration, container build, and container health checks were skipped after collection failed.
+- Updated `.github/workflows/lumencad-tests.yml` to invoke the test runner as `python -m pytest -q`, ensuring the checked-out repository root is on Python's module search path. Workflow correction commit: `6b38262294d1b3b24d9db1fe2861368247086381`.
+- This is a test invocation/import-path correction. The rerun must complete before claiming CAD test, integration, or container success. The failed run remains in Actions history.
