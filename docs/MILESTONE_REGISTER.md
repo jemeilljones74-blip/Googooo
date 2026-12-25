@@ -467,3 +467,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Literature synthesis only. No new experimental discovery, biological validation, calibrated molecular simulation, or manufacturing readiness is claimed. DL1.29's cost proxy remains dimensionless and is not molecular energy.
 - Sources include Yildiz (2025), *Nature Reviews Molecular Cell Biology*, DOI 10.1038/s41580-024-00780-6; Nishiyama et al. (2003), DOI 10.1016/S0303-2647(03)00122-9; and reviews on DNA-enabled nanomachinery and molecular ratchets.
 - Documentation and register commits are recorded in Git history. Exact-head DL1 and LUMEN CAD workflow verification required before marking the branch fully green.
+
+
+### DL1.31 — kinesin-1 mechanism parameter study — 2026-12-25
+
+- Added `docs/LUMEN-DL1/DL1.31_KINESIN1_PARAMETER_STUDY.md`, defining a scope-locked literature framework for conventional kinesin-1 on microtubules.
+- Records orientation observations (approximately 8-nm center-of-mass steps, ATP coupling under commonly studied conditions, condition-dependent velocity, stall force, and run length) with explicit warnings that values are assay- and condition-dependent and must not be combined into one calibration set.
+- Adds a traceable parameter-ledger schema requiring construct, track, assay, ATP/nucleotide conditions, load, units, uncertainty, sample size, extraction status, and source location.
+- Defines a future two-head stochastic-model boundary and an independent validation plan; no unsupported rate constants are invented.
+- Sources include Visscher et al. (1999), DOI 10.1038/22146; Yildiz (2025), DOI 10.1038/s41580-024-00780-6; a 2025 kinesin head-coordination study; and Karnawat et al. (2026), DOI 10.1038/s41467-026-69573-z.
+- Literature-derived framework only; no new biological discovery, experimental validation, or calibrated molecular simulation is claimed. Exact-head DL1 and CAD verification required.
