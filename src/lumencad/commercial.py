@@ -246,3 +246,28 @@ class ProjectRequestStore:
                 (request_id, owner_key),
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def list_for_owner(self, owner_key: str, limit: int = 50) -> list[ProjectRequest]:
+        import json
+        import sqlite3
+
+        if not owner_key.strip():
+            raise ValueError("An authenticated owner key is required")
+        with sqlite3.connect(self.database_path) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute(
+                """SELECT * FROM project_requests
+                   WHERE owner_key = ? ORDER BY created_at DESC LIMIT ?""",
+                (owner_key, max(1, min(int(limit), 200))),
+            ).fetchall()
+        return [
+            ProjectRequest(
+                request_id=row["request_id"], owner_key=row["owner_key"],
+                project_id=row["project_id"], offer_key=row["offer_key"],
+                catalog_version=row["catalog_version"],
+                deliverables=tuple(json.loads(row["deliverables_json"])),
+                status=row["status"], created_at=row["created_at"],
+                updated_at=row["updated_at"], scope_summary=row["scope_summary"],
+            )
+            for row in rows
+        ]
