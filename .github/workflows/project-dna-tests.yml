@@ -2,7 +2,10 @@ name: LUMEN Project DNA tests
 
 on:
   push:
-    branches: [lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24]
+    branches:
+      - lumen-cad/oidc-authentication
+      - lumen-cad/integration-main-2026-12-24
+      - security/lumencad-defense-in-depth
   pull_request:
     branches: [main]
 
@@ -20,7 +23,7 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m compileall -q src
-      - name: Verify Project DNA and backup signatures
+      - name: Verify Project DNA, backup, and antibody security
         env:
           PYTHONPATH: src
-        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py tests/test_recovery.py
+        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py tests/test_recovery.py tests/test_dna_security.py
