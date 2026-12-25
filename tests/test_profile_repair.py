@@ -48,3 +48,9 @@ def test_closed_endpoint_loop_is_returned_with_closure_point():
     ], tolerance_px=0)
     assert len(joined) == 1
     assert np.array_equal(joined[0][0], joined[0][-1])
+
+
+def test_profile_validator_detects_collinear_overlap():
+    result = validate_repaired_profile([[0, 0], [10, 0], [5, 0], [5, 5]])
+    assert not result["valid"]
+    assert "self_intersection" in result["errors"]
