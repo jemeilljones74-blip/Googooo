@@ -36,14 +36,48 @@ class CartwheelingReducedTests(unittest.TestCase):
         result = self.run_model(duration_s=0.5, frame_interval_s=0.1)
         self.assertEqual([x["time_s"] for x in result["frames"]],
                          [0.0, 0.1, 0.2, 0.3, 0.4, 0.5])
-        allowed = {"FRET_F1", "FRET_F2", "HYBRID_BRANCH_MIGRATION"}
+        allowed = {
+            "FOOTHOLD_S1", "FOOTHOLD_S2", "FOOTHOLD_S1_PRIME",
+            "HYBRID_S1_2", "HYBRID_S2_1PRIME",
+        }
         self.assertTrue(all(x["fret_category"] in allowed for x in result["frames"]))
 
-    def test_terminal_states_share_expected_observation_category(self):
-        result = self.run_model(duration_s=0.0, initial_state="S1_prime")
-        self.assertEqual(result["frames"][0]["fret_category"], "FRET_F1")
-        result = self.run_model(duration_s=0.0, initial_state="S2")
-        self.assertEqual(result["frames"][0]["fret_category"], "FRET_F2")
+    def test_two_hybrid_ladders_have_distinct_observation_categories(self):
+        first = self.run_model(duration_s=0.0, initial_state="B1_2")
+        second = self.run_model(duration_s=0.0, initial_state="B2_2")
+        self.assertEqual(first["frames"][0]["fret_category"], "HYBRID_S1_2")
+        self.assertEqual(second["frames"][0]["fret_category"], "HYBRID_S2_1PRIME")
+
+    def test_terminal_states_have_distinct_symbolic_labels(self):
+        expected = {
+            "S1": "FOOTHOLD_S1",
+            "S2": "FOOTHOLD_S2",
+            "S1_prime": "FOOTHOLD_S1_PRIME",
+        }
+        for state, category in expected.items():
+            result = self.run_model(duration_s=0.0, initial_state=state)
+            self.assertEqual(result["frames"][0]["fret_category"], category)
+
+    def test_completed_step_counts_crossing_between_hybrid_ladders(self):
+        rates = {name: 0.0 for name in RATE_NAMES}
+        rates["complete_1"] = 1_000_000.0
+        rates["initiate_2"] = 1_000_000.0
+        result = self.run_model(
+            duration_s=1.0, initial_state="B1_4", rate_constants_s=rates,
+        )
+        self.assertEqual(result["completed_step_count"], 1)
+        self.assertEqual(result["step_events"][0]["from_hybrid"], "S1+2")
+        self.assertEqual(result["step_events"][0]["to_hybrid"], "S2+1_prime")
+        self.assertEqual(result["step_events"][0]["via_state"], "S2")
+
+    def test_return_to_same_hybrid_does_not_count_as_step(self):
+        rates = {name: 0.0 for name in RATE_NAMES}
+        rates["complete_1"] = 1_000_000.0
+        rates["reverse_complete_1"] = 1_000_000.0
+        result = self.run_model(
+            duration_s=1.0, initial_state="B1_4", rate_constants_s=rates,
+        )
+        self.assertEqual(result["completed_step_count"], 0)
 
     def test_zero_rates_hold_state_without_fabricated_events(self):
         rates = {name: 0.0 for name in RATE_NAMES}
