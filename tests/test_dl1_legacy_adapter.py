@@ -23,7 +23,7 @@ class LegacyAdapterTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.assertEqual(adapt_legacy_result(result(mode)).semantic, semantic)
 
-    def test_adaptive_aggregate_has_no_coordinate_specific_displacement(self):
+    def test_adaptive_aggregate_has_no_mode_specific_displacement_proxy(self):
         adapted = adapt_legacy_result(result("adaptive_toy"))
         self.assertIsNone(adapted.coordinate_specific_displacement)
         self.assertFalse(adapted.comparable_with_other_modes)
