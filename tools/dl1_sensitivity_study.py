@@ -59,7 +59,9 @@ def run_study(replicates: int, steps: int, seed: int) -> dict:
             }
 
     return {
-        "study": "LUMEN-DL1 illustrative Monte Carlo replicate study",\n        "parameter_sensitivity_analysis": False,\n        "transition_probabilities_varied": False,
+        "study": "LUMEN-DL1 illustrative Monte Carlo replicate study",
+        "parameter_sensitivity_analysis": False,
+        "transition_probabilities_varied": False,
         "seed": seed,
         "replicates": replicates,
         "steps_per_replicate": steps,
