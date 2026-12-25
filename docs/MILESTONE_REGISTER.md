@@ -310,3 +310,12 @@ This register preserves the milestones, decisions, and intended direction establ
 - Engine commit: `15d2ae3bdbee39d953933c66d61b13e81a9d81d7`; test commit: `b1e7c0eac475814190f61c36cba6a7e86340c9e6`.
 - Literature basis includes Zhang & Liu (2024), Yildiz (2025), Pan et al. (2015), and the 2016 *Chemical Reviews* article on artificial molecular machines.
 - This is a literature synthesis, not a new experimental discovery or a validated molecular simulation. Exact-head CI pending.
+
+
+### DL1.16 evidence framework and claim ledger — 2026-12-25
+
+- Added `tools/dl1_evidence_registry.py` with evidence classes for experimental observations, computational results, theoretical claims, and review summaries.
+- The registry validates provenance, source identifiers, observables, conditions, units, methods, uncertainty, limitations, and validation status. Numeric measurements require explicit units, method, conditions, and source provenance; incomplete fields remain unknown rather than estimated.
+- Added six tests for valid experimental records, missing provenance, numeric-measurement gates, computational limitations, duplicate IDs/copy safety, and invalid classifications.
+- Added `docs/LUMEN-DL1/DL1.16_EVIDENCE_FRAMEWORK.md`, defining observable vocabulary for attachment, detachment, locomotion, DNA translocation, energy input/output, and barrier navigation.
+- No numeric biological measurements are asserted or populated. Literature anchors are review-level context; quantitative ledger entries require traceable primary sources. Exact-head CI pending.
