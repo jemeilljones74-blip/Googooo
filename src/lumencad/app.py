@@ -24,7 +24,7 @@ from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload, append_audit_event
 from lumencad.auth import require_authenticated_user
-from lumencad.storage import ProjectStore
+from lumencad.storage import ProjectStore, owner_key
 from lumencad.backup import inspect_backup
 from lumencad.project_dna import build_manifest, sign_manifest
 from lumencad.recovery import run_recovery_audit
@@ -108,7 +108,7 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                                 on_click=_record_download_event,
                                 args=({
                                     "action": "artifact.download",
-                                    "actor_owner_key": __import__("lumencad.storage", fromlist=["owner_key"]).owner_key(principal.issuer, principal.subject),
+                                    "actor_owner_key": owner_key(principal.issuer, principal.subject),
                                     "project_id": project_id,
                                     "artifact_id": metadata["id"],
                                     "sha256": metadata["sha256"],
