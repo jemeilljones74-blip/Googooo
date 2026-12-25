@@ -2,7 +2,7 @@ name: LUMEN Project DNA tests
 
 on:
   push:
-    branches: [lumen-cad/oidc-authentication]
+    branches: [lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24]
   pull_request:
     branches: [main]
 
