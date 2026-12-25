@@ -85,8 +85,20 @@ def _orientation(a, b, c, eps=1e-9):
     return 0 if abs(value) <= eps else (1 if value > 0 else -1)
 
 
+def _on_segment(a, b, p, eps=1e-9):
+    return (min(a[0], b[0]) - eps <= p[0] <= max(a[0], b[0]) + eps
+            and min(a[1], b[1]) - eps <= p[1] <= max(a[1], b[1]) + eps)
+
+
 def _segments_intersect(a, b, c, d):
-    return _orientation(a,b,c) != _orientation(a,b,d) and _orientation(c,d,a) != _orientation(c,d,b)
+    o1, o2 = _orientation(a, b, c), _orientation(a, b, d)
+    o3, o4 = _orientation(c, d, a), _orientation(c, d, b)
+    if o1 != o2 and o3 != o4:
+        return True
+    return ((o1 == 0 and _on_segment(a, b, c))
+            or (o2 == 0 and _on_segment(a, b, d))
+            or (o3 == 0 and _on_segment(c, d, a))
+            or (o4 == 0 and _on_segment(c, d, b)))
 
 
 def validate_closed_profile(points: np.ndarray) -> dict:
