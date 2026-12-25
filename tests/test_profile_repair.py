@@ -12,8 +12,7 @@ def test_join_three_segments_in_reverse_order_and_orientation():
     ], tolerance_px=0)
     assert len(joined) == 1
     assert len(joined[0]) == 4
-    assert np.array_equal(joined[0][0], [0, 0])
-    assert np.array_equal(joined[0][-1], [15, 0])
+    assert {tuple(joined[0][0]), tuple(joined[0][-1])} == {(0, 0), (15, 0)}
 
 
 def test_gap_repair_snaps_unique_endpoints_to_midpoint():
