@@ -150,6 +150,34 @@ class CloudProjectStore:
         )
         return revision_id
 
+    def list_revisions(self, issuer: str, subject: str, project_id: str) -> list[dict]:
+        with self._connect() as db:
+            with db.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM lumencad_projects WHERE id = %s AND owner_key = %s",
+                    (project_id, owner_key(issuer, subject)),
+                )
+                if cur.fetchone() is None:
+                    raise PermissionError("Project does not exist or access is denied")
+                cur.execute(
+                    """SELECT id, parent_revision_id, created_at, manifest_json, manifest_sha256
+                       FROM lumencad_project_revisions WHERE project_id = %s
+                       ORDER BY created_at, id""",
+                    (project_id,),
+                )
+                rows = cur.fetchall()
+        revisions = []
+        for row in rows:
+            manifest_json = row[3]
+            if sha256_hex(manifest_json.encode("utf-8")) != str(row[4]).strip():
+                raise IOError("Stored project revision integrity check failed")
+            revisions.append({
+                "id": str(row[0]), "parent_revision_id": str(row[1]) if row[1] else None,
+                "created_at": self._timestamp(row[2]), "manifest": json.loads(manifest_json),
+                "manifest_sha256": str(row[4]).strip(),
+            })
+        return revisions
+
     def read_latest_revision(self, issuer: str, subject: str, project_id: str) -> dict | None:
         with self._connect() as db:
             with db.cursor() as cur:
