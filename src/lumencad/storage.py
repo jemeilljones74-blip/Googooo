@@ -158,6 +158,32 @@ class ProjectStore:
         )
         return revision_id
 
+    def list_revisions(self, issuer: str, subject: str, project_id: str) -> list[dict]:
+        with self._connect() as db:
+            project = db.execute(
+                "SELECT id FROM projects WHERE id = ? AND owner_key = ?",
+                (project_id, owner_key(issuer, subject)),
+            ).fetchone()
+            if project is None:
+                raise PermissionError("Project does not exist or access is denied")
+            rows = db.execute(
+                """SELECT id, parent_revision_id, created_at, manifest_json, manifest_sha256
+                   FROM project_revisions WHERE project_id = ?
+                   ORDER BY created_at, id""",
+                (project_id,),
+            ).fetchall()
+        revisions = []
+        for row in rows:
+            manifest_bytes = row["manifest_json"].encode("utf-8")
+            if sha256_hex(manifest_bytes) != row["manifest_sha256"]:
+                raise IOError("Stored project revision integrity check failed")
+            revisions.append({
+                "id": row["id"], "parent_revision_id": row["parent_revision_id"],
+                "created_at": row["created_at"], "manifest": json.loads(row["manifest_json"]),
+                "manifest_sha256": row["manifest_sha256"],
+            })
+        return revisions
+
     def read_latest_revision(self, issuer: str, subject: str, project_id: str) -> dict | None:
         with self._connect() as db:
             project = db.execute(
