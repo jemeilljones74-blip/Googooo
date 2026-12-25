@@ -384,3 +384,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Updated `tools/dl1_navigation.py` to search a shallow adjacency copy with an available preferred next hop moved to the front. Shortest-path behavior is retained; the caller's graph is not mutated.
 - Fix commit: `0924efc86546a7d0b67a147ec513000a79179742`.
 - Exact-head DL1 and CAD workflows must pass before DL1.22 is marked verified. Earlier DL1.22 failures remain part of the audit trail.
+
+
+### DL1.23 — obstacle classification and recovery policy — 2026-12-25
+
+- Added `tools/dl1_obstacle_recovery.py`: categorical clear/blocked/unknown classification, conservative exclusion of unknown nodes, route recovery through the DL1.22 planner, and explicit no-route reporting.
+- Added six tests for classification, fail-safe unknown handling, alternate route selection, no-route handling, invalid labels/references, and input immutability.
+- Added `docs/LUMEN-DL1/DL1.23_OBSTACLE_RECOVERY.md` documenting model contract and limits.
+- Labels are supplied synthetic scenario inputs; this is not sensor recognition, molecular sensing, or a biological recovery claim.
+- Commits: engine `4296bcb5c5eeb2d15c869ece9ee56913a6f8de46`; tests `9c073bed0e3690ac6e7a8596f3ce8c0a391ee206`; documentation `83e24f2d8afac921becdebeaa9ac1f75457050ed`.
+- Exact-head DL1 and CAD CI verification pending.
