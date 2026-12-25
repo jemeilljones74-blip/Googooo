@@ -49,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--uncertainty-coverage-factor", type=float, default=2.0)
     parser.add_argument("--nominal-mm", type=float)
     parser.add_argument("--measured-mm", type=float)
+    parser.add_argument("--measured-pixels", type=float, help="Pixel span corresponding to the measured dimension for uncertainty propagation")
     parser.add_argument("--tolerance-mm", type=float)
     parser.add_argument("--single-image-3d", action="store_true",
                         help="Run optional Stable Fast 3D single-image mesh backend")
@@ -172,11 +173,11 @@ def main() -> None:
         )
         result["calibration_uncertainty"] = uncertainty
         if args.nominal_mm is not None or args.measured_mm is not None or args.tolerance_mm is not None:
-            if None in (args.nominal_mm, args.measured_mm, args.tolerance_mm):
+            if None in (args.nominal_mm, args.measured_mm, args.measured_pixels, args.tolerance_mm):
                 raise SystemExit("Tolerance evaluation requires --nominal-mm, --measured-mm, and --tolerance-mm.")
             result["tolerance_evaluation"] = evaluate_tolerance(
                 args.measured_mm, args.nominal_mm, args.tolerance_mm,
-                uncertainty["expanded_uncertainty_mm_per_px"] * args.reference_pixels,
+                uncertainty["expanded_uncertainty_mm_per_px"] * args.measured_pixels,
             )
 
     if args.single_image_3d:
