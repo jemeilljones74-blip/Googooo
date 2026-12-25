@@ -4,6 +4,7 @@
 plate_x=100; plate_y=60; plate_z=8;
 corner_hole_d=6; corner_offset_x=12; corner_offset_y=12;
 center_hole_d=12; slot_length=24; slot_width=6;
+slot_center_x=0; slot_center_y=20;
 $fn=96;
 module rounded_slot(length,width,height){
  hull(){
@@ -17,5 +18,5 @@ difference(){
   translate([x*(plate_x/2-corner_offset_x),y*(plate_y/2-corner_offset_y),-0.1])
    cylinder(d=corner_hole_d,h=plate_z+0.2);
  translate([0,0,-0.1]) cylinder(d=center_hole_d,h=plate_z+0.2);
- rounded_slot(slot_length,slot_width,plate_z);
+ translate([slot_center_x,slot_center_y,0]) rounded_slot(slot_length,slot_width,plate_z);
 }
