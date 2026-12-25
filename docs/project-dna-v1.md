@@ -14,6 +14,12 @@ Project DNA gives each saved CAD revision a portable, verifiable identity. This 
 
 Canonical JSON sorts object keys, uses compact separators, encodes UTF-8, and rejects non-finite JSON numbers. Artifact descriptors are sorted by ID before their aggregate digest is computed.
 
+## Persisted revision history
+
+Both persistence adapters now create an immutable revision snapshot when a project is created and whenever an artifact is added. Each snapshot stores the canonical manifest, its SHA-256 digest, a revision UUID, and the parent revision UUID. The SQLite and PostgreSQL schemas add revision tables without rewriting existing project or artifact rows. Existing projects receive a baseline revision the next time the schema initializer runs. Owner-scoped history reads verify the stored manifest digest before returning it.
+
+The backup exporter uses the latest persisted revision manifest before signing it. Revision history is additive and append-only through the current application API; a future edit/delete workflow must create a new revision and must not rewrite earlier snapshots.
+
 ## Signing-key operations
 
 The application must keep the Ed25519 private key in the deployment secret manager. It must never be committed to Git, embedded in a backup, or logged. The public key is distributed to restore/verification clients as trusted configuration. The key identifier is the first 24 hexadecimal characters of SHA-256 over the raw public key.
