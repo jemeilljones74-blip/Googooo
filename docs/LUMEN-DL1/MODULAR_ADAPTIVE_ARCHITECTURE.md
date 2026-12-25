@@ -146,3 +146,14 @@ Added `tests/test_dl1_modular_state.py` with seven invariant tests:
 The DNA mover currently updates a DNA contour coordinate, not center-of-mass translation. The distinction is explicit. This new module is a separate architecture prototype; the original five-mode simulator remains unchanged pending compatibility integration and baseline comparison.
 
 **Status:** implementation committed; tests are authored but have not yet been executed in this checkpoint. No calibration, physical validation, or biological performance claim.
+
+
+## 11. DL1.09b modular scenario runner
+
+Added `tools/dl1_modular_runner.py`, a deterministic scenario runner that coordinates the existing attachment, conformation, locomotion, and controller functions through an ordered event list. It returns separate state coordinates, a configuration identifier, event count, event-log digest, and event records.
+
+Added `tests/test_dl1_modular_runner.py` with five tests covering mixed coordinate separation, detach/block/reattach behavior, deterministic replay, invalid event rejection, and event-log metadata.
+
+This is prescribed-event software integration. It does not implement autonomous biological adaptation, molecular dynamics, or biochemical kinetics. It does not change the original five-mode simulator. The DNA mover currently records contour displacement only; it does not infer center-of-mass translation.
+
+**Status:** runner and tests committed; execution and CI results pending.
