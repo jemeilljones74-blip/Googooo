@@ -170,6 +170,8 @@ def test_project_request_store_persists_owner_scoped_status_history(tmp_path):
     store.create(request)
     submitted = store.transition("owner-a", request.request_id, "submitted")
     assert store.get("owner-a", request.request_id).status == "submitted"
+    assert [item.request_id for item in store.list_for_owner("owner-a")] == [request.request_id]
+    assert store.list_for_owner("owner-b") == []
     assert submitted.status == "submitted"
     events = store.events("owner-a", request.request_id)
     assert [event["to_status"] for event in events] == ["draft", "submitted"]
