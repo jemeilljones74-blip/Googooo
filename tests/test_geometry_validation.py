@@ -89,3 +89,25 @@ def test_extract_hierarchy_contours_preserves_nested_boundary_roles():
     roles = classify_contour_hierarchy(contours, hierarchy)
     assert any(item["role"] == "outer_boundary" for item in roles)
     assert any(item["role"] == "internal_hole" for item in roles)
+
+
+
+def test_join_refuses_ambiguous_branch_endpoint():
+    segments = [
+        np.array([[0, 0], [5, 0]]),
+        np.array([[5, 0], [10, 0]]),
+        np.array([[5, 1], [10, 1]]),
+    ]
+    with pytest.raises(ValueError, match="Ambiguous contour junction"):
+        join_open_contours(segments, tolerance_px=1.1)
+
+
+def test_join_accepts_unambiguous_three_segment_chain():
+    segments = [
+        np.array([[0, 0], [5, 0]]),
+        np.array([[10, 0], [5, 0]]),
+        np.array([[10, 0], [15, 0]]),
+    ]
+    result = join_open_contours(segments, tolerance_px=0.1)
+    assert len(result) == 1
+    assert len(result[0]) == 4
