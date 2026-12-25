@@ -143,3 +143,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Outputs are dimensionless simulator values. The energy field is an arbitrary cost proxy, not joules or ATP/free-energy accounting. The adaptive controller's environment switches are prescribed, not autonomous biological adaptation.
 - Local execution and CI for these new files have not yet been independently confirmed. GitHub Actions lookup for the newest commit returned no runs at this checkpoint.
 - No wet-lab activity, production deployment, or biological validation is claimed.
+
+
+### LUMEN-DL1 Monte Carlo verification checkpoint — 2026-12-25
+
+- The new comparison utility was executed locally against the committed simulator logic: **3/3 new utility tests passed** (five-mode/metric coverage, deterministic fixed-seed output, invalid replicate rejection).
+- A 100-replicate × 1,000-step exploratory run completed. Illustrative mean displacement outputs: self-translocation 267.89; surface walker 504.83; protein motor 604.34; shape-coupled 111.41; adaptive toy 306.80. These are dimensionless outputs of the current transition probabilities only; they are not measured molecular distances, speeds, or evidence that one real mechanism outperforms another.
+- The same run's mean directionality outputs were 0.2969, 0.6983, 0.7171, 0.5535, and 0.6657 respectively in the same mode order. These too are model-specific and uncalibrated.
+- GitHub Actions lookup for the newest commit returned no workflow runs. CI is still unreported; the local 3/3 test result is not GitHub CI.
+- Research update: the 6 July 2026 Tumbleweed paper is now explicitly recorded in the evidence register as an externally controlled, three-legged **protein** walker taking directional 16 nm steps along a designed DNA track, not DNA itself walking.
+- Next gate: inspect and correct simulator assumptions, then define literature-grounded parameter ranges before treating sensitivity results as scientifically predictive.
