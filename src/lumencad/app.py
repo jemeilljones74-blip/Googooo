@@ -22,7 +22,7 @@ from lumencad.calibration_uncertainty import propagate_scale_uncertainty, propag
 from lumencad.stl_export import export_stl_from_scad
 from lumencad.multiview import run_multiview_reconstruction
 from lumencad.single_image import run_single_image_3d
-from lumencad.security import validate_image_upload
+from lumencad.security import validate_image_upload, append_audit_event
 from lumencad.auth import require_authenticated_user
 from lumencad.storage import ProjectStore
 from lumencad.backup import inspect_backup
@@ -35,6 +35,21 @@ def _save_generated_project(store: ProjectStore, principal, title: str, artifact
     for name, payload, content_type in artifacts:
         store.add_artifact(principal.issuer, principal.subject, project_id, name, payload, content_type)
     return project_id
+
+
+
+def _record_download_event(event: dict) -> None:
+    """Record a download click without storing artifact bytes or secrets."""
+    key = os.environ.get("LUMEN_AUDIT_HMAC_KEY")
+    if not key or len(key.encode("utf-8")) < 32:
+        st.session_state["lumencad_audit_warning"] = (
+            "Download audit logging is not configured. Set a 32+ byte "
+            "LUMEN_AUDIT_HMAC_KEY in the deployment secret manager."
+        )
+        return
+    audit_path = Path(os.environ.get("LUMENCAD_AUDIT_LOG", ".lumencad-data/audit.jsonl"))
+    append_audit_event(audit_path, event, key)
+
 
 
 def _render_saved_projects(store: ProjectStore, principal) -> None:
@@ -88,6 +103,16 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                                 file_name=metadata["display_name"],
                                 mime=metadata["content_type"],
                                 key=f"saved-{metadata['id']}",
+                                on_click=_record_download_event,
+                                args=({
+                                    "action": "artifact.download",
+                                    "actor_owner_key": __import__("lumencad.storage", fromlist=["owner_key"]).owner_key(principal.issuer, principal.subject),
+                                    "project_id": project_id,
+                                    "artifact_id": metadata["id"],
+                                    "sha256": metadata["sha256"],
+                                    "size_bytes": metadata["size_bytes"],
+                                    "outcome": "authorized",
+                                },),
                             )
                             st.success(
                                 f"Integrity verified · {metadata['size_bytes']:,} bytes"
@@ -114,13 +139,25 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                             "LUMEN-CAD-backup-manifest.json",
                             __import__("json").dumps(backup_manifest, indent=2),
                         )
+                    backup_bytes = backup.getvalue()
+                    import hashlib
                     st.download_button(
                         "Download complete project backup (.zip)",
-                        backup.getvalue(),
+                        backup_bytes,
                         file_name=f"lumencad-{project_id}.zip",
                         mime="application/zip",
                         key=f"backup-{project_id}",
                         type="primary",
+                        on_click=_record_download_event,
+                        args=({
+                            "action": "project.backup.download",
+                            "actor_owner_key": __import__("lumencad.storage", fromlist=["owner_key"]).owner_key(principal.issuer, principal.subject),
+                            "project_id": project_id,
+                            "artifact_id": "project-backup",
+                            "sha256": hashlib.sha256(backup_bytes).hexdigest(),
+                            "size_bytes": len(backup_bytes),
+                            "outcome": "authorized",
+                        },),
                     )
             except (PermissionError, OSError, IOError) as exc:
                 st.error(f"Saved project could not be opened or verified: {exc}")
