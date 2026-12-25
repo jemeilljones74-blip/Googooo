@@ -253,3 +253,10 @@ This register preserves the milestones, decisions, and intended direction establ
 - Separate LUMEN CAD workflow run `51762305280` completed with failure during pytest collection; three DL1 test modules could not import the top-level `tools` namespace (`ModuleNotFoundError: No module named 'tools'`). Dependency installation succeeded; image-to-STL integration, container build, and container health checks were skipped after collection failed.
 - Updated `.github/workflows/lumencad-tests.yml` to invoke the test runner as `python -m pytest -q`, ensuring the checked-out repository root is on Python's module search path. Workflow correction commit: `6b38262294d1b3b24d9db1fe2861368247086381`.
 - This is a test invocation/import-path correction. The rerun must complete before claiming CAD test, integration, or container success. The failed run remains in Actions history.
+
+
+### LUMEN integrated CI gate — both workflows green — 2026-12-25
+
+- On branch commit `b52694b980d8dada6f40eef2900b4738be6c3c9f`, LUMEN CAD checks run `51762709322` completed successfully. All workflow steps passed: dependency installation, unit tests, image-to-STL integration, Docker image build, and container health endpoint.
+- On the same commit, LUMEN-DL1 tests run `51762709411` completed successfully.
+- Pull request #14 remains open, draft, unmerged, and mergeable. Both automated workflows are green, but human review and approval remain outstanding. No merge or release is claimed.
