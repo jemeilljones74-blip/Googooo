@@ -82,10 +82,12 @@ def inspect_backup(payload: bytes) -> dict:
             if total > MAX_TOTAL_BYTES:
                 raise ValueError("Combined artifact data exceeds the 100 MB restore limit.")
             data = archive.read(name)
+            if len(data) != size:
+                raise ValueError(f"Decompressed artifact size mismatch for {name}.")
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError(f"SHA-256 verification failed for {name}.")
             restored.append((name, data, content_type))
 
         if set(names) != expected_names:
-            raise ValueError("ZIP contains files not listed in the signed-off manifest.")
+            raise ValueError("ZIP contains files not listed in the backup manifest.")
         return {"title": title.strip(), "artifacts": restored, "artifact_count": len(restored)}
