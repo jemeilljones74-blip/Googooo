@@ -54,9 +54,9 @@ The current application provides Streamlit download controls after owner-scoped 
 
 A download audit event should contain only metadata: event type, actor owner key, project ID, artifact ID, artifact SHA-256, byte count, timestamp, outcome, and correlation ID. Never log artifact bytes, access tokens, passwords, or secrets. The HMAC chain is tamper-evident, not immutable; production audit retention should copy events to separately administered append-only storage.
 
-**Implemented in this change:** saved-project artifact downloads and complete saved-project backup downloads now invoke an HMAC audit callback with actor, project/artifact IDs, SHA-256, byte count, and outcome metadata. The callback records a visible warning when the external HMAC key is missing or too short.
+**Implemented in this change:** saved-project artifact downloads, complete saved-project backup downloads, generated baseline outputs, repair reports, reviewed SVG/SCAD/STL/manifest outputs, generated project ZIPs, inferred mesh downloads, and recovery audit report downloads invoke an HMAC audit callback with actor, project/artifact identifiers, SHA-256, byte count, and outcome metadata. The callback records a visible warning when the external HMAC key is missing or too short.
 
-**Remaining gap:** transient generated-output download buttons (baseline SVG/SCAD/manifest, reviewed exports, and the just-created ZIP) are not yet wired to the audit callback. The default JSONL path must also be placed on persistent storage or shipped to separately administered append-only storage in production. Do not claim complete download audit coverage until those paths and production retention are verified.
+**Remaining production gap:** the default JSONL audit path is local (`.lumencad-data/audit.jsonl`) unless explicitly overridden. The owner must configure a persistent protected path or ship events to separately administered append-only storage, provision the 32+ byte HMAC key in Railway secrets, and verify retention/restore. Callback coverage is implemented in source, but end-to-end execution and production retention are not yet validated.
 
 ## 5. Revenue and commercial reporting specifications
 
