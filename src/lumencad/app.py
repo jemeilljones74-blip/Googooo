@@ -286,6 +286,16 @@ def _render_recovery_lab(store: ProjectStore, principal) -> None:
             file_name="lumencad-recovery-audit.json",
             mime="application/json",
             key="lumencad_recovery_report_download",
+            on_click=_record_download_event,
+            args=({
+                "action": "recovery_report.download",
+                "actor_owner_key": owner_key(principal.issuer, principal.subject),
+                "project_id": "recovery-audit",
+                "artifact_id": "lumencad-recovery-audit.json",
+                "sha256": __import__("hashlib").sha256(json.dumps(report, indent=2).encode("utf-8")).hexdigest(),
+                "size_bytes": len(json.dumps(report, indent=2).encode("utf-8")),
+                "outcome": "authorized",
+            },),
         )
 
 
