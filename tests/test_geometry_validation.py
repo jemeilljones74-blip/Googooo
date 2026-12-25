@@ -73,3 +73,18 @@ def test_closed_profile_detects_collinear_overlap():
     result = validate_closed_profile(np.array([[0, 0], [10, 0], [5, 0], [5, 5]]))
     assert not result["valid"]
     assert "self_intersection" in result["errors"]
+
+
+
+def test_extract_hierarchy_contours_preserves_nested_boundary_roles():
+    image = np.full((220, 220, 3), 255, dtype=np.uint8)
+    cv2.rectangle(image, (20, 20), (200, 200), (0, 0, 0), 4)
+    cv2.rectangle(image, (65, 65), (155, 155), (0, 0, 0), 4)
+    contours, hierarchy = extract_hierarchy_contours(
+        image, canny_low=40, canny_high=120, min_contour_area_px=20,
+        simplify_epsilon_px=1.0,
+    )
+    assert len(contours) >= 2
+    roles = classify_contour_hierarchy(contours, hierarchy)
+    assert any(item["role"] == "outer_boundary" for item in roles)
+    assert any(item["role"] == "internal_hole" for item in roles)
