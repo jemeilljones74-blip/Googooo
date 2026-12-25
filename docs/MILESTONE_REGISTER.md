@@ -457,3 +457,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Added six tests and `docs/LUMEN-DL1/DL1.29_MOVEMENT_EFFICIENCY.md`.
 - Commits: engine `01ecba57b17348f36e9a47f19d00cad9bdf3447f`; tests `dec42f03e94f7f620d69ada504d0b3bcd58380d8`; documentation `130001dfb86616d3705e3672152d6b1cf7093d26`.
 - Synthetic graph-policy comparison only. No molecular energy, ATP consumption, motor efficiency, or biological validation is claimed. Exact-head DL1 and CAD verification pending.
+
+
+### DL1.30 — molecular locomotion literature correlation — 2026-12-25
+
+- Added `docs/LUMEN-DL1/DL1.30_MOLECULAR_LOCOMOTION_LITERATURE_CORRELATION.md`, a literature synthesis comparing synthetic DNA walkers, kinesin/dynein/myosin motor proteins, DNA-programmed motor hybrids, Brownian-ratchet behavior, attachment, directionality, detachment, obstacle response, and energetic interpretation.
+- Established a concept-mapping table from DL1 graph abstractions to molecular literature and explicit validity boundaries for every analogy.
+- Identified the next evidence requirements: mechanism-specific primary-source parameters, defined constructs/tracks/assays, compatible observables and units, and independent validation.
+- Literature synthesis only. No new experimental discovery, biological validation, calibrated molecular simulation, or manufacturing readiness is claimed. DL1.29's cost proxy remains dimensionless and is not molecular energy.
+- Sources include Yildiz (2025), *Nature Reviews Molecular Cell Biology*, DOI 10.1038/s41580-024-00780-6; Nishiyama et al. (2003), DOI 10.1016/S0303-2647(03)00122-9; and reviews on DNA-enabled nanomachinery and molecular ratchets.
+- Documentation and register commits are recorded in Git history. Exact-head DL1 and LUMEN CAD workflow verification required before marking the branch fully green.
