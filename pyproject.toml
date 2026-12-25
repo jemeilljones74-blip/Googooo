@@ -8,10 +8,10 @@ version = "0.1.0"
 description = "Image-to-2D-profile and OpenSCAD extrusion pipeline"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9"]
+dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9", "psycopg[binary]>=3.2", "boto3>=1.35", "cryptography>=42.0"]
 
 [project.optional-dependencies]
-app = ["streamlit>=1.36"]
+app = ["streamlit[auth]>=1.45"]
 vision = ["torch>=2.2", "transformers>=4.45", "pillow>=10"]
 geometry = ["open3d>=0.18"]
 
