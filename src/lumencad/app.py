@@ -47,7 +47,7 @@ def _record_download_event(event: dict) -> None:
             "LUMEN_AUDIT_HMAC_KEY in the deployment secret manager."
         )
         return
-    audit_path = Path(os.environ.get("LUMENCAD_AUDIT_LOG", ".lumencad-data/audit.jsonl"))
+    audit_path = Path(os.environ.get("LUMEN_AUDIT_LOG", ".lumencad-data/audit.jsonl"))
     append_audit_event(audit_path, event, key)
 
 
