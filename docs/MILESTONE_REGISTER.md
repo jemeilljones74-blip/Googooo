@@ -85,4 +85,7 @@ This register preserves the milestones, decisions, and intended direction establ
 | 2026-12-25 | PR #13 durability test and operations-documentation branch | `test/durable-request-audit-recovery`; draft pull request; CI/review pending |
 | 2026-12-25 | Railway retention attempt | Automated schedule rejected due to workspace plan requirement; no schedule activation claimed |
 
+| 2026-12-25 | Production configuration inventory | Railway production app and PostgreSQL services both reported live with successful latest deployments; app volume `/data` (500 MB) and database volume (500 MB) are mounted. App variable-name inventory includes OIDC, S3, and audit-HMAC settings; secret values were not read, so credential validity is not established. |
+| 2026-12-25 | PR #13 CI checkpoint | Head `ead357fa027f3526658fea4e3f3734984f9bac2e`: unit tests and image-to-STL integration test passed; container image build still running and health smoke test pending at the checkpoint. |
+
 **Maintenance rule:** Update this register when a milestone is implemented, tested, accepted, superseded, or explicitly deferred. Record commit/PR identifiers and test evidence for software changes. Record drawings, calculations, test reports, and revision identifiers for physical engineering work.
