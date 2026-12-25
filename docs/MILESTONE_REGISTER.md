@@ -376,3 +376,11 @@ This register preserves the milestones, decisions, and intended direction establ
 - This is an abstract graph-algorithm prototype only. Nodes and edges are not molecular positions, binding energies, measured rates, or observed trajectories. No biological navigation claim is made.
 - Commits: engine `69600537dbd2eb556e7f647e40df781eeda1471e`; tests `7046585e366859dc59303de67ffa6a2260e53fbc`; documentation `a20a163f24d201fd53d23a80450d3f5ef1eb113f`.
 - Exact-head DL1 and CAD CI verification pending.
+
+
+### DL1.22 CI regression correction — 2026-12-25
+
+- Review of the failing preferred-route test identified that breadth-first search returned the first shortest path by adjacency order and did not honor the declared preferred-next tie-breaker.
+- Updated `tools/dl1_navigation.py` to search a shallow adjacency copy with an available preferred next hop moved to the front. Shortest-path behavior is retained; the caller's graph is not mutated.
+- Fix commit: `0924efc86546a7d0b67a147ec513000a79179742`.
+- Exact-head DL1 and CAD workflows must pass before DL1.22 is marked verified. Earlier DL1.22 failures remain part of the audit trail.
