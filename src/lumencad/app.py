@@ -16,6 +16,7 @@ from lumencad.single_image import run_single_image_3d
 from lumencad.security import validate_image_upload
 from lumencad.auth import require_authenticated_user
 from lumencad.storage import ProjectStore
+from lumencad.backup import inspect_backup
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -92,6 +93,60 @@ def _render_saved_projects(store: ProjectStore, principal) -> None:
                 st.error(f"Saved project could not be opened or verified: {exc}")
 
 
+
+def _render_backup_restore(store: ProjectStore, principal) -> None:
+    st.sidebar.divider()
+    st.sidebar.header("Restore a project backup")
+    st.sidebar.caption(
+        "Import a verified LUMEN CAD ZIP as a new project. Existing projects are never overwritten."
+    )
+    uploaded = st.sidebar.file_uploader(
+        "Choose a LUMEN CAD backup (.zip)",
+        type=["zip"],
+        key="lumencad_backup_restore_upload",
+    )
+    if uploaded is None:
+        return
+    try:
+        inspected = inspect_backup(uploaded.getvalue())
+    except (ValueError, OSError, zipfile.BadZipFile) as exc:
+        st.sidebar.error(f"Backup validation failed: {exc}")
+        return
+
+    st.sidebar.success(
+        f"Verified {inspected['artifact_count']} artifacts · "
+        f"{sum(len(item[1]) for item in inspected['artifacts']):,} bytes"
+    )
+    st.sidebar.caption(f"Original project title: {inspected['title']}")
+    with st.sidebar.expander("Verified files", expanded=False):
+        for name, data, content_type in inspected["artifacts"]:
+            st.write(f"{name} · {len(data):,} bytes · {content_type}")
+
+    if st.sidebar.button("Restore as a new project", type="primary", key="lumencad_restore_confirm"):
+        new_title = f"Restored - {inspected['title']}"[:160]
+        new_project_id = None
+        try:
+            new_project_id = store.create_project(
+                principal.issuer, principal.subject, new_title
+            )
+            for name, data, content_type in inspected["artifacts"]:
+                store.add_artifact(
+                    principal.issuer, principal.subject, new_project_id,
+                    name, data, content_type,
+                )
+            st.sidebar.success(
+                f"Restore complete. New project ID: {new_project_id}"
+            )
+        except Exception as exc:
+            if new_project_id:
+                st.sidebar.error(
+                    f"Restore stopped after creating new project {new_project_id}. "
+                    f"Some artifacts may have been imported; originals were not changed. Error: {exc}"
+                )
+            else:
+                st.sidebar.error(f"Restore could not start: {exc}")
+
+
 def _calibration_sample_png() -> bytes:
     """Create a deterministic synthetic stepped profile with a known reference bar."""
     image = np.full((700, 1000, 3), 255, dtype=np.uint8)
@@ -116,6 +171,7 @@ def main() -> None:
     if hasattr(store, "initialize_schema"):
         store.initialize_schema()
     _render_saved_projects(store, principal)
+    _render_backup_restore(store, principal)
     if isinstance(store, ProjectStore):
         st.sidebar.warning(
             "Using local filesystem storage. Set LUMENCAD_DATA_DIR to a private, "
