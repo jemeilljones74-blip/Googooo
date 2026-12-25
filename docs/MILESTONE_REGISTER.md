@@ -328,3 +328,13 @@ This register preserves the milestones, decisions, and intended direction establ
 - Approximate source language remains approximate; exact values not extracted are null or explicitly described. DNA walker and protein motor measurements are kept separate.
 - Source records are based on primary research publications: DOI 10.1074/jbc.274.6.3667; 10.1038/41111; 10.1038/s41565-018-0130-2; 10.1093/nar/gkx1282; 10.1073/pnas.96.23.13147.
 - This is an initial evidence index, not a complete meta-analysis or new experimental discovery. Full-text and supporting-information extraction remains outstanding.
+
+
+### DL1.18 unified molecular movement comparison framework — 2026-12-25
+
+- Added `tools/dl1_movement_comparison.py` with required provenance fields, mechanism profiles, and conservative direct-comparison eligibility checks.
+- Added `tests/test_dl1_movement_comparison.py` with six tests for record completeness, matched comparisons, incompatible DNA-walker/kinesin observables, condition mismatch, and unit mismatch.
+- Added `docs/LUMEN-DL1/DL1.18_UNIFIED_MOVEMENT_FRAMEWORK.md` defining attachment, release, energy source, directionality, moving object, reference substrate, movement observable, and continuation as separate dimensions.
+- The initial comparison gate requires exact matches in observable, unit, comparability group, system class, conditions, and method. No automatic unit conversion or cross-mechanism ranking is performed.
+- DNA-walker step rate, kinesin step size, run length/processivity, polymer translocation, and conformation change remain distinct observables.
+- Implementation and tests committed; GitHub Actions verification for the new head is pending. No biological validation, calibration, wet-lab activity, or novelty claim is made.
