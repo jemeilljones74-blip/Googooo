@@ -24,6 +24,27 @@ def join_open_contours(segments: Sequence[np.ndarray], tolerance_px: float = 2.0
     paths = [np.asarray(s, dtype=np.float64).reshape(-1, 2).copy() for s in segments]
     if any(len(p) < 2 or not np.isfinite(p).all() for p in paths):
         raise ValueError("Each segment must contain at least two finite 2D points")
+    # Build an endpoint-neighbour graph before changing any path. A greedy
+    # nearest-pair merge can silently choose the wrong branch at a junction.
+    endpoints = [(path_id, end_id, point)
+                 for path_id, path in enumerate(paths)
+                 for end_id, point in enumerate((path[0], path[-1]))]
+    neighbours = {(path_id, end_id): [] for path_id, end_id, _ in endpoints}
+    for i, (path_a, end_a, point_a) in enumerate(endpoints):
+        for path_b, end_b, point_b in endpoints[i + 1:]:
+            if path_a == path_b:
+                continue
+            distance = float(np.linalg.norm(point_a - point_b))
+            if distance <= tolerance_px:
+                neighbours[(path_a, end_a)].append((path_b, end_b, distance))
+                neighbours[(path_b, end_b)].append((path_a, end_a, distance))
+    branches = [key for key, matches in neighbours.items() if len(matches) > 1]
+    if branches:
+        raise ValueError(
+            "Ambiguous contour junction: an endpoint has multiple possible joins "
+            "within tolerance; reduce tolerance or review the segments."
+        )
+
     changed = True
     while changed:
         changed = False
