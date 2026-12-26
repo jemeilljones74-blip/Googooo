@@ -1,0 +1,26 @@
+name: LUMEN QS-001F photon signature tests
+
+on:
+  push:
+    branches:
+      - research/lumen-qs-001f-photon-signature-imaging
+  pull_request:
+    branches:
+      - research/lumen-dl1-q1-quantum-layer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  photon-signature-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run QS-001F tests
+        run: python -m unittest discover -s tests -p "test_lumen_qs001f*.py" -v
