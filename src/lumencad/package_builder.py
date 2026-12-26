@@ -41,6 +41,20 @@ def _safe_name(name: str) -> str:
     return path.name
 
 
+def _is_defined(value: str) -> bool:
+    """Treat explicit placeholders as missing engineering evidence."""
+    normalized = re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+    if not normalized:
+        return False
+    placeholders = (
+        "pending", "tbd", "to be determined", "to be selected",
+        "not selected", "not defined", "not yet", "unknown",
+        "to be approved", "awaiting approval", "placeholder",
+        "n a", "na",
+    )
+    return not any(token in normalized for token in placeholders)
+
+
 def build_prototype_package(
     *,
     part_number: str,
@@ -104,15 +118,15 @@ def build_prototype_package(
         blockers.append("missing_dimensioned_drawing")
     if "bom" not in roles:
         blockers.append("missing_bill_of_materials")
-    if not material_specification.strip() and "material_specification" not in roles:
+    if not _is_defined(material_specification) and "material_specification" not in roles:
         blockers.append("material_grade_or_specification_not_defined")
-    if not manufacturing_process.strip() and "process_specification" not in roles:
+    if not _is_defined(manufacturing_process) and "process_specification" not in roles:
         blockers.append("manufacturing_process_not_selected")
-    if not inspection_plan.strip() and "inspection_plan" not in roles:
+    if not _is_defined(inspection_plan) and "inspection_plan" not in roles:
         blockers.append("inspection_and_acceptance_plan_missing")
-    if not intended_use.strip():
+    if not _is_defined(intended_use):
         blockers.append("prototype_purpose_not_defined")
-    if not critical_features.strip():
+    if not _is_defined(critical_features):
         blockers.append("critical_features_not_identified")
     if prototype_quantity is None:
         blockers.append("prototype_quantity_not_set")
