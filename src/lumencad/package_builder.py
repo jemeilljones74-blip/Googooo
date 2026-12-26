@@ -49,7 +49,7 @@ def _is_defined(value: str) -> bool:
         "pending", "tbd", "to be determined", "to be selected",
         "not selected", "not defined", "not yet", "unknown",
         "to be approved", "awaiting approval", "placeholder",
-        "n a", "na",
+        "n a",
     )
     return not any(token in normalized for token in placeholders)
 
