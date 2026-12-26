@@ -308,7 +308,7 @@ def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
             type=["step", "stp", "iges", "igs", "stl", "3mf", "obj", "glb",
                   "gltf", "scad", "fcstd", "f3d", "sldprt", "sldasm",
                   "pdf", "dxf", "dwg", "csv", "xlsx", "txt", "md",
-                  "json", "png", "jpg", "jpeg"],
+                  "json", "png", "jpg", "jpeg", "svg", "zip"],
             accept_multiple_files=True,
             key="pkg_uploads",
         )
@@ -324,7 +324,7 @@ def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
             ".glb": "mesh", ".gltf": "mesh", ".scad": "native_cad",
             ".fcstd": "native_cad", ".f3d": "native_cad",
             ".sldprt": "native_cad", ".sldasm": "native_cad",
-            ".dxf": "drawing", ".dwg": "drawing", ".pdf": "drawing",
+            ".dxf": "drawing", ".dwg": "drawing", ".pdf": "drawing", ".svg": "drawing",
             ".csv": "bom", ".xlsx": "bom",
         }
         selected_roles = {}
