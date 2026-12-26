@@ -7,10 +7,11 @@ The prototype package builder assembles supplied design files and engineering ev
 ## User workflow
 
 1. Enter the part number, revision, coordinate units, prototype quantity, and intended prototype purpose.
-2. Identify critical features from the approved design definition.
-3. Upload the actual native CAD or neutral 3D model, drawing, BOM, material/process specifications, and inspection evidence available for the part.
-4. Assign a role to each file and review the automatically suggested role.
-5. Generate and save the dossier in the authenticated user's private LUMEN CAD project workspace.
+2. Optionally select an existing private LUMEN CAD project and choose its saved CAD outputs; the application reads those artifacts through the authenticated project store and verifies their stored hashes.
+3. Identify critical features from the approved design definition.
+4. Add any additional native CAD or neutral 3D model, drawing, BOM, material/process specifications, and inspection evidence not already saved in the selected project.
+5. Assign a role to every selected saved or uploaded file and review the automatically suggested role.
+6. Generate and save the dossier in the authenticated user's private LUMEN CAD project workspace.
 
 ## Package structure
 
