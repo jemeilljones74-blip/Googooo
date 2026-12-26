@@ -24,12 +24,12 @@ def test_builds_traceable_draft_package_with_hashes():
         revision="A",
         coordinate_units="mm",
         files=_files(),
-        material_specification="Material to be approved by engineering",
-        manufacturing_process="Prototype process to be selected by supplier review",
+        material_specification="ASTM A36 steel, supplier certificate required",
+        manufacturing_process="CNC machining, supplier process plan required",
         prototype_quantity=1,
         intended_use="Non-powered software calibration coupon",
         critical_features="Overall envelope and six internal contours",
-        inspection_plan="Independent dimensional inspection plan pending approval",
+        inspection_plan="Inspect drawing dimensions and specified tolerances using calibrated instruments",
     )
     assert manifest["package_status"] == "DRAFT_REQUIRES_ENGINEERING_REVIEW"
     assert manifest["manufacturing_release_authorized"] is False
@@ -79,3 +79,26 @@ def test_rejects_unknown_units_and_duplicate_names():
             part_number="TEST-1", revision="A", coordinate_units="mm",
             files=[("part.step", b"a", "neutral_3d"), ("PART.STEP", b"b", "neutral_3d")],
         )
+
+
+
+def test_explicit_placeholders_remain_blockers():
+    _, manifest = build_prototype_package(
+        part_number="TEST-2",
+        revision="A",
+        coordinate_units="mm",
+        files=[
+            ("shape.step", b"step", "neutral_3d"),
+            ("drawing.pdf", b"pdf", "drawing"),
+            ("bom.csv", b"csv", "bom"),
+        ],
+        material_specification="Material to be approved",
+        manufacturing_process="TBD",
+        prototype_quantity=1,
+        intended_use="Functional test article",
+        critical_features="Critical dimensions from drawing",
+        inspection_plan="Pending approval",
+    )
+    assert "material_grade_or_specification_not_defined" in manifest["blockers"]
+    assert "manufacturing_process_not_selected" in manifest["blockers"]
+    assert "inspection_and_acceptance_plan_missing" in manifest["blockers"]
