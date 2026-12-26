@@ -1,0 +1,22 @@
+name: LUMEN BTC-M1 tests
+
+on:
+  push:
+    branches:
+      - research/lumen-btc-m1-dna-security
+  pull_request:
+    branches:
+      - research/lumen-btc-m1-dna-security
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run BTC-M1 and DNA model tests
+        run: python -m unittest discover -s tests -p "test_btc_m1_*.py" -v
