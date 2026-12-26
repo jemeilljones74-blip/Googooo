@@ -28,6 +28,7 @@ from lumencad.storage import ProjectStore
 from lumencad.backup import inspect_backup
 from lumencad.project_dna import build_manifest, sign_manifest
 from lumencad.recovery import run_recovery_audit
+from lumencad.package_builder import build_prototype_package
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -241,6 +242,121 @@ def _calibration_sample_png() -> bytes:
     return encoded.tobytes()
 
 
+
+
+
+def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
+    st.header("Prototype manufacturing package builder")
+    st.write(
+        "Assemble supplied CAD, drawing, BOM and engineering evidence into a "
+        "revision-controlled dossier. LUMEN CAD checks completeness; it does not "
+        "invent missing specifications or authorize manufacture."
+    )
+    with st.expander("Create a prototype dossier", expanded=True):
+        part_col, rev_col, units_col = st.columns(3)
+        part_number = part_col.text_input("Part number", key="pkg_part_number")
+        revision = rev_col.text_input("Revision", value="A", key="pkg_revision")
+        units = units_col.selectbox("Model coordinate units", ["mm", "in", "cm", "m", "ft"], key="pkg_units")
+        quantity = st.number_input("Prototype quantity", min_value=1, max_value=10000, value=1, step=1, key="pkg_quantity")
+        intended_use = st.text_input("Prototype purpose / what this build must demonstrate", key="pkg_intended_use")
+        critical_features = st.text_area(
+            "Critical features to verify (identify the actual drawing callouts)",
+            key="pkg_critical_features",
+        )
+        material = st.text_area(
+            "Material grade / specification (do not enter an unverified guess)",
+            key="pkg_material",
+        )
+        process = st.text_input(
+            "Proposed manufacturing process (pending engineering/supplier review)",
+            key="pkg_process",
+        )
+        inspection = st.text_area(
+            "Inspection and acceptance plan (include approved criteria or state pending)",
+            key="pkg_inspection",
+        )
+        uploads = st.file_uploader(
+            "Add CAD models, drawings, BOM and supporting evidence",
+            type=["step", "stp", "iges", "igs", "stl", "3mf", "obj", "glb",
+                  "gltf", "scad", "fcstd", "f3d", "sldprt", "sldasm",
+                  "pdf", "dxf", "dwg", "csv", "xlsx", "txt", "md",
+                  "json", "png", "jpg", "jpeg"],
+            accept_multiple_files=True,
+            key="pkg_uploads",
+        )
+        role_options = [
+            "native_cad", "neutral_3d", "mesh", "drawing", "bom",
+            "material_specification", "process_specification",
+            "inspection_plan", "analysis_report", "reference",
+        ]
+        role_by_extension = {
+            ".step": "neutral_3d", ".stp": "neutral_3d",
+            ".iges": "neutral_3d", ".igs": "neutral_3d",
+            ".stl": "mesh", ".3mf": "mesh", ".obj": "mesh",
+            ".glb": "mesh", ".gltf": "mesh", ".scad": "native_cad",
+            ".fcstd": "native_cad", ".f3d": "native_cad",
+            ".sldprt": "native_cad", ".sldasm": "native_cad",
+            ".dxf": "drawing", ".dwg": "drawing", ".pdf": "drawing",
+            ".csv": "bom", ".xlsx": "bom",
+        }
+        selected_roles = {}
+        if uploads:
+            st.caption("Confirm the role assigned to each uploaded file.")
+            for index, item in enumerate(uploads):
+                suffix = Path(item.name).suffix.lower()
+                default_role = role_by_extension.get(suffix, "reference")
+                selected_roles[item.name] = st.selectbox(
+                    f"File role · {item.name}",
+                    role_options,
+                    index=role_options.index(default_role),
+                    key=f"pkg_role_{index}",
+                )
+        if st.button("Build prototype dossier", type="primary", key="pkg_build"):
+            try:
+                file_records = [
+                    (item.name, item.getvalue(), selected_roles[item.name])
+                    for item in (uploads or [])
+                ]
+                package_bytes, manifest = build_prototype_package(
+                    part_number=part_number,
+                    revision=revision,
+                    coordinate_units=units,
+                    files=file_records,
+                    material_specification=material,
+                    manufacturing_process=process,
+                    prototype_quantity=int(quantity),
+                    intended_use=intended_use,
+                    critical_features=critical_features,
+                    inspection_plan=inspection,
+                )
+                project_id = _save_generated_project(
+                    store, principal, f"Prototype dossier · {part_number} · Rev {revision}",
+                    [
+                        (f"{part_number}_Rev-{revision}_prototype-package.zip",
+                         package_bytes, "application/zip"),
+                        (f"{part_number}_Rev-{revision}_package-manifest.json",
+                         json.dumps(manifest, indent=2).encode("utf-8"), "application/json"),
+                    ],
+                )
+                st.success(f"Prototype dossier saved to private project {project_id}.")
+                st.warning(
+                    "DRAFT ONLY — not approved for manufacture. A qualified engineering "
+                    "reviewer must verify geometry, dimensions, tolerances, material, process, "
+                    "inspection criteria and applicable requirements."
+                )
+                st.json(manifest)
+                st.download_button(
+                    "Download prototype manufacturing dossier (.zip)",
+                    package_bytes,
+                    file_name=f"{part_number}_Rev-{revision}_prototype-package.zip",
+                    mime="application/zip",
+                    type="primary",
+                    key="pkg_download",
+                )
+            except Exception as exc:
+                st.error(f"Could not build prototype dossier: {exc}")
+
+
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
@@ -262,6 +378,8 @@ def main() -> None:
     st.title("LUMEN CAD")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     st.caption(f"Signed in as {principal.email or 'authenticated user'}")
+    _render_prototype_package_builder(store, principal)
+    st.divider()
 
     st.header("Multi-view 3D reconstruction")
     st.write("Upload overlapping photographs of the same stationary object from different viewpoints. The multi-view engine estimates camera poses and dense geometry; it cannot recover surfaces that are never visible.")
