@@ -14,6 +14,8 @@ def _files():
     return [
         ("part.step", b"STEP-DATA", "neutral_3d"),
         ("part.pdf", b"DRAWING-DATA", "drawing"),
+        ("part.svg", b"<svg/>", "drawing"),
+        ("source-project.zip", b"ZIP-DATA", "reference"),
         ("bom.csv", b"item,part,qty\\n1,part,1\\n", "bom"),
     ]
 
