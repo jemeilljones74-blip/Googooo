@@ -55,7 +55,7 @@ class InstrumentIntegrationTests(unittest.TestCase):
 
     def test_wavelength_rejects_nonmonotonic_curve(self):
         with self.assertRaises(ValueError):
-            calibrate_wavelengths(EVENTS, [510000.0, -2000.0, 1.0],
+            calibrate_wavelengths(EVENTS, [0.0, 1.0, -0.001],
                                   raw_range_nm=(490, 510))
 
     def test_background_subtraction_preserves_negative_result(self):
