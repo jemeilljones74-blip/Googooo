@@ -275,8 +275,36 @@ def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
             "Inspection and acceptance plan (include approved criteria or state pending)",
             key="pkg_inspection",
         )
+        saved_projects = store.list_projects(principal.issuer, principal.subject)
+        project_labels = ["Upload files only"] + [
+            f"{project['title']} · {str(project['id'])[:8]}" for project in saved_projects
+        ]
+        selected_project_label = st.selectbox(
+            "Optional source: an existing private LUMEN CAD project",
+            project_labels,
+            key="pkg_saved_project",
+        )
+        selected_saved_artifacts = []
+        if selected_project_label != "Upload files only":
+            project_index = project_labels.index(selected_project_label) - 1
+            selected_project = saved_projects[project_index]
+            saved_artifacts = store.list_artifacts(
+                principal.issuer, principal.subject, str(selected_project["id"])
+            )
+            artifact_labels = {
+                f"{item['display_name']} · {str(item['id'])[:8]}": item
+                for item in saved_artifacts
+            }
+            chosen_artifact_labels = st.multiselect(
+                "Select saved CAD outputs to include",
+                list(artifact_labels),
+                key="pkg_saved_artifacts",
+            )
+            selected_saved_artifacts = [
+                artifact_labels[label] for label in chosen_artifact_labels
+            ]
         uploads = st.file_uploader(
-            "Add CAD models, drawings, BOM and supporting evidence",
+            "Add additional CAD models, drawings, BOM and supporting evidence",
             type=["step", "stp", "iges", "igs", "stl", "3mf", "obj", "glb",
                   "gltf", "scad", "fcstd", "f3d", "sldprt", "sldasm",
                   "pdf", "dxf", "dwg", "csv", "xlsx", "txt", "md",
@@ -300,23 +328,41 @@ def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
             ".csv": "bom", ".xlsx": "bom",
         }
         selected_roles = {}
+        for index, artifact in enumerate(selected_saved_artifacts):
+            suffix = Path(artifact["display_name"]).suffix.lower()
+            default_role = role_by_extension.get(suffix, "reference")
+            selected_roles[f"saved:{artifact['id']}"] = st.selectbox(
+                f"Saved file role · {artifact['display_name']}",
+                role_options,
+                index=role_options.index(default_role),
+                key=f"pkg_saved_role_{index}",
+            )
         if uploads:
-            st.caption("Confirm the role assigned to each uploaded file.")
+            st.caption("Confirm the role assigned to each additional uploaded file.")
             for index, item in enumerate(uploads):
                 suffix = Path(item.name).suffix.lower()
                 default_role = role_by_extension.get(suffix, "reference")
-                selected_roles[item.name] = st.selectbox(
-                    f"File role · {item.name}",
+                selected_roles[f"upload:{index}"] = st.selectbox(
+                    f"Uploaded file role · {item.name}",
                     role_options,
                     index=role_options.index(default_role),
                     key=f"pkg_role_{index}",
                 )
         if st.button("Build prototype dossier", type="primary", key="pkg_build"):
             try:
-                file_records = [
-                    (item.name, item.getvalue(), selected_roles[item.name])
-                    for item in (uploads or [])
-                ]
+                file_records = []
+                for artifact in selected_saved_artifacts:
+                    metadata, payload = store.read_artifact(
+                        principal.issuer, principal.subject, str(artifact["id"])
+                    )
+                    file_records.append((
+                        metadata["display_name"], payload,
+                        selected_roles[f"saved:{artifact['id']}"],
+                    ))
+                for index, item in enumerate(uploads or []):
+                    file_records.append((
+                        item.name, item.getvalue(), selected_roles[f"upload:{index}"],
+                    ))
                 package_bytes, manifest = build_prototype_package(
                     part_number=part_number,
                     revision=revision,
