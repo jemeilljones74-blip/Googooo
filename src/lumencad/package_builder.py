@@ -16,7 +16,7 @@ _ALLOWED_ROLES = {
 }
 _ALLOWED_EXTENSIONS = {
     ".step", ".stp", ".iges", ".igs", ".stl", ".3mf", ".obj",
-    ".glb", ".gltf", ".scad", ".fcstd", ".f3d", ".sldprt",
+    ".glb", ".gltf", ".scad", ".svg", ".zip", ".fcstd", ".f3d", ".sldprt",
     ".sldasm", ".pdf", ".dxf", ".dwg", ".csv", ".xlsx",
     ".txt", ".md", ".json", ".png", ".jpg", ".jpeg",
 }
