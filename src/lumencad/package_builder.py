@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import csv
 import hashlib
 import io
 import json
@@ -166,13 +165,13 @@ def build_prototype_package(
         ),
     }
     readme = (
-        f"LUMEN CAD PROTOTYPE PACKAGE\\nPart: {part_number}\\nRevision: {revision}\\n"
-        f"Units: {units}\\nStatus: DRAFT — ENGINEERING REVIEW REQUIRED\\n\\n"
+        f"LUMEN CAD PROTOTYPE PACKAGE\nPart: {part_number}\nRevision: {revision}\n"
+        f"Units: {units}\nStatus: DRAFT — ENGINEERING REVIEW REQUIRED\n\n"
         "The manifest lists each supplied file and SHA-256 digest. All files must refer "
         "to the same part and revision. Confirm that the drawing controls dimensions, "
         "tolerances, datums, material, finish and inspection requirements. Do not infer "
         "missing values from a 3D model. Resolve every blocker before any manufacturing "
-        "decision. This package does not authorize manufacture.\\n"
+        "decision. This package does not authorize manufacture.\n"
     )
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
