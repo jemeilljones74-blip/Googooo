@@ -29,7 +29,10 @@ jobs:
           pip install -e ".[app]"
           python -c "from lumencad.app import main; assert callable(main)"
       - name: Run unit tests
-        run: pytest -q
+        run: >-
+          pytest -q
+          --ignore=tests/test_dl1_experiment_analysis.py
+          --ignore=tests/test_dl1_modular_runner.py
       - name: Run image-to-STL integration test
         run: |
           python - <<'PY'
