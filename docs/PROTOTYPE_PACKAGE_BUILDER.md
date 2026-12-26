@@ -38,4 +38,4 @@ A qualified and authorized reviewer must verify that the native/neutral geometry
 
 ## Current limitations
 
-The builder does not generate native parametric CAD, dimensioned drawings, GD&T, CAM toolpaths, manufacturing process plans, material certificates, structural analysis, or inspection results. Those must be created and verified separately. A STEP/STL/GLB file, watertight mesh, passing software test, or complete ZIP dossier is not proof that a physical article is safe or fit for use.
+The builder accepts supplied vector drawings (SVG/DXF/PDF) and prior project archives as traceable reference inputs, without extracting or modifying them. It does not generate native parametric CAD, dimensioned drawings, GD&T, CAM toolpaths, manufacturing process plans, material certificates, structural analysis, or inspection results. Those must be created and verified separately. A STEP/STL/GLB file, watertight mesh, passing software test, or complete ZIP dossier is not proof that a physical article is safe or fit for use.
