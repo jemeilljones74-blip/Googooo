@@ -72,11 +72,14 @@ class ContinuousEventProcessor:
             accepted_now.append(dict(event))
             self._accepted += 1
 
+        self._duplicates += duplicates_now
         overflow = max(0, len(self._buffer) + len(accepted_now) - self.max_buffer_events)
-        for _ in range(min(overflow, len(self._buffer))):
+        drop_existing = min(overflow, len(self._buffer))
+        for _ in range(drop_existing):
             self._buffer.popleft()
-        if overflow > len(self._buffer):
-            accepted_now = accepted_now[overflow - min(overflow, len(self._buffer)):]
+        drop_incoming = overflow - drop_existing
+        if drop_incoming:
+            accepted_now = accepted_now[drop_incoming:]
         for event in accepted_now:
             self._buffer.append(event)
         self._batch_index += 1
