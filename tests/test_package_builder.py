@@ -34,7 +34,7 @@ def test_builds_traceable_draft_package_with_hashes():
     assert manifest["package_status"] == "DRAFT_REQUIRES_ENGINEERING_REVIEW"
     assert manifest["manufacturing_release_authorized"] is False
     assert manifest["blockers"] == []
-    assert manifest["files"][0]["sha256"] == hashlib.sha256(b"bom.csv" if False else b"STEP-DATA").hexdigest() or any(
+    assert any(
         item["sha256"] == hashlib.sha256(b"STEP-DATA").hexdigest()
         for item in manifest["files"]
     )
