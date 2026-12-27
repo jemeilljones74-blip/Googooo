@@ -60,7 +60,7 @@ def require_authenticated_user() -> AuthenticatedPrincipal:
     import streamlit as st
 
     if not getattr(st.user, "is_logged_in", False):
-        logo_path = Path(__file__).resolve().parents[2] / "assets" / "lumen-cad-logo.webp"
+        logo_path = Path(__file__).resolve().parent / "assets" / "lumen-cad-logo.webp"
         if logo_path.is_file():
             st.image(str(logo_path), width=360)
         st.title("LUMEN CAD")
