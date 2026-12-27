@@ -421,7 +421,11 @@ def main() -> None:
         st.sidebar.caption(
             "Cloud persistence backend selected (PostgreSQL + private object storage)."
         )
+    logo_path = Path(__file__).resolve().parents[2] / "assets" / "lumen-cad-logo.webp"
+    if logo_path.is_file():
+        st.image(str(logo_path), width=420)
     st.title("LUMEN CAD")
+    st.caption("FROM PAPER TO PRECISION IN 3D")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     st.caption(f"Signed in as {principal.email or 'authenticated user'}")
     _render_prototype_package_builder(store, principal)

@@ -8,6 +8,7 @@ authorization, which must be enforced by future persistence/API layers.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Mapping
 import time
 
@@ -59,7 +60,11 @@ def require_authenticated_user() -> AuthenticatedPrincipal:
     import streamlit as st
 
     if not getattr(st.user, "is_logged_in", False):
+        logo_path = Path(__file__).resolve().parents[2] / "assets" / "lumen-cad-logo.webp"
+        if logo_path.is_file():
+            st.image(str(logo_path), width=360)
         st.title("LUMEN CAD")
+        st.caption("FROM PAPER TO PRECISION IN 3D")
         # Streamlit's OIDC provider is configured in .streamlit/secrets.toml.
         # Check before rendering a sign-in action so a missing provider never
         # becomes an uncaught StreamlitAuthError/traceback for end users.
