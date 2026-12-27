@@ -421,7 +421,7 @@ def main() -> None:
         st.sidebar.caption(
             "Cloud persistence backend selected (PostgreSQL + private object storage)."
         )
-    logo_path = Path(__file__).resolve().parents[2] / "assets" / "lumen-cad-logo.webp"
+    logo_path = Path(__file__).resolve().parent / "assets" / "lumen-cad-logo.webp"
     if logo_path.is_file():
         st.image(str(logo_path), width=420)
     st.title("LUMEN CAD")
