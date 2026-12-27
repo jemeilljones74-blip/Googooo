@@ -1,0 +1,1 @@
+{"name":"au-gx-iphone-field-app","version":"1.0.0","private":true,"description":"AU-GX GEO-INTELLIGENCE CORE iPhone field PWA","scripts":{"start":"node server.js","test":"node --test"},"engines":{"node":">=20"}}
