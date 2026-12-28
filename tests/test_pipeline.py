@@ -107,3 +107,43 @@ def test_calculation_feedback_reports_success_and_unresolved_scale(tmp_path):
     assert feedback["status"] == "calculated_reference_scale_pending_independent_verification"
     assert feedback["calculated_mm_per_pixel"] == pytest.approx(0.1)
     assert "independent measurement verification" in feedback["message"]
+
+
+def test_calibrated_pipeline_records_propagated_scale_uncertainty(tmp_path):
+    source = tmp_path / "source.png"
+    output = tmp_path / "out"
+    make_test_image(source)
+    result = run_pipeline(
+        source, output,
+        PipelineConfig(
+            reference_pixels=200,
+            reference_mm=20,
+            reference_standard_uncertainty_mm=0.1,
+            reference_pixels_standard_uncertainty_px=0.5,
+        ),
+    )
+    uncertainty = result["calibration"]["uncertainty"]
+    assert uncertainty["scale_mm_per_px"] == pytest.approx(0.1)
+    assert uncertainty["expanded_uncertainty_mm_per_px"] > 0
+    assert result["calculation_feedback"]["calibration_uncertainty_available"] is True
+    saved = json.loads((output / "manifest.json").read_text())
+    assert saved["calibration"]["uncertainty"] == uncertainty
+
+
+@pytest.mark.parametrize(
+    "config, message",
+    [
+        (PipelineConfig(reference_pixels=200, reference_mm=20,
+                        reference_standard_uncertainty_mm=0.1), "both reference uncertainty"),
+        (PipelineConfig(reference_pixels=200, reference_mm=20,
+                        reference_standard_uncertainty_mm=-0.1,
+                        reference_pixels_standard_uncertainty_px=0.5), "finite and non-negative"),
+        (PipelineConfig(reference_standard_uncertainty_mm=0.1,
+                        reference_pixels_standard_uncertainty_px=0.5), "requires a calibrated reference"),
+    ],
+)
+def test_invalid_calibration_uncertainty_rejected(tmp_path, config, message):
+    source = tmp_path / "source.png"
+    make_test_image(source)
+    with pytest.raises(ValueError, match=message):
+        run_pipeline(source, tmp_path / "out", config)
