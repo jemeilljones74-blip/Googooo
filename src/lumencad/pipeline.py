@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .calibration_uncertainty import propagate_scale_uncertainty
+from .perspective import rectify_planar_image
+from .multireference_calibration import calibrate_from_multiple_references
 
 import cv2
 import numpy as np
@@ -23,6 +25,10 @@ class PipelineConfig:
     reference_mm: float | None = None
     reference_standard_uncertainty_mm: float | None = None
     reference_pixels_standard_uncertainty_px: float | None = None
+    rectification_corners: list[list[float]] | None = None
+    rectification_width_px: int | None = None
+    rectification_height_px: int | None = None
+    calibration_references: list[dict[str, float]] | None = None
 
 
 def _validate_config(cfg: PipelineConfig) -> None:
@@ -45,6 +51,15 @@ def _validate_config(cfg: PipelineConfig) -> None:
                 or not np.isfinite(cfg.reference_pixels) or not np.isfinite(cfg.reference_mm)
                 or cfg.reference_pixels <= 0 or cfg.reference_mm <= 0):
             raise ValueError("Provide positive finite values for both reference_pixels and reference_mm.")
+    if cfg.rectification_corners == []:
+        raise ValueError("rectification_corners must contain four ordered points")
+    for dimension in (cfg.rectification_width_px, cfg.rectification_height_px):
+        if dimension is not None and (not isinstance(dimension, int) or isinstance(dimension, bool) or not 2 <= dimension <= 20000):
+            raise ValueError("rectification dimensions must be integers from 2 to 20000")
+    if cfg.rectification_corners is None and (cfg.rectification_width_px is not None or cfg.rectification_height_px is not None):
+        raise ValueError("rectification dimensions require rectification_corners")
+    if cfg.calibration_references is not None and (cfg.reference_pixels is not None or cfg.reference_mm is not None):
+        raise ValueError("Use either one calibration reference or calibration_references, not both")
     uncertainty_values = (cfg.reference_standard_uncertainty_mm, cfg.reference_pixels_standard_uncertainty_px)
     if any(v is not None for v in uncertainty_values):
         if any(v is None for v in uncertainty_values):
@@ -119,8 +134,15 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
     if cfg.extrusion_mm <= 0:
         raise ValueError("extrusion_mm must be greater than zero")
 
-    calibrated = cfg.reference_pixels is not None or cfg.reference_mm is not None
-    if calibrated:
+    multi_calibration = None
+    if cfg.calibration_references is not None:
+        multi_calibration = calibrate_from_multiple_references(cfg.calibration_references)
+        if not multi_calibration["references_consistent"]:
+            raise ValueError("Multi-reference calibration disagreement exceeds the allowed spread; review supplied spans.")
+    calibrated = cfg.reference_pixels is not None or cfg.reference_mm is not None or multi_calibration is not None
+    if multi_calibration is not None:
+        mm_per_pixel = multi_calibration["mm_per_pixel"]
+    elif calibrated:
         if not cfg.reference_pixels or not cfg.reference_mm or cfg.reference_pixels <= 0 or cfg.reference_mm <= 0:
             raise ValueError("Provide positive values for both reference_pixels and reference_mm.")
         mm_per_pixel = cfg.reference_mm / cfg.reference_pixels
@@ -135,8 +157,17 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
         )
 
     image = _read_image(source)
-    contours, dimensions = _contours(image, cfg)
     destination.mkdir(parents=True, exist_ok=True)
+    rectification = None
+    processing_image_path = source
+    if cfg.rectification_corners is not None:
+        rectification = rectify_planar_image(
+            source, destination / "rectified_source.png", cfg.rectification_corners,
+            cfg.rectification_width_px, cfg.rectification_height_px,
+        )
+        processing_image_path = destination / "rectified_source.png"
+        image = _read_image(processing_image_path)
+    contours, dimensions = _contours(image, cfg)
 
     svg_path = destination / "profile.svg"
     scad_path = destination / "profile.scad"
@@ -165,8 +196,10 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
         "image_width_px": dimensions[0],
         "image_height_px": dimensions[1],
         "contour_count": len(contours),
+        "rectification": rectification,
         "calibration": {
-            "status": "calibrated_from_user_reference" if calibrated else "uncalibrated",
+            "status": ("calibrated_from_multiple_user_references" if multi_calibration is not None else "calibrated_from_user_reference") if calibrated else "uncalibrated",
+            "multi_reference": multi_calibration,
             "reference_pixels": cfg.reference_pixels,
             "reference_mm": cfg.reference_mm,
             "mm_per_pixel": mm_per_pixel,
@@ -192,7 +225,8 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
         },
         "extrusion_depth_mm": cfg.extrusion_mm,
         "processing": asdict(cfg),
-        "outputs": ["profile.svg", "profile.scad", "profile_preview.png"],
+        "processing_image": processing_image_path.name,
+        "outputs": (["rectified_source.png"] if rectification else []) + ["profile.svg", "profile.scad", "profile_preview.png"],
         "limitations": [
             "Visible 2D contours only; no hidden geometry inferred.",
             "Extrusion depth is user-selected, not measured from the source image.",

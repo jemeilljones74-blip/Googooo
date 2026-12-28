@@ -8,6 +8,8 @@ import cv2
 import numpy as np
 
 from lumencad.pipeline import PipelineConfig, _contours, _read_image, _svg_text, _validate_config
+from lumencad.perspective import rectify_planar_image
+from lumencad.multireference_calibration import calibrate_from_multiple_references
 
 
 def build_contour_review(image_path: str | Path, output_dir: str | Path,
@@ -19,9 +21,14 @@ def build_contour_review(image_path: str | Path, output_dir: str | Path,
     out = Path(output_dir).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(source)
-    image = _read_image(source)
-    contours, dimensions = _contours(image, cfg)
     out.mkdir(parents=True, exist_ok=True)
+    processing_path = source
+    if cfg.rectification_corners is not None:
+        rectify_planar_image(source, out / "rectified_source.png", cfg.rectification_corners,
+                             cfg.rectification_width_px, cfg.rectification_height_px)
+        processing_path = out / "rectified_source.png"
+    image = _read_image(processing_path)
+    contours, dimensions = _contours(image, cfg)
     candidates = []
     preview = image.copy()
     for index, contour in enumerate(contours):
@@ -43,6 +50,8 @@ def build_contour_review(image_path: str | Path, output_dir: str | Path,
         "source_image": source.name,
         "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "image_width_px": dimensions[0], "image_height_px": dimensions[1],
+        "processing_image": processing_path.name,
+        "rectification_applied": cfg.rectification_corners is not None,
         "candidate_count": len(contours), "candidates": candidates,
         "preview_path": str(preview_path),
         "review_policy": "Operator-selected contours only; IDs refer to the numbered candidate overlay.",
@@ -58,7 +67,13 @@ def export_selected_contours(image_path: str | Path, output_dir: str | Path,
     out = Path(output_dir).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(source)
-    image = _read_image(source)
+    out.mkdir(parents=True, exist_ok=True)
+    processing_path = source
+    if cfg.rectification_corners is not None:
+        rectify_planar_image(source, out / "rectified_source.png", cfg.rectification_corners,
+                             cfg.rectification_width_px, cfg.rectification_height_px)
+        processing_path = out / "rectified_source.png"
+    image = _read_image(processing_path)
     contours, dimensions = _contours(image, cfg)
     if not selected_ids:
         raise ValueError("Select at least one contour before exporting.")
@@ -67,8 +82,11 @@ def export_selected_contours(image_path: str | Path, output_dir: str | Path,
     if any(not isinstance(i, int) or isinstance(i, bool) or i < 0 or i >= len(contours) for i in selected_ids):
         raise ValueError("Selection contains an unknown contour ID.")
     chosen = [contours[i] for i in sorted(selected_ids)]
-    calibrated = cfg.reference_pixels is not None and cfg.reference_mm is not None
-    scale = cfg.reference_mm / cfg.reference_pixels if calibrated else 1.0
+    multi_calibration = calibrate_from_multiple_references(cfg.calibration_references) if cfg.calibration_references is not None else None
+    if multi_calibration is not None and not multi_calibration["references_consistent"]:
+        raise ValueError("Multi-reference calibration disagreement requires review before export")
+    calibrated = (cfg.reference_pixels is not None and cfg.reference_mm is not None) or multi_calibration is not None
+    scale = multi_calibration["mm_per_pixel"] if multi_calibration is not None else (cfg.reference_mm / cfg.reference_pixels if calibrated else 1.0)
     out.mkdir(parents=True, exist_ok=True)
     svg_path = out / "reviewed_profile.svg"
     scad_path = out / "reviewed_profile.scad"
@@ -97,7 +115,8 @@ def export_selected_contours(image_path: str | Path, output_dir: str | Path,
         "selected_contour_ids": sorted(selected_ids),
         "excluded_contour_ids": [i for i in range(len(contours)) if i not in selected_ids],
         "selected_count": len(chosen),
-        "calibration_status": "user_reference_pending_independent_verification" if calibrated else "uncalibrated",
+        "calibration_status": ("multi_reference_pending_independent_verification" if multi_calibration is not None else "user_reference_pending_independent_verification") if calibrated else "uncalibrated",
+        "multi_reference_calibration": multi_calibration,
         "coordinate_unit": "mm" if calibrated else "source_pixel_units",
         "extrusion_depth_mm_user_input": cfg.extrusion_mm,
         "extrusion_depth_is_measured": False,

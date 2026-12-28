@@ -147,3 +147,62 @@ def test_invalid_calibration_uncertainty_rejected(tmp_path, config, message):
     make_test_image(source)
     with pytest.raises(ValueError, match=message):
         run_pipeline(source, tmp_path / "out", config)
+
+
+def test_pipeline_rectifies_before_contour_extraction_and_records_transform(tmp_path):
+    source = tmp_path / "source.png"
+    output = tmp_path / "out"
+    make_test_image(source)
+    result = run_pipeline(
+        source, output,
+        PipelineConfig(rectification_corners=[[40, 30], [280, 30], [280, 210], [40, 210]]),
+    )
+    assert result["rectification"]["method"] == "four_point_planar_homography"
+    assert result["processing_image"] == "rectified_source.png"
+    assert (output / "rectified_source.png").is_file()
+    assert result["image_width_px"] > 0 and result["image_height_px"] > 0
+    assert "rectified_source.png" in result["outputs"]
+
+
+def test_pipeline_uses_consistent_multi_reference_calibration(tmp_path):
+    source = tmp_path / "source.png"
+    make_test_image(source)
+    result = run_pipeline(
+        source, tmp_path / "out",
+        PipelineConfig(calibration_references=[
+            {"pixel_length": 100, "length_mm": 10},
+            {"pixel_length": 200, "length_mm": 20},
+        ]),
+    )
+    assert result["calibration"]["mm_per_pixel"] == pytest.approx(0.1)
+    assert result["calibration"]["status"] == "calibrated_from_multiple_user_references"
+    assert result["calibration"]["multi_reference"]["references_consistent"] is True
+
+
+def test_pipeline_blocks_inconsistent_multi_reference_calibration(tmp_path):
+    source = tmp_path / "source.png"
+    make_test_image(source)
+    with pytest.raises(ValueError, match="disagreement"):
+        run_pipeline(
+            source, tmp_path / "out",
+            PipelineConfig(calibration_references=[
+                {"pixel_length": 100, "length_mm": 10},
+                {"pixel_length": 200, "length_mm": 30},
+            ]),
+        )
+
+
+def test_pipeline_rejects_conflicting_calibration_modes(tmp_path):
+    source = tmp_path / "source.png"
+    make_test_image(source)
+    with pytest.raises(ValueError, match="either one calibration reference"):
+        run_pipeline(
+            source, tmp_path / "out",
+            PipelineConfig(
+                reference_pixels=100, reference_mm=10,
+                calibration_references=[
+                    {"pixel_length": 100, "length_mm": 10},
+                    {"pixel_length": 200, "length_mm": 20},
+                ],
+            ),
+        )
