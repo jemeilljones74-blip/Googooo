@@ -34,6 +34,8 @@ def test_end_to_end_scan_to_mesh_deviation_map(tmp_path):
         np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=float)
     )
     mesh.triangles = o3d.utility.Vector3iVector(np.array([[0, 1, 2]], dtype=int))
+    mesh.compute_triangle_normals()
+    mesh.compute_vertex_normals()
     scan = o3d.geometry.PointCloud()
     scan.points = o3d.utility.Vector3dVector(
         np.array([[0.25, 0.25, 0.02], [0.25, 0.25, 0.20]], dtype=float)
