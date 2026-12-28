@@ -44,8 +44,11 @@ def rectify_planar_image(image_path: str | Path, output_path: str | Path,
     width_bottom = float(np.linalg.norm(br - bl))
     height_right = float(np.linalg.norm(br - tr))
     height_left = float(np.linalg.norm(bl - tl))
-    width = output_width_px or int(round(max(width_top, width_bottom)))
-    height = output_height_px or int(round(max(height_left, height_right)))
+    for name, value in (("output_width_px", output_width_px), ("output_height_px", output_height_px)):
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool)):
+            raise ValueError(f"{name} must be an integer")
+    width = output_width_px if output_width_px is not None else int(round(max(width_top, width_bottom)))
+    height = output_height_px if output_height_px is not None else int(round(max(height_left, height_right)))
     if isinstance(width, bool) or isinstance(height, bool) or width < 2 or height < 2 or width > 20000 or height > 20000:
         raise ValueError("rectified dimensions must be integers from 2 to 20000 pixels")
     destination = np.array([[0, 0], [width - 1, 0], [width - 1, height - 1], [0, height - 1]], dtype=np.float32)
