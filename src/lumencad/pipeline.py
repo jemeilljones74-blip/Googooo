@@ -5,6 +5,8 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .calibration_uncertainty import propagate_scale_uncertainty
+
 import cv2
 import numpy as np
 
@@ -19,6 +21,8 @@ class PipelineConfig:
     extrusion_mm: float = 5.0
     reference_pixels: float | None = None
     reference_mm: float | None = None
+    reference_standard_uncertainty_mm: float | None = None
+    reference_pixels_standard_uncertainty_px: float | None = None
 
 
 def _validate_config(cfg: PipelineConfig) -> None:
@@ -41,6 +45,14 @@ def _validate_config(cfg: PipelineConfig) -> None:
                 or not np.isfinite(cfg.reference_pixels) or not np.isfinite(cfg.reference_mm)
                 or cfg.reference_pixels <= 0 or cfg.reference_mm <= 0):
             raise ValueError("Provide positive finite values for both reference_pixels and reference_mm.")
+    uncertainty_values = (cfg.reference_standard_uncertainty_mm, cfg.reference_pixels_standard_uncertainty_px)
+    if any(v is not None for v in uncertainty_values):
+        if any(v is None for v in uncertainty_values):
+            raise ValueError("Provide both reference uncertainty values or neither.")
+        if any(not np.isfinite(v) or v < 0 for v in uncertainty_values):
+            raise ValueError("Reference standard uncertainties must be finite and non-negative.")
+        if cfg.reference_pixels is None or cfg.reference_mm is None:
+            raise ValueError("Reference uncertainty requires a calibrated reference span.")
 
 
 def _read_image(path: Path) -> np.ndarray:
@@ -114,6 +126,13 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
         mm_per_pixel = cfg.reference_mm / cfg.reference_pixels
     else:
         mm_per_pixel = 1.0
+    calibration_uncertainty = None
+    if calibrated and cfg.reference_standard_uncertainty_mm is not None:
+        calibration_uncertainty = propagate_scale_uncertainty(
+            cfg.reference_mm, cfg.reference_pixels,
+            cfg.reference_standard_uncertainty_mm,
+            cfg.reference_pixels_standard_uncertainty_px,
+        )
 
     image = _read_image(source)
     contours, dimensions = _contours(image, cfg)
@@ -153,6 +172,7 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
             "mm_per_pixel": mm_per_pixel,
             "coordinate_unit": "mm" if calibrated else "source_pixel_units",
             "scale_is_independently_verified": False,
+            "uncertainty": calibration_uncertainty,
         },
         "calculation_feedback": {
             "status": "calculated_reference_scale_pending_independent_verification" if calibrated else "outline_calculated_scale_unresolved",
@@ -168,6 +188,7 @@ def run_pipeline(image_path: str | Path, out_dir: str | Path,
             "calculated_mm_per_pixel": mm_per_pixel if calibrated else None,
             "extrusion_depth_mm_user_input": cfg.extrusion_mm,
             "extrusion_depth_is_measured": False,
+            "calibration_uncertainty_available": calibration_uncertainty is not None,
         },
         "extrusion_depth_mm": cfg.extrusion_mm,
         "processing": asdict(cfg),
