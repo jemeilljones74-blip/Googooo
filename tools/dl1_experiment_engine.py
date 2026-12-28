@@ -43,7 +43,7 @@ def run_factorial_design(track: str, factors: dict[str, list[float]], *,
                     raise ValueError("stability must be in [0, 1]")
                 metric = sum(rng.random() < stability for _ in range(trials)) / trials
             replicate_metrics.append(float(metric))
-        settings.append({"parameters": parameters, "replicates": replicate_metrics,
+        settings.append({"track": track, "parameters": parameters, "replicates": replicate_metrics,
                          "metrics": {"track_net_displacement_proxy":
                                      sum(replicate_metrics) / len(replicate_metrics)}})
     return {"track": track, "seeds": list(seeds), "trials": trials, "results": settings}
