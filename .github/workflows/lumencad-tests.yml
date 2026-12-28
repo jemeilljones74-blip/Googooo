@@ -2,7 +2,7 @@ name: LUMEN CAD checks
 
 on:
   push:
-    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, research/lumencad-calibration-uncertainty-integration]
+    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, research/lumencad-calibration-uncertainty-integration, research/lumencad-perspective-multireference]
   pull_request:
     branches: [main]
 
