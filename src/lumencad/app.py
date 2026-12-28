@@ -598,21 +598,13 @@ def main() -> None:
                     min_contour_area_px=float(min_area),
                     simplify_epsilon_px=float(simplify),
                     extrusion_mm=float(extrusion),
-                    reference_pixels=float(ref_px) if ref_px is not None else None,
-                    reference_mm=float(ref_mm) if ref_mm is not None else None,
+                    reference_pixels=float(ref_px) if ref_px is not None and not references_json.strip() else None,
+                    reference_mm=float(ref_mm) if ref_mm is not None and not references_json.strip() else None,
                     rectification_corners=rectification_corners,
                     calibration_references=calibration_references,
                 )
                 manifest = run_pipeline(source, output, pipeline_config)
-                
-                        canny_low=low,
-                        canny_high=high,
-                        min_contour_area_px=float(min_area),
-                        simplify_epsilon_px=float(simplify),
-                        extrusion_mm=float(extrusion),
-                        reference_pixels=float(ref_px) if ref_px is not None else None,
-                        reference_mm=float(ref_mm) if ref_mm is not None else None,
-                    )
+
             except Exception as exc:
                 st.error(f"Reconstruction failed: {exc}")
                 return
