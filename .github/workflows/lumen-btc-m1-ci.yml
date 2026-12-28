@@ -22,5 +22,7 @@ jobs:
           python-version: "3.12"
       - name: Install cryptographic test dependency
         run: python -m pip install cryptography
-      - name: Run DNA Walker and Sentinel policy tests
-        run: python -m unittest tests.test_btc_m1_dna_security tests.test_dna_sentinel_policy -v
+      - name: Run DNA Walker security tests
+        run: python -m unittest discover -s tests -p "test_btc_m1_*.py" -v
+      - name: Run DNA Sentinel policy tests
+        run: python -m unittest discover -s tests -p "test_*sentinel*.py" -v
