@@ -26,6 +26,8 @@ def test_pipeline_writes_profile_and_manifest(tmp_path):
     assert result["contour_count"] >= 1
     saved = json.loads((output / "manifest.json").read_text())
     assert saved["calibration"]["status"] == "uncalibrated"
+    assert saved["calibration"]["mm_per_pixel"] is None
+    assert saved["calibration"]["coordinate_unit"] == "source_pixel_units"
     assert len(saved["source_sha256"]) == 64
 
 
