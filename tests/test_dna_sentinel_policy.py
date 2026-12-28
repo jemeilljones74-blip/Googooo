@@ -91,8 +91,8 @@ class SentinelPolicyTests(unittest.TestCase):
         self.assertIsNone(result["matched_rule"])
 
     def test_expired_active_policy_fails_to_manual_review(self):
-        expired_at = datetime(2026, 12, 28, 11, tzinfo=timezone.utc)
-        result = self.engine.evaluate("wallet.config_change", 9, now=self.now)
+        expired_at = datetime(2027, 2, 1, 12, tzinfo=timezone.utc)
+        result = self.engine.evaluate("wallet.config_change", 9, now=expired_at)
         self.assertEqual(result["decision"], "manual_review")
         self.assertEqual(result["reason"], "active_policy_expired")
 
