@@ -513,6 +513,17 @@ def main() -> None:
         if calibrated:
             ref_px = st.number_input("Reference length in pixels", min_value=0.1, value=100.0)
             ref_mm = st.number_input("Reference length in millimetres", min_value=0.1, value=10.0)
+        with st.expander("Planar perspective correction and multi-reference calibration"):
+            corners_json = st.text_area(
+                "Four planar corners as JSON: [[top-left x,y],[top-right x,y],[bottom-right x,y],[bottom-left x,y]]",
+                value="", key="lumencad_rectification_corners",
+                help="Coordinates are measured in pixels on the original uploaded image. Leave blank to skip rectification.",
+            )
+            references_json = st.text_area(
+                "Optional 2–100 measured same-plane references as JSON, e.g. [{\"pixel_length\":100,\"length_mm\":10},{\"pixel_length\":200,\"length_mm\":20}]",
+                value="", key="lumencad_multi_reference_spans",
+                help="When supplied, these replace the single-reference inputs. Inconsistent spans block metric export.",
+            )
 
     st.subheader("Built-in pipeline calibration")
     st.write("Load a synthetic stepped outline with a 200-pixel reference bar. It is a software test fixture, not a physical part or measured object.")
@@ -579,10 +590,21 @@ def main() -> None:
             source.write_bytes(payload)
             output = root / "output"
             try:
-                manifest = run_pipeline(
-                    source,
-                    output,
-                    PipelineConfig(
+                rectification_corners = json.loads(corners_json) if corners_json.strip() else None
+                calibration_references = json.loads(references_json) if references_json.strip() else None
+                pipeline_config = PipelineConfig(
+                    canny_low=low,
+                    canny_high=high,
+                    min_contour_area_px=float(min_area),
+                    simplify_epsilon_px=float(simplify),
+                    extrusion_mm=float(extrusion),
+                    reference_pixels=float(ref_px) if ref_px is not None else None,
+                    reference_mm=float(ref_mm) if ref_mm is not None else None,
+                    rectification_corners=rectification_corners,
+                    calibration_references=calibration_references,
+                )
+                manifest = run_pipeline(source, output, pipeline_config)
+                
                         canny_low=low,
                         canny_high=high,
                         min_contour_area_px=float(min_area),
@@ -590,8 +612,7 @@ def main() -> None:
                         extrusion_mm=float(extrusion),
                         reference_pixels=float(ref_px) if ref_px is not None else None,
                         reference_mm=float(ref_mm) if ref_mm is not None else None,
-                    ),
-                )
+                    )
             except Exception as exc:
                 st.error(f"Reconstruction failed: {exc}")
                 return
@@ -609,14 +630,7 @@ def main() -> None:
                     st.info("Positive result: visible outline extraction succeeded. Metric scale is not yet calculated because no measured reference was supplied.")
                 st.write(f"**Extrusion depth:** {feedback['extrusion_depth_mm_user_input']} mm (user-selected input, not a measured result)")
                 st.write("**Scale status:**", manifest["calibration"]["status"])
-            review = build_contour_review(source, root / "contour-review", PipelineConfig(
-                canny_low=low, canny_high=high,
-                min_contour_area_px=float(min_area),
-                simplify_epsilon_px=float(simplify),
-                extrusion_mm=float(extrusion),
-                reference_pixels=float(ref_px) if ref_px is not None else None,
-                reference_mm=float(ref_mm) if ref_mm is not None else None,
-            ))
+            review = build_contour_review(source, root / "contour-review", pipeline_config)
             st.subheader("Operator contour review")
             st.write("Review the numbered candidates and select only the outlines to include in the reviewed export. The software does not decide which contour is the true part boundary.")
             st.image(review["preview_path"], caption="Numbered contour candidates — IDs are shown beside the detected outlines.", use_container_width=True)
@@ -732,14 +746,7 @@ def main() -> None:
                 try:
                     reviewed_manifest = export_selected_contours(
                         source, root / "reviewed-export", selected_ids,
-                        PipelineConfig(
-                            canny_low=low, canny_high=high,
-                            min_contour_area_px=float(min_area),
-                            simplify_epsilon_px=float(simplify),
-                            extrusion_mm=float(extrusion),
-                            reference_pixels=float(ref_px) if ref_px is not None else None,
-                            reference_mm=float(ref_mm) if ref_mm is not None else None,
-                        ),
+                        pipeline_config,
                     )
                     reviewed_dir = root / "reviewed-export"
                     st.success(f"Reviewed export created with {reviewed_manifest['selected_count']} selected contour(s).")
