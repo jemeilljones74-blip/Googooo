@@ -29,6 +29,7 @@ from lumencad.backup import inspect_backup
 from lumencad.project_dna import build_manifest, sign_manifest
 from lumencad.recovery import run_recovery_audit
 from lumencad.package_builder import build_prototype_package
+from lumencad.metrology_verification import evaluate_independent_measurements
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -245,6 +246,95 @@ def _calibration_sample_png() -> bytes:
 
 
 
+
+def _render_metrology_verification(store: ProjectStore, principal) -> None:
+    st.header("Geometry Intelligence · independent dimensional inspection")
+    st.write(
+        "Compare nominal CAD feature dimensions with traceable external measurements. "
+        "Attach a reconstructed scan as supporting geometry evidence. Point clouds do not "
+        "automatically establish dimensions; the measurement records must come from an "
+        "independent measurement process."
+    )
+    with st.expander("Inspect CAD dimensions against independent measurements", expanded=False):
+        nominal_json = st.text_area(
+            "CAD nominal feature dimensions (millimetres) · JSON object",
+            value='{"overall_length": 100.0, "overall_width": 50.0}',
+            key="lumencad_metrology_nominal_json",
+        )
+        measurement_json = st.text_area(
+            "Independent measurement records · JSON array",
+            value='[{"feature_id":"overall_length","measured_mm":100.02,"expanded_uncertainty_mm":0.01,"tolerance_mm":0.10,"instrument_id":"CALIPER-01","calibration_certificate_id":"CERT-001","calibration_due":"2027-06-30","measured_at":"2026-12-28","measurement_id":"MEAS-001","traceability_reference":"INSPECTION-RECORD-001","calibration_status":"valid"}]',
+            height=240,
+            key="lumencad_metrology_measurements_json",
+        )
+        scan = st.file_uploader(
+            "Optional reconstructed scan / point cloud evidence",
+            type=["ply", "pcd", "xyz", "xyzn", "xyzrgb", "csv", "obj", "stl"],
+            key="lumencad_metrology_scan_upload",
+        )
+        if scan is not None:
+            scan_bytes = scan.getvalue()
+            st.caption(
+                f"Attached scan: {scan.name} · {len(scan_bytes):,} bytes · "
+                f"SHA-256 {__import__('hashlib').sha256(scan_bytes).hexdigest()}"
+            )
+            if len(scan_bytes) > 100 * 1024 * 1024:
+                st.error("Scan evidence exceeds the 100 MiB upload limit.")
+                scan = None
+        if st.button("Evaluate independent measurements", type="primary", key="lumencad_metrology_evaluate"):
+            try:
+                cad_dimensions = json.loads(nominal_json)
+                measurements = json.loads(measurement_json)
+                report = evaluate_independent_measurements(cad_dimensions, measurements)
+                report["scan_evidence"] = None
+                artifacts = [
+                    ("independent-metrology-report.json", json.dumps(report, indent=2).encode("utf-8"), "application/json"),
+                    ("cad-nominal-dimensions.json", nominal_json.encode("utf-8"), "application/json"),
+                    ("independent-measurements.json", measurement_json.encode("utf-8"), "application/json"),
+                ]
+                if scan is not None:
+                    scan_bytes = scan.getvalue()
+                    scan_record = {
+                        "filename": scan.name,
+                        "size_bytes": len(scan_bytes),
+                        "sha256": __import__("hashlib").sha256(scan_bytes).hexdigest(),
+                        "role": "supporting_reconstructed_scan_not_an_independent_measurement",
+                    }
+                    report["scan_evidence"] = scan_record
+                    artifacts[0] = (
+                        "independent-metrology-report.json",
+                        json.dumps(report, indent=2).encode("utf-8"),
+                        "application/json",
+                    )
+                    artifacts.append((scan.name, scan_bytes, "application/octet-stream"))
+                st.session_state["lumencad_metrology_report"] = report
+                project_id = _save_generated_project(
+                    store, principal, "Independent dimensional inspection", artifacts
+                )
+                st.success(f"Inspection report saved to private project {project_id}.")
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                st.error(f"Metrology evaluation could not be completed: {exc}")
+            except Exception as exc:
+                st.error(f"Metrology report could not be saved: {exc}")
+        report = st.session_state.get("lumencad_metrology_report")
+        if report:
+            st.subheader("Inspection result")
+            st.metric("Overall review status", report["overall_status"])
+            st.json({key: value for key, value in report.items() if key != "results"})
+            st.dataframe(report["results"], use_container_width=True, hide_index=True)
+            st.download_button(
+                "Download independent metrology report",
+                json.dumps(report, indent=2),
+                "independent-metrology-report.json",
+                "application/json",
+                key="lumencad_metrology_report_download",
+            )
+            st.warning(
+                "PASS_FOR_ENGINEERING_REVIEW is not a manufacturing release. "
+                "Calibration certificates and instrument status remain user-supplied "
+                "and must be independently reviewed."
+            )
+
 def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
     st.header("Prototype manufacturing package builder")
     st.write(
@@ -429,6 +519,7 @@ def main() -> None:
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     st.caption(f"Signed in as {principal.email or 'authenticated user'}")
     _render_prototype_package_builder(store, principal)
+    _render_metrology_verification(store, principal)
     st.divider()
 
     st.header("Multi-view 3D reconstruction")
