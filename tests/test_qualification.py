@@ -88,3 +88,80 @@ def test_evidence_hash_mismatch_blocks_review(tmp_path):
     manifest.write_text(json.dumps(manifest_data))
     result = evaluate_manufacturing_qualification(manifest, tmp_path / "out")
     assert "geometry_model_hash_missing_or_mismatched" in result["blockers"]
+
+
+
+def test_evidence_path_traversal_is_rejected(tmp_path):
+    outside = tmp_path.parent / "outside-evidence.bin"
+    outside.write_bytes(b"must not be accepted")
+    manifest_data = {
+        "part_number": "LUMEN-TEST",
+        "revision": "A",
+        "coordinate_units": "mm",
+        "geometry_model": {
+            "path": "../outside-evidence.bin",
+            "sha256": hashlib.sha256(outside.read_bytes()).hexdigest(),
+        },
+    }
+    manifest = tmp_path / "qualification.json"
+    manifest.write_text(json.dumps(manifest_data))
+    result = evaluate_manufacturing_qualification(manifest, tmp_path / "out")
+    assert "evidence_path_outside_dossier:geometry_model.path" in result["blockers"]
+
+
+def test_absolute_evidence_path_is_rejected(tmp_path):
+    outside = tmp_path.parent / "outside-absolute.bin"
+    outside.write_bytes(b"must not be accepted")
+    manifest_data = {
+        "part_number": "LUMEN-TEST",
+        "revision": "A",
+        "coordinate_units": "mm",
+        "geometry_model": {
+            "path": str(outside.resolve()),
+            "sha256": hashlib.sha256(outside.read_bytes()).hexdigest(),
+        },
+    }
+    manifest = tmp_path / "qualification.json"
+    manifest.write_text(json.dumps(manifest_data))
+    result = evaluate_manufacturing_qualification(manifest, tmp_path / "out")
+    assert "evidence_path_outside_dossier:geometry_model.path" in result["blockers"]
+
+
+def test_evidence_symlink_outside_dossier_is_rejected(tmp_path):
+    outside = tmp_path.parent / "outside-symlink.bin"
+    outside.write_bytes(b"must not be accepted")
+    link = tmp_path / "linked-evidence.bin"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        return
+    manifest_data = {
+        "part_number": "LUMEN-TEST",
+        "revision": "A",
+        "coordinate_units": "mm",
+        "geometry_model": {
+            "path": link.name,
+            "sha256": hashlib.sha256(outside.read_bytes()).hexdigest(),
+        },
+    }
+    manifest = tmp_path / "qualification.json"
+    manifest.write_text(json.dumps(manifest_data))
+    result = evaluate_manufacturing_qualification(manifest, tmp_path / "out")
+    assert "evidence_path_outside_dossier:geometry_model.path" in result["blockers"]
+
+
+def test_non_finite_calibration_uncertainty_is_rejected(tmp_path):
+    manifest_data = {
+        "part_number": "LUMEN-TEST",
+        "revision": "A",
+        "coordinate_units": "mm",
+        "calibration": {
+            "method": "test",
+            "uncertainty": float("nan"),
+            "uncertainty_units": "mm",
+        },
+    }
+    manifest = tmp_path / "qualification.json"
+    manifest.write_text(json.dumps(manifest_data))
+    result = evaluate_manufacturing_qualification(manifest, tmp_path / "out")
+    assert "missing_or_invalid_calibration_uncertainty" in result["blockers"]
