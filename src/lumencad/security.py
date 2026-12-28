@@ -7,14 +7,19 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
 import time
+import warnings
 from pathlib import Path
 from typing import Any
 
+from PIL import Image, UnidentifiedImageError
+
 MAX_IMAGE_BYTES = 25 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
 _IMAGE_SIGNATURES = {
     ".jpg": (b"\xff\xd8\xff",),
     ".jpeg": (b"\xff\xd8\xff",),
@@ -22,6 +27,10 @@ _IMAGE_SIGNATURES = {
     ".bmp": (b"BM",),
     ".tif": (b"II*\x00", b"MM\x00*"),
     ".tiff": (b"II*\x00", b"MM\x00*"),
+}
+_IMAGE_FORMATS = {
+    ".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG",
+    ".bmp": "BMP", ".tif": "TIFF", ".tiff": "TIFF",
 }
 
 
@@ -34,22 +43,57 @@ def safe_upload_name(filename: str) -> str:
     return name[:160]
 
 
-def validate_image_upload(filename: str, payload: bytes,
-                          max_bytes: int = MAX_IMAGE_BYTES) -> dict[str, Any]:
-    """Validate extension, size and basic file signature before image processing."""
+def validate_image_upload(
+    filename: str,
+    payload: bytes,
+    max_bytes: int = MAX_IMAGE_BYTES,
+    max_pixels: int = MAX_IMAGE_PIXELS,
+) -> dict[str, Any]:
+    """Validate name, byte size, signature, decodability and pixel dimensions."""
     name = safe_upload_name(filename)
     suffix = Path(name).suffix.lower()
     if suffix not in _IMAGE_SIGNATURES:
         raise ValueError("Unsupported image format")
-    if not payload:
-        raise ValueError("Empty upload")
+    if not isinstance(payload, bytes) or not payload:
+        raise ValueError("Empty or invalid upload")
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+        raise ValueError("Image byte limit must be a positive integer")
+    if isinstance(max_pixels, bool) or not isinstance(max_pixels, int) or max_pixels <= 0:
+        raise ValueError("Image pixel limit must be a positive integer")
     if len(payload) > max_bytes:
         raise ValueError(f"Upload exceeds {max_bytes} byte limit")
     if not any(payload.startswith(sig) for sig in _IMAGE_SIGNATURES[suffix]):
         raise ValueError("File signature does not match the declared image format")
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(payload)) as image:
+                width, height = image.size
+                if width <= 0 or height <= 0 or width * height > max_pixels:
+                    raise ValueError(
+                        f"Image dimensions exceed the {max_pixels:,}-pixel safety limit"
+                    )
+                if image.format != _IMAGE_FORMATS[suffix]:
+                    raise ValueError("Decoded image format does not match the file extension")
+                image.verify()
+    except ValueError:
+        raise
+    except (
+        UnidentifiedImageError,
+        OSError,
+        SyntaxError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+    ) as exc:
+        raise ValueError("Upload is not a valid, safely decodable image") from exc
+
     return {
         "safe_name": name,
         "format": suffix.lstrip("."),
+        "width_px": width,
+        "height_px": height,
+        "pixel_count": width * height,
         "size_bytes": len(payload),
         "sha256": hashlib.sha256(payload).hexdigest(),
     }
