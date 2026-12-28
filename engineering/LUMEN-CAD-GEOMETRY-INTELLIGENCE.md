@@ -1,0 +1,23 @@
+# LUMEN CAD Geometry Intelligence — metrology verification
+
+## Existing reconstruction capabilities
+The repository already includes planar homography calibration, multi-reference scale estimation, and a COLMAP structure-from-motion / multi-view-stereo workflow that can produce sparse models, dense point clouds, and optional Poisson meshes. These outputs retain arbitrary scale unless constrained by a measured reference and are not automatically manufacturing-ready.
+
+## Independent metrology comparison
+`lumencad.metrology_verification.evaluate_independent_measurements` compares CAD nominal dimensions with externally supplied measured dimensions. Each record includes:
+- CAD feature identifier and measurement identifier
+- measured dimension and expanded uncertainty, in mm
+- tolerance, in mm
+- instrument identifier and calibration-certificate identifier
+- calibration due date, measurement date, and traceability reference
+- user-attested instrument calibration status
+
+The guard-band decision is:
+`abs(measured - nominal) + expanded_uncertainty <= tolerance`.
+
+## Evidence and decision boundaries
+- Instrument/certificate identity is not authenticated by this software.
+- Calibration status is user-attested and documentary review remains necessary.
+- An expired calibration or non-valid attestation requires evidence review.
+- Passing results are labelled PASS_FOR_REVIEW, never manufacturing release.
+- This module does not claim that an unobserved internal feature has been measured.
