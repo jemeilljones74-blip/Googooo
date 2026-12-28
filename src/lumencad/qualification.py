@@ -19,6 +19,25 @@ _EVIDENCE = (
 )
 
 
+def _resolve_dossier_evidence(root: Path, value: object) -> Path | None:
+    """Resolve a relative evidence path without allowing dossier escape.
+
+    Resolving before the containment check also rejects symlinks that point
+    outside the dossier directory.
+    """
+    if not isinstance(value, str) or not value.strip():
+        return None
+    candidate = Path(value)
+    if candidate.is_absolute():
+        return None
+    resolved = (root / candidate).resolve()
+    try:
+        resolved.relative_to(root)
+    except ValueError:
+        return None
+    return resolved
+
+
 def evaluate_manufacturing_qualification(
     manifest_path: str | Path, output_dir: str | Path
 ) -> dict:
@@ -52,7 +71,10 @@ def evaluate_manufacturing_qualification(
         if not isinstance(value, str) or not value.strip():
             blockers.append(f"missing_evidence_reference:{section}.{field}")
             continue
-        evidence = (manifest_file.parent / value).resolve()
+        evidence = _resolve_dossier_evidence(manifest_file.parent, value)
+        if evidence is None:
+            blockers.append(f"evidence_path_outside_dossier:{section}.{field}")
+            continue
         if not evidence.is_file():
             blockers.append(f"evidence_file_not_found:{section}.{field}:{value}")
             continue
@@ -66,7 +88,12 @@ def evaluate_manufacturing_qualification(
         if not isinstance(calibration.get("method"), str) or not calibration["method"].strip():
             blockers.append("missing_calibration_method")
         uncertainty = calibration.get("uncertainty")
-        if not isinstance(uncertainty, (int, float)) or uncertainty < 0:
+        if (
+            isinstance(uncertainty, bool)
+            or not isinstance(uncertainty, (int, float))
+            or not math.isfinite(float(uncertainty))
+            or uncertainty < 0
+        ):
             blockers.append("missing_or_invalid_calibration_uncertainty")
         elif calibration.get("uncertainty_units") != manifest.get("coordinate_units"):
             blockers.append("calibration_uncertainty_units_mismatch")
@@ -104,10 +131,11 @@ def evaluate_manufacturing_qualification(
         blockers.append("independent_engineering_review_details_incomplete")
 
     geometry = manifest.get("geometry_model")
-    geometry_path = (manifest_file.parent / geometry["path"]).resolve() if (
-        isinstance(geometry, dict) and isinstance(geometry.get("path"), str)
-    ) else None
-    if geometry_path and geometry_path.is_file():
+    geometry_path = (
+        _resolve_dossier_evidence(manifest_file.parent, geometry.get("path"))
+        if isinstance(geometry, dict) else None
+    )
+    if geometry_path is not None and geometry_path.is_file():
         if geometry.get("sha256") != hashlib.sha256(geometry_path.read_bytes()).hexdigest():
             blockers.append("geometry_model_hash_missing_or_mismatched")
 
