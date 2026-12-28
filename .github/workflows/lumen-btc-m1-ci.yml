@@ -5,10 +5,12 @@ on:
     branches:
       - research/lumen-btc-m1-dna-security
       - research/lumen-dna-sentinel-policy-engine
+      - research/lumen-dna-antibody-response
   pull_request:
     branches:
       - research/lumen-btc-m1-dna-security
       - research/lumen-dna-sentinel-policy-engine
+      - research/lumen-dna-antibody-response
 
 jobs:
   unit-tests:
