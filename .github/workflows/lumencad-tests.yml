@@ -2,7 +2,7 @@ name: LUMEN CAD checks
 
 on:
   push:
-    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24]
+    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, lumen-cad/image-upload-validation]
   pull_request:
     branches: [main]
 
