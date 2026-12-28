@@ -2,7 +2,7 @@ name: LUMEN CAD checks
 
 on:
   push:
-    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, research/lumencad-calibration-uncertainty-integration, research/lumencad-perspective-multireference]
+    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, research/lumencad-calibration-uncertainty-integration, research/lumencad-perspective-multireference, research/lumencad-metrology-verification]
   pull_request:
     branches: [main]
 
@@ -28,11 +28,10 @@ jobs:
           pip install -r requirements.txt
           pip install -e ".[app]"
           python -c "from lumencad.app import main; assert callable(main)"
-      - name: Run unit tests
-        run: >-
+      - name: Run complete unit and integration test suite
+        run: |
           pytest -q
-          --ignore=tests/test_dl1_experiment_analysis.py
-          --ignore=tests/test_dl1_modular_runner.py
+          python -m compileall -q src tests
       - name: Run image-to-STL integration test
         run: |
           python - <<'PY'

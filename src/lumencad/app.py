@@ -29,6 +29,8 @@ from lumencad.backup import inspect_backup
 from lumencad.project_dna import build_manifest, sign_manifest
 from lumencad.recovery import run_recovery_audit
 from lumencad.package_builder import build_prototype_package
+from lumencad.metrology_verification import evaluate_independent_measurements
+from lumencad.scan_deviation import compare_scan_to_cad_mesh
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -245,6 +247,175 @@ def _calibration_sample_png() -> bytes:
 
 
 
+
+def _render_metrology_verification(store: ProjectStore, principal) -> None:
+    st.header("Geometry Intelligence · independent dimensional inspection")
+    st.write(
+        "Compare nominal CAD feature dimensions with traceable external measurements. "
+        "Attach a reconstructed scan as supporting geometry evidence. Point clouds do not "
+        "automatically establish dimensions; the measurement records must come from an "
+        "independent measurement process."
+    )
+    with st.expander("Inspect CAD dimensions against independent measurements", expanded=False):
+        nominal_json = st.text_area(
+            "CAD nominal feature dimensions (millimetres) · JSON object",
+            value='{"overall_length": 100.0, "overall_width": 50.0}',
+            key="lumencad_metrology_nominal_json",
+        )
+        measurement_json = st.text_area(
+            "Independent measurement records · JSON array",
+            value='[{"feature_id":"overall_length","measured_mm":100.02,"expanded_uncertainty_mm":0.01,"tolerance_mm":0.10,"instrument_id":"CALIPER-01","calibration_certificate_id":"CERT-001","calibration_due":"2027-06-30","measured_at":"2026-12-28","measurement_id":"MEAS-001","traceability_reference":"INSPECTION-RECORD-001","calibration_status":"valid"}]',
+            height=240,
+            key="lumencad_metrology_measurements_json",
+        )
+        scan = st.file_uploader(
+            "Optional reconstructed scan / point cloud evidence",
+            type=["ply", "pcd", "xyz", "xyzn", "xyzrgb"],
+            key="lumencad_metrology_scan_upload",
+        )
+        reference_mesh = st.file_uploader(
+            "Reference CAD surface mesh for deviation mapping",
+            type=["stl", "obj", "ply"],
+            key="lumencad_reference_cad_mesh_upload",
+        )
+        deviation_unit = st.selectbox(
+            "Shared scan / CAD coordinate unit",
+            ["mm", "cm", "m", "in"],
+            key="lumencad_deviation_coordinate_unit",
+        )
+        deviation_tolerance = st.number_input(
+            "Point-to-surface deviation limit (mm)",
+            min_value=0.0,
+            value=0.10,
+            step=0.01,
+            key="lumencad_deviation_tolerance_mm",
+        )
+        if scan is not None:
+            scan_bytes = scan.getvalue()
+            st.caption(
+                f"Attached scan: {scan.name} · {len(scan_bytes):,} bytes · "
+                f"SHA-256 {__import__('hashlib').sha256(scan_bytes).hexdigest()}"
+            )
+            if len(scan_bytes) > 100 * 1024 * 1024:
+                st.error("Scan evidence exceeds the 100 MiB upload limit.")
+                scan = None
+        if st.button("Evaluate independent measurements", type="primary", key="lumencad_metrology_evaluate"):
+            try:
+                cad_dimensions = json.loads(nominal_json)
+                measurements = json.loads(measurement_json)
+                report = evaluate_independent_measurements(cad_dimensions, measurements)
+                report["scan_evidence"] = None
+                artifacts = [
+                    ("independent-metrology-report.json", json.dumps(report, indent=2).encode("utf-8"), "application/json"),
+                    ("cad-nominal-dimensions.json", nominal_json.encode("utf-8"), "application/json"),
+                    ("independent-measurements.json", measurement_json.encode("utf-8"), "application/json"),
+                ]
+                if scan is not None:
+                    scan_bytes = scan.getvalue()
+                    scan_record = {
+                        "filename": scan.name,
+                        "size_bytes": len(scan_bytes),
+                        "sha256": __import__("hashlib").sha256(scan_bytes).hexdigest(),
+                        "role": "supporting_reconstructed_scan_not_an_independent_measurement",
+                    }
+                    report["scan_evidence"] = scan_record
+                    artifacts[0] = (
+                        "independent-metrology-report.json",
+                        json.dumps(report, indent=2).encode("utf-8"),
+                        "application/json",
+                    )
+                    artifacts.append((scan.name, scan_bytes, "application/octet-stream"))
+                st.session_state["lumencad_metrology_report"] = report
+                project_id = _save_generated_project(
+                    store, principal, "Independent dimensional inspection", artifacts
+                )
+                st.success(f"Inspection report saved to private project {project_id}.")
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                st.error(f"Metrology evaluation could not be completed: {exc}")
+            except Exception as exc:
+                st.error(f"Metrology report could not be saved: {exc}")
+        report = st.session_state.get("lumencad_metrology_report")
+        if report:
+            st.subheader("Inspection result")
+            st.metric("Overall review status", report["overall_status"])
+            st.json({key: value for key, value in report.items() if key != "results"})
+            st.dataframe(report["results"], use_container_width=True, hide_index=True)
+            st.download_button(
+                "Download independent metrology report",
+                json.dumps(report, indent=2),
+                "independent-metrology-report.json",
+                "application/json",
+                key="lumencad_metrology_report_download",
+            )
+            st.warning(
+                "PASS_FOR_ENGINEERING_REVIEW is not a manufacturing release. "
+                "Calibration certificates and instrument status remain user-supplied "
+                "and must be independently reviewed."
+            )
+        st.divider()
+        st.subheader("CAD-to-scan deviation map")
+        st.caption(
+            "The scan and CAD mesh must already be registered in the same coordinate frame "
+            "and use the same units. This computes closest-triangle-surface distances; it "
+            "does not perform automatic registration or certify the scan scale."
+        )
+        can_compare = scan is not None and reference_mesh is not None
+        if st.button(
+            "Generate point-to-surface deviation map",
+            disabled=not can_compare,
+            key="lumencad_generate_deviation_map",
+        ):
+            try:
+                scan_bytes = scan.getvalue()
+                mesh_bytes = reference_mesh.getvalue()
+                if max(len(scan_bytes), len(mesh_bytes)) > 100 * 1024 * 1024:
+                    raise ValueError("Each scan and CAD mesh upload must be 100 MiB or smaller.")
+                with tempfile.TemporaryDirectory(prefix="lumencad-deviation-") as tmp:
+                    root = Path(tmp)
+                    scan_path = root / ("scan" + Path(scan.name).suffix.lower())
+                    mesh_path = root / ("reference" + Path(reference_mesh.name).suffix.lower())
+                    output_path = root / "scan-deviation-map.ply"
+                    scan_path.write_bytes(scan_bytes)
+                    mesh_path.write_bytes(mesh_bytes)
+                    deviation_report = compare_scan_to_cad_mesh(
+                        scan_path, mesh_path, output_path,
+                        tolerance_mm=float(deviation_tolerance),
+                        coordinate_unit=deviation_unit,
+                    )
+                    report_bytes = json.dumps(deviation_report, indent=2).encode("utf-8")
+                    deviation_bytes = output_path.read_bytes()
+                    project_id = _save_generated_project(
+                        store, principal, "CAD-to-scan deviation inspection",
+                        [
+                            ("scan-deviation-report.json", report_bytes, "application/json"),
+                            ("scan-deviation-map.ply", deviation_bytes, "application/octet-stream"),
+                            (scan.name, scan_bytes, "application/octet-stream"),
+                            (reference_mesh.name, mesh_bytes, "application/octet-stream"),
+                        ],
+                    )
+                    st.success(f"Deviation map saved to private project {project_id}.")
+                    st.metric("RMS deviation", f"{deviation_report['rms_deviation_mm']:.4f} mm")
+                    st.metric("95th percentile", f"{deviation_report['p95_deviation_mm']:.4f} mm")
+                    st.metric("Points outside limit", deviation_report["points_outside_tolerance"])
+                    st.json(deviation_report)
+                    st.download_button(
+                        "Download colored scan deviation map (.ply)",
+                        deviation_bytes,
+                        "scan-deviation-map.ply",
+                        "application/octet-stream",
+                        key="lumencad_deviation_map_download",
+                    )
+                    st.download_button(
+                        "Download deviation analysis report",
+                        report_bytes,
+                        "scan-deviation-report.json",
+                        "application/json",
+                        key="lumencad_deviation_report_download",
+                    )
+            except Exception as exc:
+                st.error(f"CAD-to-scan deviation analysis failed: {exc}")
+                st.info("The feature requires the optional Open3D geometry dependency: pip install 'lumencad[geometry]'.")
+
 def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
     st.header("Prototype manufacturing package builder")
     st.write(
@@ -429,6 +600,7 @@ def main() -> None:
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     st.caption(f"Signed in as {principal.email or 'authenticated user'}")
     _render_prototype_package_builder(store, principal)
+    _render_metrology_verification(store, principal)
     st.divider()
 
     st.header("Multi-view 3D reconstruction")
