@@ -1,12 +1,14 @@
-name: LUMEN BTC-M1 tests
+name: LUMEN BTC-M1 and DNA Sentinel tests
 
 on:
   push:
     branches:
       - research/lumen-btc-m1-dna-security
+      - research/lumen-dna-sentinel-policy-engine
   pull_request:
     branches:
       - research/lumen-btc-m1-dna-security
+      - research/lumen-dna-sentinel-policy-engine
 
 jobs:
   unit-tests:
@@ -18,5 +20,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run BTC-M1 and DNA model tests
-        run: python -m unittest discover -s tests -p "test_btc_m1_*.py" -v
+      - name: Install cryptographic test dependency
+        run: python -m pip install cryptography
+      - name: Run DNA Walker and Sentinel policy tests
+        run: python -m unittest tests.test_btc_m1_dna_security tests.test_dna_sentinel_policy -v
