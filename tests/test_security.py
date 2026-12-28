@@ -47,7 +47,7 @@ def test_validate_image_upload_rejects_header_only_or_corrupt_payload():
 
 def test_validate_image_upload_rejects_format_mismatch():
     payload = png_bytes()
-    with pytest.raises(ValueError, match="format does not match"):
+    with pytest.raises(ValueError, match="signature does not match"):
         validate_image_upload("car.jpg", payload)
 
 
