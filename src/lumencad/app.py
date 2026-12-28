@@ -270,7 +270,7 @@ def _render_metrology_verification(store: ProjectStore, principal) -> None:
         )
         scan = st.file_uploader(
             "Optional reconstructed scan / point cloud evidence",
-            type=["ply", "pcd", "xyz", "xyzn", "xyzrgb", "csv", "obj", "stl"],
+            type=["ply", "pcd", "xyz", "xyzn", "xyzrgb"],
             key="lumencad_metrology_scan_upload",
         )
         reference_mesh = st.file_uploader(
