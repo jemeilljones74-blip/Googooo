@@ -1,6 +1,8 @@
+import io
 import json
 
 import pytest
+from PIL import Image
 
 from lumencad.security import (
     append_audit_event,
@@ -10,20 +12,43 @@ from lumencad.security import (
 )
 
 
+def png_bytes(size=(3, 2)):
+    output = io.BytesIO()
+    Image.new("RGB", size, color=(12, 34, 56)).save(output, format="PNG")
+    return output.getvalue()
+
+
 def test_safe_upload_name_strips_paths_and_unsafe_characters():
     assert safe_upload_name("../../vehicle photo?.png") == "vehicle_photo_.png"
 
 
-def test_validate_image_upload_checks_signature_size_and_hash():
-    payload = b"\x89PNG\r\n\x1a\n" + b"image-data"
+def test_validate_image_upload_checks_signature_size_dimensions_and_hash():
+    payload = png_bytes()
     result = validate_image_upload("car.png", payload)
     assert result["format"] == "png"
+    assert result["width_px"] == 3
+    assert result["height_px"] == 2
+    assert result["pixel_count"] == 6
     assert result["size_bytes"] == len(payload)
     assert len(result["sha256"]) == 64
     with pytest.raises(ValueError):
         validate_image_upload("car.jpg", payload)
     with pytest.raises(ValueError):
         validate_image_upload("car.png", payload, max_bytes=2)
+    with pytest.raises(ValueError, match="pixel safety limit"):
+        validate_image_upload("car.png", payload, max_pixels=5)
+
+
+def test_validate_image_upload_rejects_header_only_or_corrupt_payload():
+    payload = b"\x89PNG\r\n\x1a\n" + b"not-a-real-png"
+    with pytest.raises(ValueError, match="valid, safely decodable"):
+        validate_image_upload("car.png", payload)
+
+
+def test_validate_image_upload_rejects_format_mismatch():
+    payload = png_bytes()
+    with pytest.raises(ValueError, match="format does not match"):
+        validate_image_upload("car.jpg", payload)
 
 
 def test_hmac_audit_log_chain_and_tamper_detection(tmp_path):
