@@ -76,7 +76,7 @@ def _validate_policy(payload: Mapping[str, Any]) -> dict:
             raise ValueError("invalid signal_kind")
         if isinstance(severity, bool) or not isinstance(severity, int) or not 0 <= severity <= 10:
             raise ValueError("min_severity must be an integer from 0 to 10")
-        if action not in _ALLOWED_ACTIONS:
+        if not isinstance(action, str) or action not in _ALLOWED_ACTIONS:
             raise ValueError("unsupported defensive action")
         seen.add(rule_id)
         normalized.append({
@@ -192,8 +192,20 @@ class SentinelPolicyEngine:
         self._history.append(self.policy_digest)
         return self.policy_digest
 
-    def evaluate(self, signal_kind: str, severity: int) -> dict:
+    def evaluate(self, signal_kind: str, severity: int, now: datetime | None = None) -> dict:
         """Return a bounded recommendation; enforcement is intentionally external."""
+        current_time = now or datetime.now(timezone.utc)
+        if current_time.tzinfo is None:
+            raise ValueError("evaluation time must include a timezone")
+        if current_time.astimezone(timezone.utc) >= _utc(self._active["expires_at"], "expires_at"):
+            return {
+                "decision": "manual_review",
+                "matched_rule": None,
+                "policy_version": self.policy_version,
+                "policy_sha256": self.policy_digest,
+                "enforcement": "recommendation_only",
+                "reason": "active_policy_expired",
+            }
         if not isinstance(signal_kind, str) or not _KIND.fullmatch(signal_kind):
             raise ValueError("invalid signal_kind")
         if isinstance(severity, bool) or not isinstance(severity, int) or not 0 <= severity <= 10:
