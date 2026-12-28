@@ -1,5 +1,6 @@
 numpy>=1.26
 opencv-python-headless>=4.9
+Pillow>=10
 pytest>=8.0
 streamlit[auth]>=1.45
 psycopg[binary]>=3.2
