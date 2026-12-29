@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lumencad-gateway",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-28",
+  "workers_dev": true,
+  "previews": {}
+}
