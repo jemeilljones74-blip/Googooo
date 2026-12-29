@@ -80,3 +80,53 @@ def test_evidence_digest_changes_when_evidence_changes():
 def test_non_check_input_rejected():
     with pytest.raises(TypeError, match="Check"):
         evaluate_launch([{"name": "health"}])
+
+
+def test_cad_release_blocks_unscaled_unmeasured_pipeline_report():
+    from lumencad.dna_launch_guardian import cad_manufacturing_checks
+
+    report = {
+        "calibration": {
+            "status": "uncalibrated",
+            "reference_count": None,
+            "scale_is_independently_verified": False,
+        },
+        "calculation_feedback": {
+            "status": "outline_calculated_scale_unresolved",
+            "extrusion_depth_mm_user_input": 5.0,
+            "extrusion_depth_is_measured": False,
+        },
+    }
+    result = cad_manufacturing_checks(report)
+    assert result.status == "BLOCKED_INCOMPLETE"
+    assert result.release_allowed is False
+    assert "real_world_scale" in result.unknown_required
+    assert "measured_extrusion_depth" in result.unknown_required
+
+
+def test_cad_release_requires_contour_review_and_geometry_validation():
+    from lumencad.dna_launch_guardian import cad_manufacturing_checks
+
+    report = {
+        "calibration": {"reference_count": 2, "scale_is_independently_verified": True},
+        "calculation_feedback": {"extrusion_depth_is_measured": True},
+        "contours_review": {"approved": False},
+        "geometry_validation": {"valid": True},
+    }
+    result = cad_manufacturing_checks(report)
+    assert result.release_allowed is False
+    assert "contour_review" in result.unknown_required
+
+
+def test_cad_release_passes_only_with_all_required_evidence():
+    from lumencad.dna_launch_guardian import cad_manufacturing_checks
+
+    report = {
+        "calibration": {"reference_count": 2, "scale_is_independently_verified": True},
+        "calculation_feedback": {"extrusion_depth_is_measured": True},
+        "contours_review": {"approved": True},
+        "geometry_validation": {"valid": True},
+    }
+    result = cad_manufacturing_checks(report)
+    assert result.status == "VERIFIED"
+    assert result.release_allowed is True
