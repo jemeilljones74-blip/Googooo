@@ -4,5 +4,8 @@
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-28",
   "workers_dev": true,
+  "vars": {
+    "LUMENCAD_ORIGIN": "https://lumen-cad-app-production.up.railway.app"
+  },
   "previews": {}
 }
