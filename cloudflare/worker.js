@@ -23,12 +23,12 @@ export default {
       return Response.json({ service: "lumencad-gateway", status: "ok" });
     }
 
-    const origin = configuredOrigin(env.LUMENCAD_ORIGIN);
+    const origin = configuredOrigin(env.LUMENCAD_ORIGIN || "https://lumen-cad-app-production.up.railway.app");
     if (!origin) {
       return Response.json({
         service: "lumencad-gateway",
         status: "upstream_not_configured",
-        message: "Set the LUMENCAD_ORIGIN Worker variable to the HTTPS URL of the running LUMEN CAD Streamlit container."
+        message: "Set LUMENCAD_ORIGIN to override the default Railway application origin."
       }, { status: 503 });
     }
 
