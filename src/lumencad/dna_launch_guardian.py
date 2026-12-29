@@ -1,0 +1,111 @@
+"""DNA Launch Guardian: evidence-based release verification.
+
+A deployment is not healthy merely because its process started. This module
+turns observable runtime checks into an auditable release decision. It does
+not execute arbitrary code or treat missing evidence as success.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Iterable
+
+
+class CheckState(str, Enum):
+    PASS = "PASS"
+    FAIL = "FAIL"
+    UNKNOWN = "UNKNOWN"
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    state: CheckState
+    evidence: str
+    required: bool = True
+    category: str = "runtime"
+
+
+@dataclass(frozen=True)
+class LaunchDecision:
+    status: str
+    release_allowed: bool
+    checks_total: int
+    checks_passed: int
+    checks_failed: int
+    checks_unknown: int
+    failed_required: tuple[str, ...]
+    unknown_required: tuple[str, ...]
+    evidence: tuple[dict, ...]
+    evaluated_at: str
+
+
+def evaluate_launch(checks: Iterable[Check]) -> LaunchDecision:
+    """Fail closed: every required check must PASS to allow release."""
+    rows = tuple(checks)
+    if not rows:
+        raise ValueError("At least one launch check is required")
+    names = [c.name.strip() for c in rows]
+    if any(not n for n in names):
+        raise ValueError("Every check needs a name")
+    if len(set(names)) != len(names):
+        raise ValueError("Check names must be unique")
+    for c in rows:
+        if not isinstance(c.state, CheckState):
+            raise ValueError(f"Invalid state for check {c.name}")
+        if not c.evidence.strip():
+            raise ValueError(f"Check {c.name} must include evidence or an explicit reason")
+    failed = tuple(c.name for c in rows if c.required and c.state is CheckState.FAIL)
+    unknown = tuple(c.name for c in rows if c.required and c.state is CheckState.UNKNOWN)
+    passed = sum(c.state is CheckState.PASS for c in rows)
+    failed_count = sum(c.state is CheckState.FAIL for c in rows)
+    unknown_count = sum(c.state is CheckState.UNKNOWN for c in rows)
+    allowed = not failed and not unknown
+    status = "VERIFIED" if allowed else ("BLOCKED_FAILURE" if failed else "BLOCKED_INCOMPLETE")
+    return LaunchDecision(
+        status=status,
+        release_allowed=allowed,
+        checks_total=len(rows),
+        checks_passed=passed,
+        checks_failed=failed_count,
+        checks_unknown=unknown_count,
+        failed_required=failed,
+        unknown_required=unknown,
+        evidence=tuple(asdict(c) for c in rows),
+        evaluated_at=datetime.now(timezone.utc).isoformat(),
+    )
+
+
+def standard_launch_checks(
+    *,
+    build_ok: bool | None,
+    tests_ok: bool | None,
+    security_ok: bool | None,
+    deployment_live: bool | None,
+    public_route_ok: bool | None,
+    expected_content_ok: bool | None,
+    persistence_ok: bool | None,
+) -> LaunchDecision:
+    """Evaluate standard app launch evidence; None means not verified."""
+    values = {
+        "build": build_ok,
+        "automated_tests": tests_ok,
+        "security": security_ok,
+        "deployment_live": deployment_live,
+        "public_route": public_route_ok,
+        "expected_application_content": expected_content_ok,
+        "persistent_data": persistence_ok,
+    }
+    checks = []
+    for name, value in values.items():
+        state = CheckState.UNKNOWN if value is None else (
+            CheckState.PASS if value else CheckState.FAIL
+        )
+        evidence = (
+            "No verifiable result supplied"
+            if value is None else
+            ("Observed successful check" if value else "Observed unsuccessful check")
+        )
+        checks.append(Check(name, state, evidence, required=True))
+    return evaluate_launch(checks)
