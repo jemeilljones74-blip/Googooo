@@ -1,0 +1,103 @@
+{
+  "milestone": "DL1.17",
+  "status": "DRAFT",
+  "note": "Source-indexed pilot dataset. Values below are reported in the cited primary papers or their indexed abstracts. Confirm exact methods, uncertainty definitions, and conditions against full text before quantitative cross-study modeling.",
+  "records": [
+    {
+      "id": "KINESIN-COY-1999-STEP-ATP",
+      "claim": "Conventional Drosophila kinesin moved with an 8.1 nm step amplitude; reported coupling was 1.08 +/- 0.09 steps per ATP hydrolyzed at 1 mM ATP under low-load single-molecule assay conditions.",
+      "evidence_class": "experimental_observation",
+      "source_id": "doi:10.1074/jbc.274.6.3667",
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/9920916/",
+      "observable": "step_amplitude_and_steps_per_ATP",
+      "measured_values": [
+        {"name": "step_amplitude", "value": 8.1, "units": "nm", "uncertainty": null, "uncertainty_note": "No uncertainty value copied from abstract."},
+        {"name": "steps_per_ATP", "value": 1.08, "units": "steps ATP^-1", "uncertainty": 0.09, "uncertainty_type": "reported plus/minus; verify exact statistical definition in full text"}
+      ],
+      "conditions": {
+        "system": "recombinant conventional Drosophila kinesin",
+        "assay": "single-molecule motility and ATP hydrolysis under matched conditions",
+        "ATP_concentration": "1 mM",
+        "load": "drag force much less than 1 pN"
+      },
+      "method": "Motility and ATP hydrolysis assayed under identical single-molecule conditions; see primary paper.",
+      "validation_status": "reported",
+      "limitations": "Specific kinesin construct and assay conditions; not a DNA walker measurement. Verify full methods and uncertainty definition before reuse."
+    },
+    {
+      "id": "KINESIN-SCHNITZER-BLOCK-1997-STEP-COUPLING",
+      "claim": "Single kinesin molecules advanced in approximately 8 nm steps, with one ATP hydrolyzed per 8 nm advance near zero load.",
+      "evidence_class": "experimental_observation",
+      "source_id": "doi:10.1038/41111",
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/9237757/",
+      "observable": "step_size_and_ATP_coupling",
+      "measured_values": [
+        {"name": "step_size", "value": 8.0, "units": "nm", "uncertainty": null, "uncertainty_note": "Approximate value as stated in indexed abstract."},
+        {"name": "ATP_per_step", "value": 1.0, "units": "ATP molecules step^-1", "uncertainty": null, "uncertainty_note": "Reported coupling conclusion; not presented here as a precision estimate."}
+      ],
+      "conditions": {
+        "system": "single kinesin molecules on microtubules",
+        "load": "near-zero load",
+        "measurement": "bead tracking by interferometry"
+      },
+      "method": "High-resolution interferometric tracking and statistical analysis of step intervals and speed versus ATP concentration.",
+      "validation_status": "reported",
+      "limitations": "Approximate summary from abstract; do not merge with different kinesin constructs or assay conditions without harmonization."
+    },
+    {
+      "id": "DNA-ACROBAT-LI-2018-STEPPING",
+      "claim": "A cartwheeling DNA walker using toehold exchange reached a stepping rate constant approaching 1 s^-1 and moved hundreds of nanometres within 10 minutes.",
+      "evidence_class": "experimental_observation",
+      "source_id": "doi:10.1038/s41565-018-0130-2",
+      "source_url": "https://www.nature.com/articles/s41565-018-0130-2",
+      "observable": "stepping_rate_constant_and_track_displacement",
+      "measured_values": [
+        {"name": "stepping_rate_constant", "value": 1.0, "units": "s^-1", "uncertainty": null, "uncertainty_note": "Abstract says approaching 1 s^-1; approximate, not an exact point estimate."},
+        {"name": "track_displacement", "value": null, "units": "nm", "uncertainty": null, "uncertainty_note": "Reported as hundreds of nanometres; exact value not extracted."},
+        {"name": "elapsed_time", "value": 10.0, "units": "min", "uncertainty": null, "uncertainty_note": "Reported duration."}
+      ],
+      "conditions": {
+        "system": "cartwheeling DNA acrobat walker",
+        "mechanism": "toehold exchange",
+        "tracking": "single-particle tracking"
+      },
+      "method": "Single-molecule optimization of toehold exchange and single-particle tracking; see primary paper.",
+      "validation_status": "reported",
+      "limitations": "Do not treat 'approaching 1' or 'hundreds of nanometres' as exact values. This is a synthetic DNA walker, not a protein motor."
+    },
+    {
+      "id": "DNA-BIPED-KHARA-2018",
+      "claim": "A DNA bipedal motor's walking dynamics were studied experimentally and theoretically as a function of step size.",
+      "evidence_class": "experimental_observation",
+      "source_id": "doi:10.1093/nar/gkx1282",
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/29294083/",
+      "observable": "step_size_dependent_walking_dynamics",
+      "measured_values": [],
+      "conditions": {
+        "system": "DNA bipedal motor",
+        "study_type": "experimental and theoretical study"
+      },
+      "method": "Primary research article; numerical values not yet extracted from full text.",
+      "validation_status": "reported",
+      "limitations": "Record indexes the existence and scope of the experiment only. No quantitative values asserted pending full-text extraction."
+    },
+    {
+      "id": "KINESIN-HANCOCK-1999-PROCESSIVITY",
+      "claim": "A single kinesin molecule was reported to move for several micrometres, taking hundreds of 8 nm steps without dissociating.",
+      "evidence_class": "experimental_observation",
+      "source_id": "doi:10.1073/pnas.96.23.13147",
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/10557288/",
+      "observable": "processive_run_length_and_step_count",
+      "measured_values": [
+        {"name": "run_length", "value": null, "units": "um", "uncertainty": null, "uncertainty_note": "Abstract reports several micrometres; exact value not extracted."},
+        {"name": "steps_per_run", "value": null, "units": "steps", "uncertainty": null, "uncertainty_note": "Abstract reports hundreds; exact value not extracted."}
+      ],
+      "conditions": {
+        "system": "single kinesin molecule on microtubule"
+      },
+      "method": "Primary single-molecule study; consult full paper for exact distributions and conditions.",
+      "validation_status": "reported",
+      "limitations": "Qualitative magnitude descriptors only; not an exact mean or guaranteed run length."
+    }
+  ]
+}
