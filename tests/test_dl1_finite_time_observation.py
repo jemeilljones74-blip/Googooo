@@ -17,7 +17,8 @@ class FiniteExposureTests(unittest.TestCase):
     def test_exposure_integral_differs_from_point_sample(self):
         r = observe_finite_exposure(initial_state="S1", events=[{"time_s":.1,"state_after":"B2_2"}],
             duration_s=.2, frame_interval_s=.2, exposure_s=.2)
-        self.assertEqual(r["frames"][0]["dominant_category"], "HYBRID_S2_1PRIME")
+        self.assertEqual(r["frames"][0]["dominant_category"], "FOOTHOLD_S1")
+        self.assertAlmostEqual(r["frames"][0]["occupancy_fraction"]["HYBRID_S2_1PRIME"], .5)
         self.assertAlmostEqual(r["frames"][0]["occupancy_fraction"]["FOOTHOLD_S1"], .5)
     def test_partial_final_window(self):
         r = observe_finite_exposure(initial_state="S2", events=[], duration_s=.6, frame_interval_s=.5, exposure_s=.4)
