@@ -29,7 +29,7 @@ The `/healthz` endpoint confirms Worker process health. Application routes are p
 
 1. Deploy the Docker image to a container-capable host.
 2. Confirm `https://<container-origin>/_stcore/health` returns HTTP 200.
-3. Set `LUMENCAD_ORIGIN` in the Cloudflare Worker settings.
+3. Keep the default Railway origin, or set `LUMENCAD_ORIGIN` only if the application is moved.
 4. Deploy with `npx wrangler deploy`.
 5. Check `https://<worker-hostname>/healthz` for Worker health.
 6. Open the Worker hostname and verify the Streamlit UI and a real geometry workflow.
