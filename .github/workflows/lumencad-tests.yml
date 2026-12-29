@@ -28,6 +28,8 @@ jobs:
           pip install -r requirements.txt
           pip install -e ".[app]"
           python -c "from lumencad.app import main; assert callable(main)"
+      - name: Verify DNA Launch Guardian fail-closed release policy
+        run: pytest -q tests/test_dna_launch_guardian.py
       - name: Run complete unit and integration test suite
         run: |
           pytest -q
