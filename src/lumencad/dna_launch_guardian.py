@@ -134,3 +134,46 @@ def standard_launch_checks(
         )
         checks.append(Check(name, state, evidence, required=True))
     return evaluate_launch(checks)
+
+
+def cad_manufacturing_checks(metadata: dict) -> LaunchDecision:
+    """Gate CAD manufacturing release using explicit pipeline evidence.
+
+    The input is a pipeline manifest/calculation-feedback mapping. Missing,
+    unresolved, or user-entered-only dimensions remain UNKNOWN and block release.
+    """
+    if not isinstance(metadata, dict):
+        raise TypeError("CAD metadata must be a dictionary")
+    calibration = metadata.get("calibration") or {}
+    feedback = metadata.get("calculation_feedback") or {}
+    processing = metadata.get("processing") or {}
+    contours = metadata.get("contours_review") or {}
+    geometry = metadata.get("geometry_validation") or {}
+
+    def observed_bool(value):
+        return value if isinstance(value, bool) else None
+
+    scale_verified = observed_bool(calibration.get("scale_is_independently_verified"))
+    depth_measured = observed_bool(feedback.get("extrusion_depth_is_measured"))
+    contour_reviewed = observed_bool(contours.get("approved"))
+    geometry_valid = observed_bool(geometry.get("valid"))
+    reference_count = calibration.get("reference_count")
+    if not isinstance(reference_count, int) or isinstance(reference_count, bool):
+        reference_count = None
+    checks = [
+        Check("real_world_scale", CheckState.PASS if scale_verified else CheckState.UNKNOWN,
+              "Independent scale verification required; calibration status: "
+              + str(calibration.get("status", "missing")), category="metrology"),
+        Check("measured_extrusion_depth", CheckState.PASS if depth_measured else CheckState.UNKNOWN,
+              "Extrusion depth must be measured, not merely user-selected", category="metrology"),
+        Check("reference_evidence", CheckState.PASS if reference_count and reference_count >= 2
+              and scale_verified else CheckState.UNKNOWN,
+              f"Independent reference count: {reference_count}", category="metrology"),
+        Check("contour_review", CheckState.PASS if contour_reviewed else CheckState.UNKNOWN,
+              "Contour approval evidence: " + str(contours.get("approved", "not supplied")),
+              category="geometry"),
+        Check("geometry_validation", CheckState.PASS if geometry_valid else CheckState.UNKNOWN,
+              "Geometry validation evidence: " + str(geometry.get("valid", "not supplied")),
+              category="geometry"),
+    ]
+    return evaluate_launch(checks)
