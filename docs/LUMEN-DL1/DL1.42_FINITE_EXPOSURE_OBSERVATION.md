@@ -10,7 +10,7 @@ Extend DL1.41's right-continuous point-sampled categorical output with finite-ex
 ## Implementation
 - Integrates dwell time in each qualitative category over every exposure window.
 - Reports occupancy duration and occupancy fraction per category.
-- Reports the dominant occupancy category with deterministic tie-breaking.
+- Reports the dominant occupancy category with deterministic tie-breaking. Equal occupancy is resolved by the declared `CATEGORIES` order; `FOOTHOLD_S1` precedes hybrid categories, so an exact 50/50 tie selects `FOOTHOLD_S1`.
 - Supports a partial final exposure window.
 - Supports seeded categorical-confusion and missing-frame controls.
 - Preserves distinct S1+2 and S2+1′ hybrid identities.
