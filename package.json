@@ -1,0 +1,14 @@
+{
+  "name": "lumencad-cloudflare-gateway",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Cloudflare Worker front door for LUMEN CAD",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test:worker": "node --test tests/worker.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
