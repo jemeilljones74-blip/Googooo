@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from enum import Enum
+from hashlib import sha256
+import json
 from typing import Iterable
 
 
@@ -39,6 +41,23 @@ class LaunchDecision:
     unknown_required: tuple[str, ...]
     evidence: tuple[dict, ...]
     evaluated_at: str
+    evidence_sha256: str
+
+    def to_dict(self) -> dict:
+        """Return a stable JSON-compatible audit record."""
+        return {
+            "status": self.status,
+            "release_allowed": self.release_allowed,
+            "checks_total": self.checks_total,
+            "checks_passed": self.checks_passed,
+            "checks_failed": self.checks_failed,
+            "checks_unknown": self.checks_unknown,
+            "failed_required": list(self.failed_required),
+            "unknown_required": list(self.unknown_required),
+            "evidence": list(self.evidence),
+            "evaluated_at": self.evaluated_at,
+            "evidence_sha256": self.evidence_sha256,
+        }
 
 
 def evaluate_launch(checks: Iterable[Check]) -> LaunchDecision:
@@ -46,6 +65,8 @@ def evaluate_launch(checks: Iterable[Check]) -> LaunchDecision:
     rows = tuple(checks)
     if not rows:
         raise ValueError("At least one launch check is required")
+    if any(not isinstance(c, Check) for c in rows):
+        raise TypeError("Every item must be a Check")
     names = [c.name.strip() for c in rows]
     if any(not n for n in names):
         raise ValueError("Every check needs a name")
@@ -72,8 +93,12 @@ def evaluate_launch(checks: Iterable[Check]) -> LaunchDecision:
         checks_unknown=unknown_count,
         failed_required=failed,
         unknown_required=unknown,
-        evidence=tuple(asdict(c) for c in rows),
+        evidence=tuple({**asdict(c), "state": c.state.value} for c in rows),
         evaluated_at=datetime.now(timezone.utc).isoformat(),
+        evidence_sha256=sha256(json.dumps(
+            [{**asdict(c), "state": c.state.value} for c in rows],
+            sort_keys=True, separators=(",", ":"),
+        ).encode("utf-8")).hexdigest(),
     )
 
 
