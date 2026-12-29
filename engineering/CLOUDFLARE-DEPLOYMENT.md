@@ -17,14 +17,13 @@ Do not use `npx wrangler preview` as the production deploy command. The config i
 
 ## Required upstream setting
 
-After the Docker container is deployed and healthy on a container-capable host, set the Worker variable:
+The existing LUMEN CAD production service is already hosted on Railway at:
 
-- Name: `LUMENCAD_ORIGIN`
-- Value: the container's public HTTPS origin, for example `https://your-service.example.com` (replace with the actual assigned origin).
+- `https://lumen-cad-app-production.up.railway.app`
 
-Do not include credentials, query strings, or a path in this value. The Worker rejects non-HTTPS origins. Configure the container to listen on port 8080 and make sure its Streamlit health endpoint `/_stcore/health` responds successfully.
+The repository-root `wrangler.jsonc` sets this public HTTPS origin as the Worker variable `LUMENCAD_ORIGIN`. If the Railway domain changes, update that value to the current service origin. Do not include credentials, query strings, or a path. The Worker rejects non-HTTPS origins. The Railway app listens on port 8080 and its Streamlit health endpoint is `/_stcore/health`.
 
-Until `LUMENCAD_ORIGIN` is set, `/healthz` confirms that the Worker is running and other application routes intentionally return HTTP 503. This prevents a misleading deployment success from being mistaken for a working application.
+The `/healthz` endpoint confirms Worker process health. Application routes are proxied to Railway; end-to-end health still requires checking the Railway origin and the proxied application route.
 
 ## Verification
 
