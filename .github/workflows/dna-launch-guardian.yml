@@ -1,0 +1,39 @@
+name: DNA Launch Guardian
+
+on:
+  push:
+    branches:
+      - deployment/cloudflare-worker-proxy
+  pull_request:
+    branches:
+      - deployment/cloudflare-worker-proxy
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dna-launch-guardian-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guardian-tests:
+    name: Guardian unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install test runner
+        run: python -m pip install --upgrade pip pytest
+      - name: Validate Python syntax
+        run: python -m compileall -q src/lumencad/dna_launch_guardian.py tests/test_dna_launch_guardian.py
+      - name: Run DNA Launch Guardian tests
+        env:
+          PYTHONPATH: src
+        run: python -m pytest -q tests/test_dna_launch_guardian.py

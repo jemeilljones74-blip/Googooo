@@ -2,7 +2,7 @@ name: LUMEN Project DNA tests
 
 on:
   push:
-    branches: [lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24]
+    branches: [lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, deployment/cloudflare-worker-proxy]
   pull_request:
     branches: [main]
 
@@ -23,4 +23,4 @@ jobs:
       - name: Verify Project DNA and backup signatures
         env:
           PYTHONPATH: src
-        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py tests/test_recovery.py
+        run: pytest -q tests/test_project_dna.py tests/test_backup.py tests/test_storage.py tests/test_recovery.py tests/test_dna_launch_guardian.py

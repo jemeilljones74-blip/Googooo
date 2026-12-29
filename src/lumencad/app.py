@@ -13,6 +13,7 @@ import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.contour_review import build_contour_review, export_selected_contours
+from lumencad.dimensional_evidence import solve_dimensional_evidence
 from lumencad.geometry_validation import (
     calibrate_multiple_references, classify_contour_hierarchy,
     extract_hierarchy_contours, validate_closed_profile,
@@ -31,6 +32,7 @@ from lumencad.recovery import run_recovery_audit
 from lumencad.package_builder import build_prototype_package
 from lumencad.metrology_verification import evaluate_independent_measurements
 from lumencad.scan_deviation import compare_scan_to_cad_mesh
+from lumencad.dna_launch_guardian import Check, CheckState, evaluate_launch
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -574,6 +576,73 @@ def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
                 st.error(f"Could not build prototype dossier: {exc}")
 
 
+
+def _render_dna_launch_guardian() -> None:
+    """Interactive, evidence-backed release gate; entered evidence is user supplied."""
+    st.header("DNA Launch Guardian")
+    st.caption(
+        "Release readiness workspace. This screen evaluates evidence you enter; "
+        "it does not independently probe your hosting provider or certify a deployment."
+    )
+    definitions = [
+        ("build", "Build and dependency installation"),
+        ("automated_tests", "Full automated test suite"),
+        ("security", "Security and dependency checks"),
+        ("deployment_live", "Deployment is live"),
+        ("public_route", "Public application route"),
+        ("expected_application_content", "Expected LUMEN CAD content"),
+        ("persistent_data", "Persistent storage read/write"),
+    ]
+    checks = []
+    with st.form("dna_launch_guardian_form"):
+        st.write("Record the observed result and the evidence source for each required check.")
+        for key, label in definitions:
+            st.markdown(f"**{label}**")
+            col_state, col_evidence = st.columns([1, 2])
+            with col_state:
+                raw_state = st.selectbox(
+                    "Result", ["UNKNOWN", "PASS", "FAIL"],
+                    index=0, key=f"dna_guardian_state_{key}",
+                )
+            with col_evidence:
+                evidence = st.text_input(
+                    "Evidence / run URL / reason",
+                    key=f"dna_guardian_evidence_{key}",
+                    placeholder="Paste a CI run, deployment URL, health result, or explain why unknown",
+                )
+            checks.append((key, raw_state, evidence))
+        submitted = st.form_submit_button("Evaluate release evidence", type="primary")
+    if submitted:
+        try:
+            records = [
+                Check(
+                    name=key,
+                    state=CheckState(raw_state),
+                    evidence=evidence.strip() or "No evidence supplied; result remains unverified",
+                )
+                for key, raw_state, evidence in checks
+            ]
+            decision = evaluate_launch(records)
+            st.subheader(f"Release decision: {decision.status}")
+            if decision.release_allowed:
+                st.success("All required checks are marked PASS. This is an evidence review, not an automatic deployment promotion.")
+            else:
+                st.error("Release blocked. Required checks must have explicit PASS results.")
+            st.json({
+                "release_allowed": decision.release_allowed,
+                "checks_total": decision.checks_total,
+                "checks_passed": decision.checks_passed,
+                "checks_failed": decision.checks_failed,
+                "checks_unknown": decision.checks_unknown,
+                "failed_required": list(decision.failed_required),
+                "unknown_required": list(decision.unknown_required),
+                "evaluated_at": decision.evaluated_at,
+                "evidence": list(decision.evidence),
+            })
+        except (ValueError, TypeError) as exc:
+            st.error(f"Could not evaluate release evidence: {exc}")
+
+
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
@@ -599,6 +668,8 @@ def main() -> None:
     st.caption("FROM PAPER TO PRECISION IN 3D")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     st.caption(f"Signed in as {principal.email or 'authenticated user'}")
+    _render_dna_launch_guardian()
+    st.divider()
     _render_prototype_package_builder(store, principal)
     _render_metrology_verification(store, principal)
     st.divider()
@@ -903,6 +974,30 @@ def main() -> None:
                         st.caption(f"Residual RMSE: {calibration.reprojection_rmse_px:.8f} mm/px. Reference count: {calibration.reference_count}. Independent verification remains required.")
                     except Exception as exc:
                         st.error(f"Calibration failed: {exc}")
+            with st.expander("Evidence Fusion Calibration — cross-check references"):
+                st.write("Combine multiple measured spans, compare horizontal and vertical scale, and flag inconsistent references before exporting. This engine never infers hidden depth or silently certifies user-entered measurements.")
+                default_evidence = json.dumps([
+                    {"label": "Horizontal reference A", "axis": "x", "pixel_length": 100.0, "length_mm": 10.0, "independently_verified": False},
+                    {"label": "Vertical reference B", "axis": "y", "pixel_length": 200.0, "length_mm": 20.0, "independently_verified": False}
+                ], indent=2)
+                evidence_json = st.text_area("Measured reference evidence (JSON)", value=default_evidence, height=190, key="lumencad_evidence_fusion_json")
+                if st.button("Run evidence-fusion calibration", key="lumencad_evidence_fusion_run"):
+                    try:
+                        evidence_result = solve_dimensional_evidence(json.loads(evidence_json))
+                        st.session_state["lumencad_evidence_fusion_result"] = evidence_result
+                    except Exception as exc:
+                        st.error(f"Evidence-fusion calibration rejected: {exc}")
+                evidence_result = st.session_state.get("lumencad_evidence_fusion_result")
+                if evidence_result:
+                    if evidence_result["status"] == "REVIEW_REQUIRED":
+                        st.warning("Reference disagreement detected. Resolve perspective, measurement, or image-plane issues before using this scale.")
+                    else:
+                        st.info("Candidate scale calculated. This does not independently verify the physical object.")
+                    st.metric("Fused scale", f"{evidence_result['scale_mm_per_px']:.8f} mm/px")
+                    st.json(evidence_result)
+                    st.download_button("Download dimensional evidence report", json.dumps(evidence_result, indent=2), "dimensional-evidence-report.json", "application/json", key="lumencad_evidence_fusion_download")
+                    st.caption("Manufacturing release remains blocked until traceable independent metrology review.")
+
             reviewed_exports = None
             stl_artifacts = []
             include_stl = st.checkbox("Generate and verify STL with reviewed exports", value=True, key="lumencad_include_stl")

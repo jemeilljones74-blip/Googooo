@@ -42,3 +42,39 @@ def test_recovery_audit_is_owner_scoped(tmp_path):
     report = run_recovery_audit(store, "issuer-b", "subject-b")
     assert report["projects_checked"] == 0
     assert report["status"] == "HEALTHY"
+
+
+def test_recovery_plan_is_review_only_and_never_executes_restore(tmp_path):
+    store = ProjectStore(tmp_path)
+    project = store.create_project("issuer", "subject", "Plan test")
+    store.add_artifact("issuer", "subject", project, "part.stl", b"mesh", "model/stl")
+    audit = run_recovery_audit(store, "issuer", "subject")
+
+    from lumencad.recovery import build_recovery_plan
+    plan = build_recovery_plan(audit)
+
+    assert plan["status"] == "ELIGIBLE_FOR_REVIEW"
+    assert plan["mode"] == "PLAN_ONLY"
+    assert plan["restore_executed"] is False
+    assert plan["automatic_overwrite"] is False
+    assert plan["trusted_backup_signature_verified"] is False
+    assert plan["operator_approval_required"] is True
+
+
+def test_recovery_plan_blocks_when_audit_has_integrity_issues():
+    from lumencad.recovery import build_recovery_plan
+    plan = build_recovery_plan({
+        "mode": "READ_ONLY",
+        "status": "REVIEW_REQUIRED",
+        "issues": [{"kind": "HASH_MISMATCH"}],
+        "projects": [{"project_id": "p1", "status": "DEGRADED"}],
+    })
+    assert plan["status"] == "BLOCKED"
+    assert plan["restore_executed"] is False
+    assert plan["blocking_issues"][0]["kind"] == "HASH_MISMATCH"
+
+
+def test_recovery_plan_rejects_non_read_only_audit():
+    from lumencad.recovery import build_recovery_plan
+    with pytest.raises(ValueError, match="read-only"):
+        build_recovery_plan({"mode": "REPAIR", "issues": [], "projects": []})
