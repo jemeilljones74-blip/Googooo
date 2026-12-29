@@ -32,6 +32,7 @@ from lumencad.recovery import run_recovery_audit
 from lumencad.package_builder import build_prototype_package
 from lumencad.metrology_verification import evaluate_independent_measurements
 from lumencad.scan_deviation import compare_scan_to_cad_mesh
+from lumencad.dna_launch_guardian import Check, CheckState, evaluate_launch
 
 
 def _save_generated_project(store: ProjectStore, principal, title: str, artifacts: list[tuple[str, bytes, str]]) -> str:
@@ -575,6 +576,73 @@ def _render_prototype_package_builder(store: ProjectStore, principal) -> None:
                 st.error(f"Could not build prototype dossier: {exc}")
 
 
+
+def _render_dna_launch_guardian() -> None:
+    """Interactive, evidence-backed release gate; entered evidence is user supplied."""
+    st.header("DNA Launch Guardian")
+    st.caption(
+        "Release readiness workspace. This screen evaluates evidence you enter; "
+        "it does not independently probe your hosting provider or certify a deployment."
+    )
+    definitions = [
+        ("build", "Build and dependency installation"),
+        ("automated_tests", "Full automated test suite"),
+        ("security", "Security and dependency checks"),
+        ("deployment_live", "Deployment is live"),
+        ("public_route", "Public application route"),
+        ("expected_application_content", "Expected LUMEN CAD content"),
+        ("persistent_data", "Persistent storage read/write"),
+    ]
+    checks = []
+    with st.form("dna_launch_guardian_form"):
+        st.write("Record the observed result and the evidence source for each required check.")
+        for key, label in definitions:
+            st.markdown(f"**{label}**")
+            col_state, col_evidence = st.columns([1, 2])
+            with col_state:
+                raw_state = st.selectbox(
+                    "Result", ["UNKNOWN", "PASS", "FAIL"],
+                    index=0, key=f"dna_guardian_state_{key}",
+                )
+            with col_evidence:
+                evidence = st.text_input(
+                    "Evidence / run URL / reason",
+                    key=f"dna_guardian_evidence_{key}",
+                    placeholder="Paste a CI run, deployment URL, health result, or explain why unknown",
+                )
+            checks.append((key, raw_state, evidence))
+        submitted = st.form_submit_button("Evaluate release evidence", type="primary")
+    if submitted:
+        try:
+            records = [
+                Check(
+                    name=key,
+                    state=CheckState(raw_state),
+                    evidence=evidence.strip() or "No evidence supplied; result remains unverified",
+                )
+                for key, raw_state, evidence in checks
+            ]
+            decision = evaluate_launch(records)
+            st.subheader(f"Release decision: {decision.status}")
+            if decision.release_allowed:
+                st.success("All required checks are marked PASS. This is an evidence review, not an automatic deployment promotion.")
+            else:
+                st.error("Release blocked. Required checks must have explicit PASS results.")
+            st.json({
+                "release_allowed": decision.release_allowed,
+                "checks_total": decision.checks_total,
+                "checks_passed": decision.checks_passed,
+                "checks_failed": decision.checks_failed,
+                "checks_unknown": decision.checks_unknown,
+                "failed_required": list(decision.failed_required),
+                "unknown_required": list(decision.unknown_required),
+                "evaluated_at": decision.evaluated_at,
+                "evidence": list(decision.evidence),
+            })
+        except (ValueError, TypeError) as exc:
+            st.error(f"Could not evaluate release evidence: {exc}")
+
+
 def main() -> None:
     st.set_page_config(page_title="LUMEN CAD", page_icon="📐", layout="wide")
     principal = require_authenticated_user()
@@ -600,6 +668,8 @@ def main() -> None:
     st.caption("FROM PAPER TO PRECISION IN 3D")
     st.caption("Image-to-profile CAD workspace • review all inferred geometry before use")
     st.caption(f"Signed in as {principal.email or 'authenticated user'}")
+    _render_dna_launch_guardian()
+    st.divider()
     _render_prototype_package_builder(store, principal)
     _render_metrology_verification(store, principal)
     st.divider()
