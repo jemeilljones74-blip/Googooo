@@ -2,9 +2,9 @@ name: LUMEN CAD checks
 
 on:
   push:
-    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, research/lumencad-calibration-uncertainty-integration, research/lumencad-perspective-multireference, research/lumencad-metrology-verification]
+    branches: [main, lumen-cad/oidc-authentication, lumen-cad/integration-main-2026-12-24, research/lumencad-calibration-uncertainty-integration, research/lumencad-perspective-multireference, research/lumencad-metrology-verification, deployment/cloudflare-worker-proxy]
   pull_request:
-    branches: [main]
+    branches: [main, research/lumencad-metrology-verification]
 
 jobs:
   test:
@@ -62,3 +62,10 @@ jobs:
           echo "Container did not become healthy on port 8080."
           docker logs lumencad-ci
           exit 1
+
+      - name: Set up Node.js for Cloudflare Worker tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test Cloudflare Worker gateway
+        run: node --test tests/worker.test.mjs
