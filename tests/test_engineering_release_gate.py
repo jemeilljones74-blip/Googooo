@@ -17,7 +17,7 @@ def sample_manifest():
     }
 
 
-def test_un calibrated_sample_is_blocked_from_manufacturing():
+def test_uncalibrated_sample_is_blocked_from_manufacturing():
     result = evaluate_engineering_release(sample_manifest())
     assert result.manufacturing_release_allowed is False
     assert result.status == "RESEARCH_OR_PROTOTYPE_ONLY"
