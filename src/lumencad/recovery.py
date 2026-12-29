@@ -91,3 +91,53 @@ def run_recovery_audit(store: Any, issuer: str, subject: str) -> dict:
     report["finished_at"] = datetime.now(timezone.utc).isoformat()
     report["status"] = "HEALTHY" if not report["issues"] else "REVIEW_REQUIRED"
     return report
+
+
+def build_recovery_plan(audit_report: dict) -> dict:
+    """Create a non-destructive recovery recommendation from an audit report.
+
+    This function never restores, overwrites, deletes, or promotes artifacts.
+    A clean current-state audit is necessary but not sufficient: a trusted
+    backup/manifest signature and an operator-approved restore are still
+    required before any recovery action.
+    """
+    if not isinstance(audit_report, dict):
+        raise TypeError("audit_report must be a dictionary")
+    if audit_report.get("mode") != "READ_ONLY":
+        raise ValueError("Recovery planning requires a read-only audit")
+    issues = audit_report.get("issues")
+    projects = audit_report.get("projects")
+    if not isinstance(issues, list) or not isinstance(projects, list):
+        raise ValueError("Audit report is missing issues or projects")
+    project_states = []
+    for project in projects:
+        if not isinstance(project, dict) or not project.get("project_id"):
+            raise ValueError("Invalid project entry in audit report")
+        project_states.append({
+            "project_id": str(project["project_id"]),
+            "status": str(project.get("status", "UNKNOWN")),
+            "revision_count": int(project.get("revision_count", 0)),
+            "artifact_count": int(project.get("artifact_count", 0)),
+        })
+    ready = audit_report.get("status") == "HEALTHY" and not issues and bool(project_states)
+    return {
+        "schema": "LUMEN-CAD-recovery-plan-v1",
+        "mode": "PLAN_ONLY",
+        "status": "ELIGIBLE_FOR_REVIEW" if ready else "BLOCKED",
+        "restore_executed": False,
+        "automatic_overwrite": False,
+        "trusted_backup_signature_verified": False,
+        "operator_approval_required": True,
+        "projects": project_states,
+        "blocking_issues": list(issues),
+        "next_required_actions": (
+            ["Verify trusted backup signature and provenance",
+             "Compare candidate recovery artifacts with the trusted manifest",
+             "Obtain explicit operator approval",
+             "Restore to a separate staging location",
+             "Re-run integrity and application tests before promotion"]
+            if ready else
+            ["Resolve audit issues or create a verified backup",
+             "Re-run the read-only recovery audit"]
+        ),
+    }
