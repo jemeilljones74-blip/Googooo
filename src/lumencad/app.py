@@ -13,6 +13,7 @@ import streamlit as st
 
 from lumencad.pipeline import PipelineConfig, run_pipeline
 from lumencad.contour_review import build_contour_review, export_selected_contours
+from lumencad.dimensional_evidence import solve_dimensional_evidence
 from lumencad.geometry_validation import (
     calibrate_multiple_references, classify_contour_hierarchy,
     extract_hierarchy_contours, validate_closed_profile,
@@ -903,6 +904,30 @@ def main() -> None:
                         st.caption(f"Residual RMSE: {calibration.reprojection_rmse_px:.8f} mm/px. Reference count: {calibration.reference_count}. Independent verification remains required.")
                     except Exception as exc:
                         st.error(f"Calibration failed: {exc}")
+            with st.expander("Evidence Fusion Calibration — cross-check references"):
+                st.write("Combine multiple measured spans, compare horizontal and vertical scale, and flag inconsistent references before exporting. This engine never infers hidden depth or silently certifies user-entered measurements.")
+                default_evidence = json.dumps([
+                    {"label": "Horizontal reference A", "axis": "x", "pixel_length": 100.0, "length_mm": 10.0, "independently_verified": False},
+                    {"label": "Vertical reference B", "axis": "y", "pixel_length": 200.0, "length_mm": 20.0, "independently_verified": False}
+                ], indent=2)
+                evidence_json = st.text_area("Measured reference evidence (JSON)", value=default_evidence, height=190, key="lumencad_evidence_fusion_json")
+                if st.button("Run evidence-fusion calibration", key="lumencad_evidence_fusion_run"):
+                    try:
+                        evidence_result = solve_dimensional_evidence(json.loads(evidence_json))
+                        st.session_state["lumencad_evidence_fusion_result"] = evidence_result
+                    except Exception as exc:
+                        st.error(f"Evidence-fusion calibration rejected: {exc}")
+                evidence_result = st.session_state.get("lumencad_evidence_fusion_result")
+                if evidence_result:
+                    if evidence_result["status"] == "REVIEW_REQUIRED":
+                        st.warning("Reference disagreement detected. Resolve perspective, measurement, or image-plane issues before using this scale.")
+                    else:
+                        st.info("Candidate scale calculated. This does not independently verify the physical object.")
+                    st.metric("Fused scale", f"{evidence_result['scale_mm_per_px']:.8f} mm/px")
+                    st.json(evidence_result)
+                    st.download_button("Download dimensional evidence report", json.dumps(evidence_result, indent=2), "dimensional-evidence-report.json", "application/json", key="lumencad_evidence_fusion_download")
+                    st.caption("Manufacturing release remains blocked until traceable independent metrology review.")
+
             reviewed_exports = None
             stl_artifacts = []
             include_stl = st.checkbox("Generate and verify STL with reviewed exports", value=True, key="lumencad_include_stl")
