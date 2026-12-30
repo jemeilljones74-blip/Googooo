@@ -1,32 +1,32 @@
 # M2C-FAB-REL-001 — Fabrication Release Disposition
 
 **Program:** LUMEN M2-C — Structural Organization Demonstrator  
-**Revision:** 0.1 — CONTROLLED REVIEW RECORD / NOT RELEASED  
+**Revision:** 0.2 — CONTROLLED REVIEW RECORD / NOT RELEASED  
 **Originator / owner:** Jemeill Llamar Jones  
-**Parent records:** M2C-PROJECT-CLOSURE-REGISTER Rev 0.7; M2C-CFG-001 Rev 0.1; M2C-DOC-001 Rev 0.1; M2C-VV-001 Rev 0.1; M2C-IFM-001 Rev 0.1
+**Parent records:** M2C-PROJECT-CLOSURE-REGISTER Rev 0.9; M2C-CFG-001 Rev 0.1; M2C-DOC-001 Rev 0.1; M2C-VV-001 Rev 0.1; M2C-IFM-001 Rev 0.1
 
 ## 1. Disposition
 
 **FABRICATION RELEASE: HOLD — NOT AUTHORIZED.**
 
-This record establishes the release decision from the currently documented repository state. It does not authorize procurement, manufacture, assembly, wiring, energization, commissioning or operation. No drawing or component schedule is promoted to released status by this record.
+This record does not authorize procurement, manufacture, assembly, wiring, energization, commissioning or operation. No drawing, BOM or component schedule is promoted to released status.
 
 ## 2. Mandatory release evidence review
 
 | Gate | Required evidence | Current repository evidence | Disposition |
 |---|---|---|---|
-| Source authority | ER-038 Rev 0.1, authenticated provenance and revision | Referenced by project documents; source not present in repository | OPEN |
-| Original BOM | Original M2C-BOM-001 Rev 0.1 and reconciled successor | Rev 0.2 reconstruction only; original absent | OPEN |
+| Source authority | ER-038 Rev 0.1, authenticated provenance and revision | ER-038 recovered and imported unchanged; provenance/revision review remains open | PARTIAL |
+| Original BOM | Original M2C-BOM-001 Rev 0.1 and reconciled successor | Rev 0.2 reconstruction only; original Rev 0.1 not located | OPEN |
 | Requirements | Approved requirements with numerical acceptance allocations | REQ-001 draft; numeric allocations open | OPEN |
 | Envelope and datums | Approved dimensioned GA and coordinate/datum definition | GA concept only; 24 × 18 × 18 in envelope provisional | OPEN |
-| Mechanical definition | Controlled detailed assembly/part drawings, materials, tolerances and verified loads | Subsystem design bases only; no released detail drawings | OPEN |
+| Mechanical definition | Controlled detailed assembly/part drawings, materials, tolerances and verified loads | Subsystem design bases only; no released detailed drawing set | OPEN |
 | Components | Sourced manufacturer/model/revision records and verified compatibility | No verified component-level selection baseline | OPEN |
 | Calculations | Checked structural, motion, optical, metrology, thermal and electrical calculations using verified inputs | Calculation framework only; numerical design not closed | OPEN |
-| Interfaces | Approved ICD and closed interface evidence | IFM planning matrix; all interfaces remain open | OPEN |
+| Interfaces | Approved ICD and closed interface evidence | IFM-001 planning matrix; all ten interfaces remain open | OPEN |
 | Electrical | Reviewed machine-specific schematic, load schedule, protection/isolation and wiring definition | Electrical/power design bases only | OPEN |
 | Safety | Machine-specific risk assessment and independently reviewed safety-function design | Safety architecture basis only; risk assessment open | OPEN |
 | Verification | Approved procedures, calibrated instrumentation, acceptance criteria and executed results | Verification plan/matrix only; tests not performed | OPEN |
-| Independent review | Signed design review and disposition of findings | No signed independent review record found | OPEN |
+| Independent review | Signed design review and disposition of findings | No signed independent design-review record found | OPEN |
 | Release authority | Signed authorization by designated release authority | No signed authorization record found | OPEN |
 
 ## 3. Required package contents before reconsideration
@@ -47,7 +47,7 @@ The release dossier must contain, under one controlled configuration:
 
 ## 4. Configuration and evidence rules
 
-- Draft, concept and reconstructed records shall remain visibly identified as such.
+- Draft, concept and reconstructed records remain visibly identified as such.
 - Do not infer missing dimensions, materials, tolerances, ratings, part numbers or test results.
 - Every drawing and BOM line must be traceable to a verified source or approved engineering decision.
 - Changes after review require documented impact assessment and revision control.
@@ -61,6 +61,6 @@ The release dossier must contain, under one controlled configuration:
 **FABRICATION RELEASE: HOLD / NOT AUTHORIZED.**  
 **PHYSICAL BUILD AND ACCEPTANCE: NOT ESTABLISHED.**
 
-This disposition is not a rejection of the project. It records that the present evidence is insufficient to issue a responsible fabrication release. Reconsideration requires closure of the listed gates and a new signed release decision.
+Revision 0.2 updates the source-authority row to reflect recovery/import of ER-038. The source provenance/revision review remains open. No other release gate is closed by this revision. Reconsideration requires closure of the evidence gates and a new signed release decision.
 
 **Attribution:** Project originator and owner: Jemeill Llamar Jones. LUMEN is an initiative of MANSA AURUM LUMEN VENTURES, INC.
