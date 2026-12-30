@@ -1,31 +1,38 @@
 # M2C-PROJECT-CLOSURE-REGISTER — Controlled Deliverables and Closure Status
 
 **Program:** LUMEN M2-C — Structural Organization Demonstrator  
-**Revision:** 0.1 — DRAFT / PENDING REVIEW  
+**Revision:** 0.2 — DRAFT / PENDING REVIEW  
 **Owner / originator:** Jemeill Llamar Jones  
 **Enterprise:** MANSA AURUM LUMEN VENTURES, INC.  
-**Purpose:** Consolidated status of known M2-C records and release gates
+**Purpose:** Consolidated status of known M2-C records, source gaps, and release gates
 
 ## 1. Configuration statement
 M2-C is a structural organization demonstrator intended to organize and measure pre-existing material. It does not claim matter creation or elemental transformation. M2-A and M2-B remain separate research goals.
 
-The 24 × 18 × 18 in envelope is provisional and its external/internal interpretation is not confirmed. ER-038 Rev 0.1 remains the controlling source for canonical subsystem identities and program release gates.
+The 24 × 18 × 18 in envelope is provisional and its external/internal interpretation is not confirmed. ER-038 Rev 0.1 is referenced by the existing assembly specification as the controlling source for canonical subsystem identities and program release gates, but ER-038 itself is not present in the current repository tree. Its contents must be recovered and checked before its authority can be independently verified from this repository.
 
 ## 2. Known engineering records
 | Record | Repository path | State in current repository |
 |---|---|---|
 | M2C-ASSY-001 Rev 0.2 | docs/M2C-ASSY-001-assembly-integration-specification.md | Present; preliminary / pending review |
 | M2C-ICD-001 Rev 0.1 | docs/M2C-ICD-001-interface-control-document.md | Present; draft / pending review |
-| M2C-GA-001 | docs/M2C-GA-001-general-arrangement.md | Present; conceptual arrangement |
-| M2C-ELEC-001 Rev 0.1 | docs/M2C-ELEC-001-electrical-architecture.md | Added in this revision; draft / pending review |
-| M2C-CALC-001 Rev 0.1 | docs/M2C-CALC-001-calculation-basis.md | Added in this revision; calculation framework only |
-| M2C-TEST-001 Rev 0.1 | docs/M2C-TEST-001-verification-and-acceptance-plan.md | Added in this revision; plan only |
+| M2C-GA-001 concept record | docs/M2C-GA-001-general-arrangement.md | Present; conceptual arrangement |
+| M2C-ELEC-001 Rev 0.1 | docs/M2C-ELEC-001-electrical-architecture.md | Present; draft / pending review |
+| M2C-CALC-001 Rev 0.1 | docs/M2C-CALC-001-calculation-basis.md | Present; calculation framework only |
+| M2C-TEST-001 Rev 0.1 | docs/M2C-TEST-001-verification-and-acceptance-plan.md | Present; plan only |
 | M2-CAL-01 concept package | engineering/M2-CAL-01-ENGINEERING-PACKAGE.md and related source/validation files | Separate calibration coupon; digital checks recorded; not physical qualification |
 
-This register reports repository contents and stated document status. It does not certify that the records have been independently reviewed or approved.
+## 3. Referenced source records not found in the repository
+The current repository tree does not contain:
+- ER-038 Rev 0.1, cited as the controlling M2-C engineering-definition record;
+- M2C-BOM-001 Rev 0.1, cited as the assembly planning BOM and parent of M2C-ASSY-001;
+- the original M2-C source drawings needed to confirm the 24 × 18 × 18 in envelope, datums, and interfaces;
+- a machine-specific released electrical schematic or detailed fabrication drawing package.
 
-## 3. Canonical subsystem identities
-Use the identities defined by ER-038 Rev 0.1:
+These are repository-location findings, not proof that the records do not exist elsewhere. They must be recovered from the owner's source archive and added with provenance and revision history before dependent engineering work can be closed. The existing documents must not be treated as substitutes for the missing source records.
+
+## 4. Canonical subsystem identities
+The existing M2C-ASSY-001 and M2C-ICD-001 documents state that ER-038 Rev 0.1 defines these identities:
 - M2C-FRM-001 — frame
 - M2C-XY-001 and M2C-Z-001 — positioning
 - M2C-SMP-001 — sample carrier
@@ -38,27 +45,29 @@ Use the identities defined by ER-038 Rev 0.1:
 - M2C-PWR-001 — conventional power
 - M2C-HARV — separate energy-harvesting research configuration at the power boundary
 
-Do not reintroduce earlier provisional aliases as replacements for the canonical identities.
+These identities are reproduced from the existing M2-C documents and remain subject to reconciliation against the missing ER-038 source. Do not reintroduce earlier provisional aliases as replacements.
 
-## 4. Controlled closure actions
+## 5. Controlled closure actions
 | Closure ID | Required action | Closure evidence | Status |
 |---|---|---|---|
-| CL-01 | Recover and reconcile original M2 concept drawings and source notes | Source register and approved baseline | OPEN |
-| CL-02 | Confirm envelope interpretation and datum scheme | Controlled dimensioned drawing | OPEN |
-| CL-03 | Freeze sample class, target geometry, feature size and task requirements | Approved requirements baseline | OPEN |
-| CL-04 | Reconcile M2C-TOOL-001 into a controlled BOM revision | Revised BOM and review record | OPEN |
-| CL-05 | Identify exact candidate components and verify their manufacturer data | Traceable component register | OPEN |
-| CL-06 | Complete frame, motion, optics, metrology, thermal and power calculations | Reviewed calculation package | OPEN |
-| CL-07 | Complete machine-specific electrical schematics and safety risk assessment | Approved detailed-design dossier | OPEN |
-| CL-08 | Complete independent design review | Signed review disposition | OPEN |
-| CL-09 | Approve controlled fabrication package | Signed release authority decision | NOT RELEASED |
-| CL-10 | Build, inspect, commission and calibrate | Traceable build and commissioning records | NOT PERFORMED |
-| CL-11 | Execute safety, subsystem and end-to-end verification | Approved test records and raw data | NOT PERFORMED |
-| CL-12 | Complete independent validation/replication | Independent report and signed disposition | NOT PERFORMED |
+| CL-01 | Recover ER-038 and verify its revision/authority | Source file, hash, provenance and baseline review | OPEN — SOURCE NOT IN REPOSITORY |
+| CL-02 | Recover M2C-BOM-001 Rev 0.1 and reconcile assembly contents | Controlled BOM and review record | OPEN — SOURCE NOT IN REPOSITORY |
+| CL-03 | Recover original M2 concept drawings and source notes | Source register and approved baseline | OPEN |
+| CL-04 | Confirm envelope interpretation and datum scheme | Controlled dimensioned drawing | OPEN |
+| CL-05 | Freeze sample class, target geometry, feature size and task requirements | Approved requirements baseline | OPEN |
+| CL-06 | Reconcile M2C-TOOL-001 into a controlled BOM revision | Revised BOM and review record | OPEN |
+| CL-07 | Identify exact candidate components and verify manufacturer data | Traceable component register | OPEN |
+| CL-08 | Complete frame, motion, optics, metrology, thermal and power calculations | Reviewed calculation package | OPEN |
+| CL-09 | Complete machine-specific electrical schematics and safety risk assessment | Approved detailed-design dossier | OPEN |
+| CL-10 | Complete independent design review | Signed review disposition | OPEN |
+| CL-11 | Approve controlled fabrication package | Signed release authority decision | NOT RELEASED |
+| CL-12 | Build, inspect, commission and calibrate | Traceable build and commissioning records | NOT PERFORMED |
+| CL-13 | Execute safety, subsystem and end-to-end verification | Approved test records and raw data | NOT PERFORMED |
+| CL-14 | Complete independent validation/replication | Independent report and signed disposition | NOT PERFORMED |
 
-## 5. Program release gates
-The ER-038 release gates remain controlling:
-| Gate | Description | Current baseline |
+## 6. Program release gates
+The existing assembly specification records these ER-038 release-gate states. They are transcribed project status, not independently verified against the missing ER-038 source:
+| Gate | Description | Recorded baseline |
 |---|---|---|
 | G0 | Source and requirements freeze | OPEN |
 | G1 | Architecture and hazard review | PARTIAL |
@@ -68,11 +77,11 @@ The ER-038 release gates remain controlling:
 | G5 | Build, commissioning, calibration and safety tests | NOT PERFORMED |
 | G6 | Validation and independent replication | NOT PERFORMED |
 
-## 6. Power configuration control
-M2C-PWR-001 remains the conventional baseline. M2C-HARV remains a separate research configuration. Its source input, gross harvested energy, conversion/storage losses, auxiliary consumption, and net contribution must be measured independently over the same interval. No self-sustaining operation or unverified bus integration is assumed.
+## 7. Power configuration control
+M2C-PWR-001 remains the conventional baseline in the existing assembly/interface records. M2C-HARV remains a separate research configuration. Its source input, gross harvested energy, conversion/storage losses, auxiliary consumption, and net contribution must be measured independently over the same interval. No self-sustaining operation or unverified bus integration is assumed.
 
-## 7. Completion definition
-M2-C may be described as **design-complete for fabrication review** only after requirements and source records are frozen, the envelope and interfaces are controlled, the verified BOM and detailed drawings exist, calculations and risk reviews are approved, and independent design review is signed.
+## 8. Completion definition
+M2-C may be described as **design-complete for fabrication review** only after source records and requirements are frozen, the envelope and interfaces are controlled, the verified BOM and detailed drawings exist, calculations and risk reviews are approved, and independent design review is signed.
 
 M2-C may be described as **fabrication-released** only after the authorized release authority signs the controlled package.
 
@@ -80,5 +89,5 @@ M2-C may be described as **validated** only after a traceable physical article c
 
 Until then, the accurate project status is **ENGINEERING DOCUMENTATION IN PROGRESS — NOT RELEASED FOR FABRICATION OR OPERATION**.
 
-## 8. Attribution and change control
+## 9. Attribution and change control
 Project originator and owner: **Jemeill Llamar Jones**. LUMEN is an initiative of **MANSA AURUM LUMEN VENTURES, INC.** Preserve prior revisions and source evidence. Changes to subsystem identity, envelope, interfaces, power boundaries, requirements, or acceptance criteria require a traceable revision and review.
