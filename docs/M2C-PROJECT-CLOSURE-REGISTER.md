@@ -1,7 +1,7 @@
 # M2C-PROJECT-CLOSURE-REGISTER — Controlled Deliverables and Closure Status
 
 **Program:** LUMEN M2-C — Structural Organization Demonstrator  
-**Revision:** 0.4 — DRAFT / PENDING REVIEW  
+**Revision:** 0.5 — DRAFT / PENDING REVIEW  
 **Owner / originator:** Jemeill Llamar Jones  
 **Enterprise:** MANSA AURUM LUMEN VENTURES, INC.  
 **Purpose:** Consolidated status of known M2-C records, source gaps, and release gates
@@ -20,6 +20,11 @@ The 24 × 18 × 18 in envelope is provisional and its external/internal interpre
 | M2C-ELEC-001 Rev 0.1 | docs/M2C-ELEC-001-electrical-architecture.md | Present; draft / pending review |
 | M2C-CALC-001 Rev 0.1 | docs/M2C-CALC-001-calculation-basis.md | Present; calculation framework only |
 | M2C-TEST-001 Rev 0.1 | docs/M2C-TEST-001-verification-and-acceptance-plan.md | Present; plan only |\n| M2C-BOM-001 Rev 0.2 reconstruction | docs/M2C-BOM-001-assembly-level-reconstruction.md | Added; assembly-level reconstruction draft; original Rev 0.1 still missing; not for procurement |\n| M2C-REQ-001 Rev 0.1 | docs/M2C-REQ-001-functional-requirements.md | Added; functional requirements draft; numeric allocations open |\n| M2C-TOOL-001 Rev 0.1 | docs/M2C-TOOL-001-tool-interface-definition.md | Added; passive tool interface definition; no selected part or fabrication drawing |\n| M2C-FRM-001 Rev 0.1 | docs/M2C-FRM-001-structural-design-basis.md | Added; structural design basis; no dimensions/material/capacity released |
+| M2C-XY-001 Rev 0.1 | docs/M2C-XY-001-xy-positioning-design-basis.md | Added; positioning design basis; no component or performance values selected |
+| M2C-Z-001 Rev 0.1 | docs/M2C-Z-001-z-positioning-design-basis.md | Added; vertical-axis design basis; no component or capacity selected |
+| M2C-SMP-001 Rev 0.1 | docs/M2C-SMP-001-sample-carrier-design-basis.md | Added; sample-carrier design basis; sample class and geometry open |
+| M2C-IMG-001 Rev 0.1 | docs/M2C-IMG-001-imaging-design-basis.md | Added; imaging design basis; optical components and performance open |
+| M2C-MET-001 Rev 0.1 | docs/M2C-MET-001-metrology-design-basis.md | Added; metrology design basis; instrument and uncertainty budget open |
 | M2-CAL-01 concept package | engineering/M2-CAL-01-ENGINEERING-PACKAGE.md and related source/validation files | Separate calibration coupon; digital checks recorded; not physical qualification |
 
 ## 3. Referenced source records not found in the repository
