@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumen.malventures.example/schemas/m2c-research-record-0.2.json",
+  "title": "LUMEN M2-C Research Record",
+  "description": "Common metadata envelope for M2-C research, configuration, sample, target, instrument, acquisition, observation, calibration, environment, processing, result and deviation records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "project_id",
+    "subsystem_id",
+    "record_type",
+    "schema_version",
+    "created_at_utc",
+    "status",
+    "creator",
+    "source_refs",
+    "configuration_refs",
+    "payload"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project_id": {
+      "const": "LUMEN-M2-C"
+    },
+    "subsystem_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "record_type": {
+      "enum": [
+        "project_session",
+        "configuration",
+        "sample",
+        "target",
+        "instrument",
+        "acquisition",
+        "observation",
+        "calibration",
+        "environment",
+        "processing",
+        "result",
+        "deviation"
+      ]
+    },
+    "schema_version": {
+      "const": "0.2"
+    },
+    "created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "original_timezone": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "recorded",
+        "reviewed",
+        "accepted",
+        "rejected",
+        "superseded"
+      ]
+    },
+    "creator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "configuration_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "instrument_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}
