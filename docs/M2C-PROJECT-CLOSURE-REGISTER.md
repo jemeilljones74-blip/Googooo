@@ -1,7 +1,7 @@
 # M2C-PROJECT-CLOSURE-REGISTER — Controlled Deliverables and Closure Status
 
 **Program:** LUMEN M2-C — Structural Organization Demonstrator  
-**Revision:** 0.6 — DRAFT / PENDING REVIEW  
+**Revision:** 0.7 — DRAFT / PENDING REVIEW  
 **Owner / originator:** Jemeill Llamar Jones  
 **Enterprise:** MANSA AURUM LUMEN VENTURES, INC.  
 **Purpose:** Consolidated status of known M2-C records, source gaps, and release gates
@@ -84,7 +84,7 @@ These identities are reproduced from the existing M2-C documents and remain subj
 | CL-16 | Complete data acquisition/provenance design | Approved schema, integrity, backup/restore and verification evidence | PARTIAL — BASIS ADDED |
 | CL-17 | Complete machine-specific safety risk assessment | Approved hazard analysis and safety-function verification | OPEN |
 | CL-18 | Complete conventional power detailed design | Verified load schedule, schematics and qualified electrical review | PARTIAL — BASIS ADDED |
-| CL-19 | Define and evaluate isolated M2C-HARV experiment | Approved source, boundary, calibrated measurements and uncertainty report | PARTIAL — RESEARCH BASIS ADDED |
+| CL-19 | Define and evaluate isolated M2C-HARV experiment | Approved source, boundary, calibrated measurements and uncertainty report | PARTIAL — RESEARCH BASIS ADDED |\n| CL-20 | Integrate interface ownership and closure evidence | Approved interface matrix and closed interface records | PARTIAL — M2C-IFM-001 Rev 0.1 ADDED; ALL INTERFACES OPEN |\n| CL-21 | Trace every functional requirement to verification evidence | Approved requirements-verification matrix and accepted test records | PARTIAL — M2C-VV-001 Rev 0.1 ADDED; NO REQUIREMENT PASSED |\n| CL-22 | Establish controlled engineering document/drawing index | Reconciled index with source and released drawing references | PARTIAL — M2C-DOC-001 Rev 0.1 ADDED; SOURCE/DRAWING GAPS REMAIN |\n| CL-23 | Establish documentary configuration baseline and change control | Approved configuration baseline and reviewed change records | PARTIAL — M2C-CFG-001 Rev 0.1 ADDED; BASELINE NOT APPROVED |
 
 ## 6. Program release gates
 The existing assembly specification records these ER-038 release-gate states. They are transcribed project status, not independently verified against the missing ER-038 source:
@@ -110,5 +110,5 @@ M2-C may be described as **validated** only after a traceable physical article c
 
 Until then, the accurate project status is **ENGINEERING DOCUMENTATION IN PROGRESS — NOT RELEASED FOR FABRICATION OR OPERATION**.
 
-## 9. Attribution and change control
+## 9. Integrated package update — Revision 0.7\nFour integration records have been added: M2C-IFM-001, M2C-VV-001, M2C-DOC-001 and M2C-CFG-001. They establish interface ownership/closure evidence, requirement-to-verification traceability, the document/drawing index and documentary configuration control. They do not close missing source records, numeric allocations, component selection, detailed drawings, risk assessment, physical tests or release gates.\n\n## 10. Attribution and change control
 Project originator and owner: **Jemeill Llamar Jones**. LUMEN is an initiative of **MANSA AURUM LUMEN VENTURES, INC.** Preserve prior revisions and source evidence. Changes to subsystem identity, envelope, interfaces, power boundaries, requirements, or acceptance criteria require a traceable revision and review.
