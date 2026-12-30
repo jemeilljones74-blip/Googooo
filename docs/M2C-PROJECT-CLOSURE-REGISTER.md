@@ -1,7 +1,7 @@
 # M2C-PROJECT-CLOSURE-REGISTER — Controlled Deliverables and Closure Status
 
 **Program:** LUMEN M2-C — Structural Organization Demonstrator  
-**Revision:** 0.3 — DRAFT / PENDING REVIEW  
+**Revision:** 0.4 — DRAFT / PENDING REVIEW  
 **Owner / originator:** Jemeill Llamar Jones  
 **Enterprise:** MANSA AURUM LUMEN VENTURES, INC.  
 **Purpose:** Consolidated status of known M2-C records, source gaps, and release gates
@@ -19,7 +19,7 @@ The 24 × 18 × 18 in envelope is provisional and its external/internal interpre
 | M2C-GA-001 concept record | docs/M2C-GA-001-general-arrangement.md | Present; conceptual arrangement |
 | M2C-ELEC-001 Rev 0.1 | docs/M2C-ELEC-001-electrical-architecture.md | Present; draft / pending review |
 | M2C-CALC-001 Rev 0.1 | docs/M2C-CALC-001-calculation-basis.md | Present; calculation framework only |
-| M2C-TEST-001 Rev 0.1 | docs/M2C-TEST-001-verification-and-acceptance-plan.md | Present; plan only |\n| M2C-BOM-001 Rev 0.2 reconstruction | docs/M2C-BOM-001-assembly-level-reconstruction.md | Added; assembly-level reconstruction draft; original Rev 0.1 still missing; not for procurement |
+| M2C-TEST-001 Rev 0.1 | docs/M2C-TEST-001-verification-and-acceptance-plan.md | Present; plan only |\n| M2C-BOM-001 Rev 0.2 reconstruction | docs/M2C-BOM-001-assembly-level-reconstruction.md | Added; assembly-level reconstruction draft; original Rev 0.1 still missing; not for procurement |\n| M2C-REQ-001 Rev 0.1 | docs/M2C-REQ-001-functional-requirements.md | Added; functional requirements draft; numeric allocations open |\n| M2C-TOOL-001 Rev 0.1 | docs/M2C-TOOL-001-tool-interface-definition.md | Added; passive tool interface definition; no selected part or fabrication drawing |\n| M2C-FRM-001 Rev 0.1 | docs/M2C-FRM-001-structural-design-basis.md | Added; structural design basis; no dimensions/material/capacity released |
 | M2-CAL-01 concept package | engineering/M2-CAL-01-ENGINEERING-PACKAGE.md and related source/validation files | Separate calibration coupon; digital checks recorded; not physical qualification |
 
 ## 3. Referenced source records not found in the repository
@@ -55,7 +55,7 @@ These identities are reproduced from the existing M2-C documents and remain subj
 | CL-03 | Recover original M2 concept drawings and source notes | Source register and approved baseline | OPEN |
 | CL-04 | Confirm envelope interpretation and datum scheme | Controlled dimensioned drawing | OPEN |
 | CL-05 | Freeze sample class, target geometry, feature size and task requirements | Approved requirements baseline | OPEN |
-| CL-06 | Reconcile M2C-TOOL-001 against assembly-level reconstruction Rev 0.2 and detailed tool requirements | Approved tool definition and reviewed BOM row | PARTIAL — ROW ADDED; DETAILS OPEN |
+| CL-06 | Reconcile M2C-TOOL-001 against assembly-level reconstruction Rev 0.2 and detailed tool requirements | Approved tool definition and reviewed BOM row | PARTIAL — FUNCTIONAL DEFINITION ADDED; DIMENSIONS/PARTS OPEN |\n| CL-07 | Establish functional requirements baseline | Approved requirements with allocated numerical criteria | PARTIAL — DRAFT CREATED; NUMERIC ALLOCATIONS OPEN |\n| CL-08 | Complete frame design and positioning architecture | Controlled drawings, verified inputs and reviewed calculations | OPEN |
 | CL-07 | Identify exact candidate components and verify manufacturer data | Traceable component register | OPEN |
 | CL-08 | Complete frame, motion, optics, metrology, thermal and power calculations | Reviewed calculation package | OPEN |
 | CL-09 | Complete machine-specific electrical schematics and safety risk assessment | Approved detailed-design dossier | OPEN |
