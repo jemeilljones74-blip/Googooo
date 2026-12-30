@@ -1,56 +1,72 @@
 # M2C-PROJECT-CLOSURE-REGISTER — Controlled Deliverables and Closure Status
 
 **Program:** LUMEN M2-C — Structural Organization Demonstrator  
-**Revision:** 0.8 — DRAFT / PENDING REVIEW  
+**Revision:** 0.9 — DRAFT / PENDING REVIEW  
 **Owner / originator:** Jemeill Llamar Jones  
 **Enterprise:** MANSA AURUM LUMEN VENTURES, INC.  
-**Purpose:** Consolidated status of known M2-C records, source gaps, and release gates
+**Date:** 30 December 2026  
+**Purpose:** Consolidated status of known M2-C records, source gaps, evidence and release gates.
 
-## 1. Configuration statement
+## 1. Configuration and scope
 
-**Source recovery update — 30 December 2026:** The original ER-038 Rev 0.1 and ER-049 Rev 0.1 were located in the persistent Library and copied without rewriting into `docs/source_archive/`. Their source content is preserved as separate records. This resolves the prior statement that ER-038 was not in the repository after this import; it does not recover the original ER-038 drawing attachments or close the drawing register. ER-049 supplies a candidate-selection and G0 design-input framework, but explicitly leaves owner selection of the sample/target and numerical acceptance criteria open.
-M2-C is a structural organization demonstrator intended to organize and measure pre-existing material. It does not claim matter creation or elemental transformation. M2-A and M2-B remain separate research goals.
+M2-C is a proposed structural-organization demonstrator for arranging and measuring pre-existing material. It does not claim matter creation or elemental transformation. M2-A (energy-to-matter) and M2-B (material transformation) remain separate research goals.
 
-The 24 × 18 × 18 in envelope is provisional and its external/internal interpretation is not confirmed. ER-038 Rev 0.1 is referenced by the existing assembly specification as the controlling source for canonical subsystem identities and program release gates, but ER-038 itself is not present in the current repository tree. Its contents must be recovered and checked before its authority can be independently verified from this repository.
+The original ER-038 Rev 0.1 and ER-049 Rev 0.1 have been recovered from the Library and copied unchanged into `docs/source_archive/`. Their presence resolves the previous repository-location gap. It does not, by itself, authenticate their origin or revision history, recover missing drawing attachments, close the original BOM gap, or approve a design baseline.
 
-## 2. Known engineering records
-| Record | Repository path | State in current repository |
+ER-038 describes the system architecture, requirements, verification and drawing/record families. Its own status is engineering definition, not fabrication release; it leaves G0–G4 open and G5–G6 not performed. ER-049 provides a candidate-screening recommendation: microsphere-array placement is the preferred baseline candidate, with larger precision beads or pins as a fallback. This is a technical recommendation only; the owner has not approved a final sample, target geometry, numeric acceptance criteria or fabrication scope.
+
+The 24 × 18 × 18 in envelope remains provisional. Its external/internal interpretation, datum scheme and drawing authority are not frozen.
+
+## 2. Current engineering record index
+
+| Record | Repository path | Current state |
 |---|---|---|
-| M2C-ASSY-001 Rev 0.2 | docs/M2C-ASSY-001-assembly-integration-specification.md | Present; preliminary / pending review |
-| M2C-ICD-001 Rev 0.1 | docs/M2C-ICD-001-interface-control-document.md | Present; draft / pending review |
-| M2C-GA-001 concept record | docs/M2C-GA-001-general-arrangement.md | Present; conceptual arrangement |
-| M2C-ELEC-001 Rev 0.1 | docs/M2C-ELEC-001-electrical-architecture.md | Present; draft / pending review |
-| M2C-CALC-001 Rev 0.1 | docs/M2C-CALC-001-calculation-basis.md | Present; calculation framework only |
-| M2C-TEST-001 Rev 0.1 | docs/M2C-TEST-001-verification-and-acceptance-plan.md | Present; plan only | 
-| M2C-BOM-001 Rev 0.2 reconstruction | docs/M2C-BOM-001-assembly-level-reconstruction.md | Added; assembly-level reconstruction draft; original Rev 0.1 still missing; not for procurement | 
-| M2C-REQ-001 Rev 0.1 | docs/M2C-REQ-001-functional-requirements.md | Added; functional requirements draft; numeric allocations open | 
-| M2C-TOOL-001 Rev 0.1 | docs/M2C-TOOL-001-tool-interface-definition.md | Added; passive tool interface definition; no selected part or fabrication drawing | 
-| M2C-FRM-001 Rev 0.1 | docs/M2C-FRM-001-structural-design-basis.md | Added; structural design basis; no dimensions/material/capacity released |
-| M2C-XY-001 Rev 0.1 | docs/M2C-XY-001-xy-positioning-design-basis.md | Added; positioning design basis; no component or performance values selected |
-| M2C-Z-001 Rev 0.1 | docs/M2C-Z-001-z-positioning-design-basis.md | Added; vertical-axis design basis; no component or capacity selected |
-| M2C-SMP-001 Rev 0.1 | docs/M2C-SMP-001-sample-carrier-design-basis.md | Added; sample-carrier design basis; sample class and geometry open |
-| M2C-IMG-001 Rev 0.1 | docs/M2C-IMG-001-imaging-design-basis.md | Added; imaging design basis; optical components and performance open |
-| M2C-MET-001 Rev 0.1 | docs/M2C-MET-001-metrology-design-basis.md | Added; metrology design basis; instrument and uncertainty budget open |
-| M2C-CTRL-001 Rev 0.1 | docs/M2C-CTRL-001-control-architecture.md | Added; control architecture basis; implementation and timing verification open |
-| M2C-DATA-001 Rev 0.1 | docs/M2C-DATA-001-data-acquisition-design-basis.md | Added; data provenance basis; implementation and capacity requirements open |
-| M2C-SAF-001 Rev 0.1 | docs/M2C-SAF-001-safety-architecture-basis.md | Added; safety architecture basis; machine-specific risk assessment open |
-| M2C-PWR-001 Rev 0.1 | docs/M2C-PWR-001-conventional-power-design-basis.md | Added; conventional power basis; load schedule and qualified electrical design open |
-| M2C-HARV Rev 0.1 | docs/M2C-HARV-energy-harvesting-research-basis.md | Added; isolated research basis; source mechanism and measured energy balance open |
+| M2C-ASSY-001 Rev 0.2 | docs/M2C-ASSY-001-assembly-integration-specification.md | Preliminary / pending review |
+| M2C-ICD-001 Rev 0.1 | docs/M2C-ICD-001-interface-control-document.md | Draft / pending review |
+| M2C-GA-001 Rev 0.1 | docs/M2C-GA-001-general-arrangement.md | Concept arrangement; not a dimensioned release drawing |
+| M2C-ELEC-001 Rev 0.1 | docs/M2C-ELEC-001-electrical-architecture.md | Draft architecture basis |
+| M2C-CALC-001 Rev 0.1 | docs/M2C-CALC-001-calculation-basis.md | Calculation framework; numerical design not closed |
+| M2C-TEST-001 Rev 0.1 | docs/M2C-TEST-001-verification-and-acceptance-plan.md | Plan only; tests not performed |
+| M2C-BOM-001 Rev 0.2 | docs/M2C-BOM-001-assembly-level-reconstruction.md | Reconstruction only; original Rev 0.1 not located; not for procurement |
+| M2C-REQ-001 Rev 0.1 | docs/M2C-REQ-001-functional-requirements.md | Draft; 18 requirements; numeric allocations open |
+| M2C-FRM-001 Rev 0.1 | docs/M2C-FRM-001-structural-design-basis.md | Design basis; no released dimensions/materials/capacities |
+| M2C-XY-001 Rev 0.1 | docs/M2C-XY-001-xy-positioning-design-basis.md | Design basis; component/performance values open |
+| M2C-Z-001 Rev 0.1 | docs/M2C-Z-001-z-positioning-design-basis.md | Design basis; component/capacity values open |
+| M2C-SMP-001 Rev 0.1 | docs/M2C-SMP-001-sample-carrier-design-basis.md | Design basis; sample class/geometry open |
+| M2C-TOOL-001 Rev 0.1 | docs/M2C-TOOL-001-tool-interface-definition.md | Passive tool-interface basis; no selected part/drawing |
+| M2C-IMG-001 Rev 0.1 | docs/M2C-IMG-001-imaging-design-basis.md | Design basis; optical components/performance open |
+| M2C-MET-001 Rev 0.1 | docs/M2C-MET-001-metrology-design-basis.md | Design basis; instrument/uncertainty budget open |
+| M2C-CTRL-001 Rev 0.1 | docs/M2C-CTRL-001-control-architecture.md | Architecture basis; implementation/timing verification open |
+| M2C-DATA-001 Rev 0.1 | docs/M2C-DATA-001-data-acquisition-design-basis.md | Data provenance basis; implementation/capacity requirements open |
+| M2C-SAF-001 Rev 0.1 | docs/M2C-SAF-001-safety-architecture-basis.md | Safety architecture basis; machine-specific risk assessment open |
+| M2C-PWR-001 Rev 0.1 | docs/M2C-PWR-001-conventional-power-design-basis.md | Conventional power basis; load schedule/electrical review open |
+| M2C-HARV Rev 0.1 | docs/M2C-HARV-energy-harvesting-research-basis.md | Separate research basis; energy balance and integration not established |
+| M2C-IFM-001 Rev 0.1 | docs/M2C-IFM-001-integrated-interface-matrix.md | Added; all ten interfaces remain open |
+| M2C-VV-001 Rev 0.1 | docs/M2C-VV-001-requirements-verification-matrix.md | Added; traceability plan; no requirement passed |
+| M2C-DOC-001 Rev 0.1 | docs/M2C-DOC-001-engineering-document-and-drawing-index.md | Added; index draft; source/drawing gaps remain |
+| M2C-CFG-001 Rev 0.1 | docs/M2C-CFG-001-configuration-baseline.md | Added; documentary baseline draft; not approved |
+| M2C-FAB-REL-001 Rev 0.1 | docs/M2C-FAB-REL-001-fabrication-release-disposition.md | HOLD; fabrication not authorized |
 | M2-CAL-01 concept package | engineering/M2-CAL-01-ENGINEERING-PACKAGE.md and related source/validation files | Separate calibration coupon; digital checks recorded; not physical qualification |
+| ER-038 Rev 0.1 | docs/source_archive/Lumen_ER-038_M2-C_Engineering_Definition_Rev0.1_2026-11-26.md | Original source recovered/imported unchanged; provenance/revision review open |
+| ER-049 Rev 0.1 | docs/source_archive/Lumen_ER-049_M2C_G0_Demonstrator_Selection_and_Design_Input_Closure_Rev0.1_2026-11-27.md | Original source recovered/imported unchanged; owner decisions remain open |
 
-## 3. Referenced source records not found in the repository
-The current repository tree does not contain:
-- ER-038 Rev 0.1, cited as the controlling M2-C engineering-definition record;
-- M2C-BOM-001 Rev 0.1, cited as the assembly planning BOM and parent of M2C-ASSY-001;
-- the original M2-C source drawings needed to confirm the 24 × 18 × 18 in envelope, datums, and interfaces;
-- a machine-specific released electrical schematic or detailed fabrication drawing package.
+## 3. Source and drawing gaps
 
-These are repository-location findings, not proof that the records do not exist elsewhere. They must be recovered from the owner's source archive and added with provenance and revision history before dependent engineering work can be closed. The existing documents must not be treated as substitutes for the missing source records.
+The following remain unresolved:
+- Original M2C-BOM-001 Rev 0.1 and its row-by-row reconciliation to reconstruction Rev 0.2.
+- Original ER-038 drawing attachments and the controlled source drawing set.
+- A dimensioned, approved general arrangement establishing envelope interpretation, coordinate datums and interfaces.
+- Approved sample/process definition, target geometry and numerical acceptance criteria.
+- Verified component-level selection, detailed drawings and checked calculations.
+- Machine-specific electrical schematics and risk assessment.
 
-## 4. Canonical subsystem identities
-The existing M2C-ASSY-001 and M2C-ICD-001 documents state that ER-038 Rev 0.1 defines these identities:
+These are gaps in the currently reviewed repository baseline, not proof that records do not exist elsewhere. The recovered ER-038 and ER-049 files are source records, not substitutes for missing drawings or owner decisions.
+
+## 4. Canonical subsystem identity
+
+The recovered ER-038 and existing M2-C documents identify the following subsystem families. Reconcile final identity/revision control against the recovered source and its provenance review:
 - M2C-FRM-001 — frame
-- M2C-XY-001 and M2C-Z-001 — positioning
+- M2C-XY-001 / M2C-Z-001 — positioning
 - M2C-SMP-001 — sample carrier
 - M2C-TOOL-001 — tool interface
 - M2C-IMG-001 — imaging
@@ -59,38 +75,44 @@ The existing M2C-ASSY-001 and M2C-ICD-001 documents state that ER-038 Rev 0.1 de
 - M2C-DATA-001 — data acquisition
 - M2C-SAF-001 — safety
 - M2C-PWR-001 — conventional power
-- M2C-HARV — separate energy-harvesting research configuration at the power boundary
+- M2C-HARV — separately controlled energy-harvesting research configuration at the power boundary
 
-These identities are reproduced from the existing M2-C documents and remain subject to reconciliation against the missing ER-038 source. Do not reintroduce earlier provisional aliases as replacements.
+Do not replace canonical identities with provisional aliases. Any correction requires a traceable source-backed revision.
 
 ## 5. Controlled closure actions
-| Closure ID | Required action | Closure evidence | Status |
+
+| ID | Required action | Closure evidence | Status |
 |---|---|---|---|
-| CL-01 | Recover ER-038 and verify its revision/authority | Source file, hash, provenance and baseline review | SOURCE RECOVERED AND IMPORTED; AUTHENTICITY/REVISION REVIEW OPEN |
-| CL-02 | Recover original M2C-BOM-001 Rev 0.1 and reconcile against reconstruction Rev 0.2 | Original source, row-by-row disposition and approved successor | OPEN — SOURCE NOT LOCATED |
-| CL-03 | Recover original M2 concept drawings and source notes | Source register and approved baseline | PARTIAL — CONCEPT BLUEPRINT IDENTIFIED; ORIGINAL CONTROLLED DRAWING SET OPEN |
-| CL-04 | Confirm envelope interpretation and datum scheme | Controlled dimensioned drawing | OPEN — 24 × 18 × 18 IN REMAINS PROVISIONAL |
-| CL-05 | Freeze sample class, target geometry, feature size and task requirements | Approved requirements baseline | OPEN |
-| CL-06 | Reconcile M2C-TOOL-001 against assembly-level reconstruction Rev 0.2 and detailed tool requirements | Approved tool definition and reviewed BOM row | PARTIAL — FUNCTIONAL DEFINITION ADDED; DIMENSIONS/PARTS OPEN | 
-| CL-07 | Establish functional requirements baseline | Approved requirements with allocated numerical criteria | PARTIAL — DRAFT CREATED; NUMERIC ALLOCATIONS OPEN | 
-| CL-08 | Complete frame design and positioning architecture | Controlled drawings, verified inputs and reviewed calculations | OPEN |
-| CL-07 | Identify exact candidate components and verify manufacturer data | Traceable component register | OPEN |
-| CL-08 | Complete frame, motion, optics, metrology, thermal and power calculations | Reviewed calculation package | OPEN |
-| CL-09 | Complete machine-specific electrical schematics and safety risk assessment | Approved detailed-design dossier | OPEN |
-| CL-10 | Complete independent design review | Signed review disposition | OPEN |
-| CL-11 | Approve controlled fabrication package | Signed release authority decision | NOT RELEASED |
-| CL-12 | Build, inspect, commission and calibrate | Traceable build and commissioning records | NOT PERFORMED |
-| CL-13 | Execute safety, subsystem and end-to-end verification | Approved test records and raw data | NOT PERFORMED |
-| CL-14 | Complete independent validation/replication | Independent report and signed disposition | NOT PERFORMED |
-| CL-15 | Complete control architecture and implementation review | Controlled state model, interfaces, timing and independent review | PARTIAL — BASIS ADDED |
-| CL-16 | Complete data acquisition/provenance design | Approved schema, integrity, backup/restore and verification evidence | PARTIAL — BASIS ADDED |
-| CL-17 | Complete machine-specific safety risk assessment | Approved hazard analysis and safety-function verification | OPEN |
-| CL-18 | Complete conventional power detailed design | Verified load schedule, schematics and qualified electrical review | PARTIAL — BASIS ADDED |
-| CL-19 | Define and evaluate isolated M2C-HARV experiment | Approved source, boundary, calibrated measurements and uncertainty report | PARTIAL — RESEARCH BASIS ADDED |\n| CL-20 | Integrate interface ownership and closure evidence | Approved interface matrix and closed interface records | PARTIAL — M2C-IFM-001 Rev 0.1 ADDED; ALL INTERFACES OPEN |\n| CL-21 | Trace every functional requirement to verification evidence | Approved requirements-verification matrix and accepted test records | PARTIAL — M2C-VV-001 Rev 0.1 ADDED; NO REQUIREMENT PASSED |\n| CL-22 | Establish controlled engineering document/drawing index | Reconciled index with source and released drawing references | PARTIAL — M2C-DOC-001 Rev 0.1 ADDED; SOURCE/DRAWING GAPS REMAIN |\n| CL-23 | Establish documentary configuration baseline and change control | Approved configuration baseline and reviewed change records | PARTIAL — M2C-CFG-001 Rev 0.1 ADDED; BASELINE NOT APPROVED |
+| CL-01 | Authenticate ER-038 source provenance and revision | Source provenance, hash, revision history and baseline review | PARTIAL — SOURCE RECOVERED/IMPORTED; AUTHENTICITY REVIEW OPEN |
+| CL-02 | Authenticate ER-049 source provenance and revision | Source provenance, hash, revision history and baseline review | PARTIAL — SOURCE RECOVERED/IMPORTED; AUTHENTICITY REVIEW OPEN |
+| CL-03 | Recover original M2C-BOM-001 Rev 0.1 | Original source and row-by-row reconciliation to Rev 0.2 | OPEN — NOT LOCATED |
+| CL-04 | Recover original M2-C source drawings and notes | Source register and approved drawing baseline | PARTIAL — SOURCE RECORDS RECOVERED; CONTROLLED DRAWING SET OPEN |
+| CL-05 | Confirm envelope interpretation and datum scheme | Approved dimensioned drawing | OPEN — 24 × 18 × 18 IN PROVISIONAL |
+| CL-06 | Freeze sample class, target geometry, feature size and task requirements | Owner-approved requirements baseline | OPEN |
+| CL-07 | Reconcile tool definition with assembly reconstruction | Approved tool definition and reviewed BOM row | PARTIAL — FUNCTIONAL BASIS ADDED; DIMENSIONS/PARTS OPEN |
+| CL-08 | Complete frame and positioning architecture | Controlled drawings, verified inputs and reviewed calculations | OPEN |
+| CL-09 | Identify exact candidate components and verify manufacturer data | Traceable component register | OPEN |
+| CL-10 | Complete structural, motion, optics, metrology, thermal and power calculations | Checked calculation package | OPEN |
+| CL-11 | Complete machine-specific electrical schematics and safety risk assessment | Approved detailed-design dossier | OPEN |
+| CL-12 | Complete independent design review | Signed review disposition | OPEN |
+| CL-13 | Approve controlled fabrication package | Signed release-authority decision | NOT RELEASED |
+| CL-14 | Build, inspect, commission and calibrate | Traceable build and commissioning records | NOT PERFORMED |
+| CL-15 | Execute safety, subsystem and end-to-end verification | Approved test records and raw data | NOT PERFORMED |
+| CL-16 | Complete independent validation/replication | Independent report and signed disposition | NOT PERFORMED |
+| CL-17 | Complete control architecture and implementation review | Controlled state model, interfaces, timing and independent review | PARTIAL — BASIS ADDED |
+| CL-18 | Complete data acquisition/provenance design | Approved schema, integrity, backup/restore and verification evidence | PARTIAL — BASIS ADDED |
+| CL-19 | Complete machine-specific safety risk assessment | Approved hazard analysis and safety-function verification | OPEN |
+| CL-20 | Complete conventional power detailed design | Verified load schedule, schematics and qualified electrical review | PARTIAL — BASIS ADDED |
+| CL-21 | Define and evaluate isolated M2C-HARV experiment | Approved source/boundary, calibrated measurements and uncertainty report | PARTIAL — RESEARCH BASIS ADDED |
+| CL-22 | Integrate interface ownership and closure evidence | Approved interface matrix and closed interface records | PARTIAL — IFM-001 ADDED; ALL INTERFACES OPEN |
+| CL-23 | Trace requirements to verification evidence | Approved verification matrix and accepted test records | PARTIAL — VV-001 ADDED; NO REQUIREMENT PASSED |
+| CL-24 | Establish controlled document/drawing index | Reconciled index with source and released drawing references | PARTIAL — DOC-001 ADDED; SOURCE/DRAWING GAPS REMAIN |
+| CL-25 | Establish configuration baseline and change control | Approved configuration baseline and reviewed change records | PARTIAL — CFG-001 ADDED; BASELINE NOT APPROVED |
 
 ## 6. Program release gates
-The existing assembly specification records these ER-038 release-gate states. They are transcribed project status, not independently verified against the missing ER-038 source:
-| Gate | Description | Recorded baseline |
+
+The recovered ER-038 records these gate states. They are source-transcribed project status, not evidence of completed physical work:
+| Gate | Description | Recorded state |
 |---|---|---|
 | G0 | Source and requirements freeze | OPEN |
 | G1 | Architecture and hazard review | PARTIAL |
@@ -101,19 +123,22 @@ The existing assembly specification records these ER-038 release-gate states. Th
 | G6 | Validation and independent replication | NOT PERFORMED |
 
 ## 7. Power configuration control
-M2C-PWR-001 remains the conventional baseline in the existing assembly/interface records. M2C-HARV remains a separate research configuration. Its source input, gross harvested energy, conversion/storage losses, auxiliary consumption, and net contribution must be measured independently over the same interval. No self-sustaining operation or unverified bus integration is assumed.
 
-## 8. Completion definition
-M2-C may be described as **design-complete for fabrication review** only after source records and requirements are frozen, the envelope and interfaces are controlled, the verified BOM and detailed drawings exist, calculations and risk reviews are approved, and independent design review is signed.
+M2C-PWR-001 is the conventional power design basis. M2C-HARV remains a separate research configuration. Gross harvested energy, conversion/storage losses, auxiliary consumption and net contribution must be measured independently over the same interval with calibrated instruments and stated uncertainty. No self-sustaining operation or unverified bus integration is assumed.
 
-M2-C may be described as **fabrication-released** only after the authorized release authority signs the controlled package.
+## 8. Completion and release definitions
 
-M2-C may be described as **validated** only after a traceable physical article completes the approved tests, acceptance criteria are met, nonconformances are closed, and independent validation/replication is accepted.
+- **Design-complete for fabrication review:** source records and requirements frozen; envelope/interfaces controlled; verified BOM and detailed drawings available; calculations and risk reviews approved; independent design review signed.
+- **Fabrication-released:** authorized release authority signs the exact controlled package and scope.
+- **Built/commissioned:** traceable physical article, inspection, calibration and commissioning records exist.
+- **Validated:** approved tests meet predeclared acceptance criteria, nonconformances are closed, and independent validation/replication is accepted.
 
-Until then, the accurate project status is **ENGINEERING DOCUMENTATION IN PROGRESS — NOT RELEASED FOR FABRICATION OR OPERATION**.
+Current accurate status: **ENGINEERING DOCUMENTATION IN PROGRESS — NOT RELEASED FOR FABRICATION OR OPERATION.**
 
-## 9. Source recovery update — Revision 0.8
-Original Library source records ER-038 Rev 0.1 and ER-049 Rev 0.1 have been imported unchanged into `docs/source_archive/`. ER-038 defines the M2-C system architecture, 10 requirements, 10 verification tests and 15 drawing/record families; it also explicitly leaves G0 through G4 open and G5/G6 not performed. ER-049 records candidate comparison and recommends microsphere-array placement as a preferred baseline candidate, with larger precision beads/pins as fallback; this is a recommendation, not owner approval of a final sample/target. The source documents are now available in the repository, but their source drawings and missing original BOM remain separate closure items.
+## 9. Revision 0.9 change record
 
-## 10. Integrated package update — Revision 0.7\nFour integration records have been added: M2C-IFM-001, M2C-VV-001, M2C-DOC-001 and M2C-CFG-001. They establish interface ownership/closure evidence, requirement-to-verification traceability, the document/drawing index and documentary configuration control. They do not close missing source records, numeric allocations, component selection, detailed drawings, risk assessment, physical tests or release gates.\n\n## 11. Attribution and change control
-Project originator and owner: **Jemeill Llamar Jones**. LUMEN is an initiative of **MANSA AURUM LUMEN VENTURES, INC.** Preserve prior revisions and source evidence. Changes to subsystem identity, envelope, interfaces, power boundaries, requirements, or acceptance criteria require a traceable revision and review.
+Revision 0.9 corrects the stale statements in Rev 0.8 that ER-038 was absent from the repository, distinguishes source recovery from source authentication, adds ER-049 to the source index, incorporates the fabrication-release disposition, and corrects duplicate closure IDs. It also makes explicit that source recovery does not close the original BOM, drawing, numeric requirement, design-review or physical-verification gaps.
+
+## 10. Attribution and change control
+
+Project originator and owner: **Jemeill Llamar Jones**. LUMEN is an initiative of **MANSA AURUM LUMEN VENTURES, INC.** Preserve prior revisions and source evidence. Changes to subsystem identity, envelope, interfaces, power boundaries, requirements or acceptance criteria require a traceable revision and review.
