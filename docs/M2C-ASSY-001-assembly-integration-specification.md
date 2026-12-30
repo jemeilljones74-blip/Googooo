@@ -1,97 +1,108 @@
 # M2C-ASSY-001 — Assembly Integration Specification
-**Program:** LUMEN M2-C — Structural Organization Demonstrator  
-**Revision:** 0.1 — Preliminary / Pending Review  
+**Program:** LUMEN-M2-C — Structural Organization Demonstrator  
+**Revision:** 0.2 — Preliminary / Pending Review  
 **Originator and project owner:** Jemeill Llamar Jones  
-**Parent record:** M2C-BOM-001 — Preliminary Consolidated Bill of Materials, Rev 0.1
+**Parent:** M2C-BOM-001 Rev 0.1  
+**Controlling engineering baseline:** LUMEN Engineering Record ER-038 Rev 0.1 (26 November 2026)
 
-## 1. Purpose and boundary
-This specification defines the preliminary physical and functional integration of the M2-C demonstrator using the subsystem identities established in the M2-C architecture and BOM. It is an integration baseline, not a released manufacturing package. It does not authorize fabrication, procurement, or operation until dimensions, interfaces, hazards, and acceptance criteria have been reviewed.
+## 1. Purpose and configuration control
+This specification defines preliminary assembly relationships for M2-C. ER-038 is the controlling engineering-definition source for functional decomposition and canonical subsystem identities. M2C-BOM-001 Rev 0.1 is the assembly-level planning BOM. This document does not create replacement identities, supersede ER-038, or authorize fabrication, procurement, commissioning, or operation.
 
-The demonstrator organizes and observes characterized, pre-existing inert sample objects. It does not assert creation of matter or establish the M2-A hypothesis.
+M2-C organizes and measures pre-existing material. It does not claim matter creation or elemental transformation. M2-A and M2-B remain separate research goals.
 
-## 2. Assembly hierarchy
-- **M2C-ASM-001 — Main demonstrator assembly**
-  - M2C-FRM-001 — Frame and mounting datum structure
-  - M2C-POS-001 — Positioning assembly
-  - M2C-SMP-001 — Removable sample carrier
-  - M2C-OPT-001 — Optical observation assembly
-  - M2C-MET-001 — Independent metrology assembly
-  - M2C-DAQ-001 — Data acquisition
-  - M2C-CTRL-001 — Control and process coordination
-  - M2C-PWR-001 — Conventional power configuration
-  - M2C-HARV-001 — Optional energy-harvesting research configuration
-  - M2C-SAFE-001 — Guarding, interlocks, and safe-state provisions
+## 2. Canonical subsystem identities and BOM mapping
+| BOM ID | BOM assembly | Canonical ER-038 subsystem / relationship |
+|---|---|---|
+| M2C-B01 | Structural frame | M2C-FRM-001 |
+| M2C-B02 | Positioning assembly | M2C-XY-001 and M2C-Z-001 |
+| M2C-B03 | Sample carrier | M2C-SMP-001 |
+| M2C-B04 | Optical assembly | M2C-IMG-001 |
+| M2C-B05 | Metrology assembly | M2C-MET-001 |
+| M2C-B06 | Data acquisition | M2C-DATA-001 |
+| M2C-B07 | Control assembly | M2C-CTRL-001 |
+| M2C-B08 | Conventional power variant | M2C-PWR-001 |
+| M2C-B09 | Energy-harvesting alternate | M2C-PWR-001 boundary; separate M2C-HARV configuration record required before integration |
+| M2C-B10 | Safety and guarding | M2C-SAF-001 |
+| M2C-B11 | Calibration references | Traceable references serving M2C-IMG-001 and M2C-MET-001 |
+| M2C-B12 | Sample materials | Approved sample specification; no sample class frozen |
+| M2C-B13 | Interconnect kit | Approved mechanical/electrical/data interfaces across the assembly |
+
+**M2C-TOOL-001** remains a distinct ER-038 process/tool interface. It is not separately enumerated in BOM Rev 0.1; reconcile it in a controlled BOM revision rather than silently treating it as an approved purchased assembly.
+
+The earlier draft's provisional aliases M2C-POS-001, M2C-OPT-001, M2C-DAQ-001, M2C-SAFE-001 and M2C-ASM-001 are not adopted as replacements for ER-038 identities.
 
 ## 3. Preliminary arrangement
-1. M2C-FRM-001 establishes the common structural datum and supports the other assemblies.
-2. M2C-POS-001 mounts to the frame and provides controlled sample-carrier positioning.
-3. M2C-SMP-001 interfaces mechanically with the positioning assembly through a repeatable, removable mounting interface.
-4. M2C-OPT-001 observes the sample region without obstructing sample loading or the metrology reference path.
-5. M2C-MET-001 measures position independently of the positioning command signal. Its reference must be traceable to a documented calibration artifact.
-6. M2C-DAQ-001 records sensor outputs, command state, timestamps, configuration identifiers, and test-run identifiers.
-7. M2C-CTRL-001 coordinates operating states and records faults; it must not be the sole source used to validate its own positioning accuracy.
-8. M2C-SAFE-001 encloses or guards moving components and provides an accessible stop/isolation method appropriate to the selected drive and power configuration.
+1. M2C-FRM-001 establishes the rigid base, guarded work volume, service access and vibration-isolation mounting references.
+2. M2C-XY-001 and M2C-Z-001 mount to the frame and provide encoded positioning and focus/height control. Stage selection and performance remain open until target geometry, travel, payload and accuracy requirements are frozen.
+3. M2C-SMP-001 is a removable, keyed carrier with repeatable datum surfaces, retention and traceable identity.
+4. M2C-TOOL-001 interfaces with the positioning system and sample. The first demonstrator baseline in ER-038 is a passive placement/handling tool; any energized process head requires separate risk review.
+5. M2C-IMG-001 observes the sample region using a calibrated imaging path, controlled illumination, scale artifact and image metadata.
+6. M2C-MET-001 provides traceable XY/Z references and independent dimensional verification where practicable.
+7. M2C-CTRL-001 coordinates deterministic sequencing, state transitions, limits, watchdog and fault logging.
+8. M2C-DATA-001 preserves raw measurements/images, recipe version, calibration IDs, tool/sample IDs, timestamps and analysis version. Raw records are not overwritten.
+9. M2C-SAF-001 provides guarded motion, accessible emergency stop, independent travel limits, drive disable and controlled restart.
+10. M2C-PWR-001 supplies separately protected motor, control, illumination and any separately approved process-head domains.
 
-The arrangement is functional, not a dimensioned layout. Exact geometry remains subject to confirmation against the original M2 baseline drawing and the verified 24 × 18 × 18 in envelope. The baseline envelope is not assumed to define internal clearances or mounting coordinates.
+The previously recorded 24 × 18 × 18 in envelope remains provisional. It is not a released external dimension or guaranteed internal work volume. Confirm against the original drawing before packaging or datum freeze.
 
 ## 4. Interface register
-| Interface | Connecting assemblies | Preliminary requirement | Verification evidence |
+| Interface | Connecting subsystems | Preliminary requirement | Closure evidence |
 |---|---|---|---|
-| IF-01 | FRM ↔ POS | Stable mounting; no unintended movement under declared operating loads | Drawing review and static inspection |
-| IF-02 | POS ↔ SMP | Repeatable locating and retention; sample carrier removable without disturbing datum | Repeatability test |
-| IF-03 | SMP ↔ OPT | Clear observation access to the defined sample region | Optical field-of-view check |
-| IF-04 | POS ↔ MET | Metrology observes actual position independently of command feedback | Independent comparison test |
-| IF-05 | OPT/MET ↔ DAQ | Identified signal, units, sampling rate, timestamp and calibration metadata | Signal/interface test |
-| IF-06 | CTRL ↔ POS/DAQ | Defined command, status, fault and safe-state behavior | State-transition test |
-| IF-07 | PWR ↔ loads | Electrical ratings, grounding, isolation and protection documented before connection | Electrical review and inspection |
-| IF-08 | HARV ↔ PWR boundary | Harvesting path is separately measurable and cannot silently replace required conventional supply | Energy-flow measurement |
-| IF-09 | SAFE ↔ moving/power systems | Guarding, stop, isolation and restart controls verified | Safety review and functional test |
+| IF-01 | FRM ↔ XY/Z | Structural stiffness, mounting datums and vibration response suitable for declared payload | Released drawing and structural inspection/characterization |
+| IF-02 | XY/Z ↔ SMP | Repeatable carrier location and retention; maintain coordinate registration | Carrier removal/reinstallation repeatability test |
+| IF-03 | XY/Z ↔ TOOL | Defined mechanical datum, travel envelope, tool identity and collision clearance | Interface drawing and collision review |
+| IF-04 | SMP/TOOL ↔ IMG | Field of view, working distance, focus and illumination cover target region | Optical budget and calibrated imaging test |
+| IF-05 | XY/Z ↔ MET | Independent measurement of actual position, not command feedback alone | Traceable stage characterization |
+| IF-06 | IMG/MET ↔ DATA | Signal identity, units, calibration metadata, timestamps and raw-data preservation | Data schema and acquisition test |
+| IF-07 | CTRL ↔ XY/Z/DATA | Defined commands, measured feedback, limits, watchdog, faults and state machine | State-transition and fault-injection tests |
+| IF-08 | PWR ↔ loads | Separate protected supply domains, grounding, isolation and ratings verified before connection | Electrical review and inspection |
+| IF-09 | SAF ↔ motion/power | Independent stop, travel protection, guard monitoring and no automatic restart after fault | Safety review and functional tests |
+| IF-10 | HARV research ↔ power boundary | Harvested output measured separately; no assumed self-sufficiency or unverified bus connection | Energy-flow and net-contribution record |
 
-## 5. Power configuration control
-**Configuration A — Conventional power:** M2C-PWR-001 is the baseline operating configuration. The power source, voltage/current limits, protection, grounding, isolation, connectors, and load budget must be selected from verified component data before integration.
+## 5. Power configuration boundaries
+**M2C-BASELINE — conventional supply:** M2C-PWR-001 is the baseline. Motor, control, illumination and any process-head supply domains are separately protected. Voltage/current limits, disconnect, overcurrent protection, earthing, wiring and load schedule must be established from verified component data.
 
-**Configuration B — Energy-harvesting research:** M2C-HARV-001 is an optional, separately identified research configuration. It must not be represented as self-sustaining. Measure gross harvested energy, conversion/storage losses, auxiliary consumption, and net contribution over the same test interval. Retain a safe conventional supply or safe shutdown path unless a separately reviewed system design establishes otherwise.
-
-The two configurations must have separate wiring/interface records and test results. Do not parallel sources or connect an unverified harvesting output to the conventional bus.
+**M2C-HARV — alternate research configuration:** retain as a separately identified research variant. Measure source input, gross harvested energy, conversion/storage losses, auxiliary consumption and net contribution over the same interval. Do not claim self-sustaining operation or net energy gain. Do not parallel sources or connect unverified harvesting output to an operating bus. Maintain a reviewed conventional supply or safe-shutdown path.
 
 ## 6. Shared-component reuse
-Reuse from other LUMEN or MAL research systems is permitted only after the candidate component's identity, revision, ratings, mounting, electrical/mechanical interfaces, environmental limits, calibration status, and service history are checked against this assembly. Candidate areas include instrumentation, optics, metrology, computing, and power research. No candidate is approved as compatible by this document alone. Preserve the source machine's original identity and configuration record; do not create duplicate identities for reused hardware.
+M1 instrumentation, M3 materials knowledge, shared optics, shared metrology, shared computing and energy-harvesting research are candidates only. For each candidate, confirm source identity/revision, ratings, mechanical and electrical interfaces, software compatibility, environmental limits, calibration status and service history. Preserve donor-machine identity and records. No compatibility is approved by this specification alone.
 
-## 7. Assembly sequence and access
-1. Inspect and identify the frame and mounting datums.
-2. Install and inspect the positioning assembly.
-3. Fit the removable sample carrier and confirm retention.
-4. Install optical and independent metrology assemblies, preserving adjustment and service access.
-5. Install DAQ and control hardware in protected, serviceable locations.
-6. Complete power configuration A wiring and inspection before energization.
-7. Fit guarding and verify stop/isolation behavior before motion testing.
-8. If configuration B is studied, add its separately documented interface only after configuration A baseline checks; measure its contribution independently.
-9. Record installed component identifiers, revisions, calibration references, wiring/interface revisions, and deviations.
+## 7. Assembly integration sequence
+1. Reconcile the controlling M2 drawings, datum scheme and envelope.
+2. Identify and inspect frame datums and guarded work volume.
+3. Integrate XY/Z positioning assemblies and verify mechanical travel/limits before process tooling.
+4. Fit the keyed sample carrier and verify registration repeatability.
+5. Fit the passive tool interface and confirm clearance.
+6. Integrate calibrated imaging and independent metrology with adjustment/service access.
+7. Integrate control and data systems; verify state machine and raw-data traceability.
+8. Complete conventional power design review and inspection before energization.
+9. Complete guarding, emergency-stop, independent-limit and controlled-restart checks before motion tests.
+10. Evaluate the harvesting variant only as a separately documented and measured configuration.
+11. Record installed identities, revisions, calibration references, interface revisions, deviations and test evidence.
 
-This sequence is an integration order, not detailed construction instructions.
+This is an integration sequence, not a detailed construction or fabrication instruction.
 
-## 8. Acceptance gates
-- **AG-01 Identity:** every installed assembly has a unique subsystem ID and revision.
-- **AG-02 Envelope:** overall dimensions and datum locations are checked against the authoritative baseline drawing.
-- **AG-03 Mechanical:** mounting, retention, alignment, and service access are inspected.
-- **AG-04 Positioning:** repeatability is measured independently over a documented test set.
-- **AG-05 Observation:** optical coverage and image/sensor metadata are recorded.
-- **AG-06 Metrology:** calibration status and uncertainty are documented.
-- **AG-07 Data:** signals, units, timestamps, configuration and run IDs are traceable.
-- **AG-08 Power:** electrical ratings and protection are reviewed before energization.
-- **AG-09 Harvesting:** energy input/output and net contribution are measured without assuming self-sufficiency.
-- **AG-10 Safety:** guarding, isolation, stop, fault and restart behavior are reviewed and tested.
-- **AG-11 Records:** as-integrated configuration, deviations, test evidence and approvals are archived.
+## 8. Verification and release gates
+- **AG-01 Source control:** ER-038 and BOM revisions reconciled; no duplicate subsystem identities.
+- **AG-02 Requirements:** sample class, target geometry, feature size, travel, payload, tolerance and metrology capability defined.
+- **AG-03 Mechanical:** frame, guarding, datums, XY/Z travel, carrier registration and tool clearance inspected.
+- **AG-04 Metrology:** calibrated imaging and traceable independent XY/Z measurements; uncertainty budget documented.
+- **AG-05 Control/data:** state machine, commanded-versus-measured coordinates, synchronized timestamps, immutable raw records and fault logs verified.
+- **AG-06 Safety:** E-stop, guard, independent limits, drive disable, power-loss response and deliberate reset verified.
+- **AG-07 Power:** conventional distribution ratings/protection reviewed; harvesting measured independently.
+- **AG-08 Acceptance:** target structure verified against predeclared geometry and repeatability criteria using independent metrology.
 
-## 9. Open verification items
-- Confirm whether the 24 × 18 × 18 in envelope describes external or internal dimensions.
-- Retrieve the controlling M2-C architecture drawing and identify its datum scheme.
-- Select actual components only after ratings and interface evidence are available.
-- Establish the sample object specification and handling limits.
-- Establish measurement range, resolution, uncertainty and repeatability targets.
-- Complete electrical and safety review for the selected drive and power components.
+ER-038 release gates remain controlling: G0 source/requirements freeze OPEN; G1 architecture/hazard review PARTIAL; G2 detailed design OPEN; G3 independent design review OPEN; G4 fabrication package NOT RELEASED; G5 build/commissioning/calibration/safety tests NOT PERFORMED; G6 validation/independent replication NOT PERFORMED.
 
-## 10. Status and change control
-**Status:** DRAFT / PENDING REVIEW. No subsystem in this document is marked approved for fabrication. Changes to envelope, subsystem identity, interface, power architecture, or acceptance criteria require a revision entry and traceable review. Preserve prior revisions; do not silently overwrite source design decisions.
+## 9. Open closure items
+- Recover and reconcile original M2 concept drawings and source notes.
+- Confirm external versus internal meaning of 24 × 18 × 18 in.
+- Select the first non-hazardous sample/process pair based on the original M2-C intent.
+- Define target geometry and derive stage, tool, optics and metrology requirements.
+- Reconcile M2C-TOOL-001 into a later BOM revision.
+- Complete machine-specific risk assessment, drawings, electrical schematics, calculations, verified BOM and independent design review.
 
-**Attribution:** This M2-C work product is part of the LUMEN initiative under MANSA AURUM LUMEN VENTURES, INC.; project originator and owner: Jemeill Llamar Jones.
+## 10. Status, attribution and change control
+**Status:** DRAFT / PENDING REVIEW — NOT A FABRICATION RELEASE. No physical build, calibration, commissioning or validation is claimed. Preserve prior revisions and original research. Changes to subsystem identity, envelope, interface, power architecture or acceptance criteria require a traceable revision and review.
+
+**Attribution:** LUMEN initiative under MANSA AURUM LUMEN VENTURES, INC. Project originator and owner: Jemeill Llamar Jones.
