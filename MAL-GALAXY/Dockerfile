@@ -4,6 +4,7 @@ WORKDIR /srv
 COPY MAL-GALAXY/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY MAL-GALAXY/control-plane ./control-plane
+
 WORKDIR /srv/control-plane
 ENV PORT=8000
 EXPOSE 8000
