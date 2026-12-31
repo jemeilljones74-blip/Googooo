@@ -19,6 +19,8 @@ services:
         generateValue: true
       - key: MAL_GALAXY_WORKER_TOKEN
         generateValue: true
+      - key: MAL_GALAXY_DNA_PUBLIC_KEY
+        sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: mal-galaxy-postgres
