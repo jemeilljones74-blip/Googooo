@@ -229,3 +229,19 @@ def test_privileged_operations_write_security_audit_events():
     with main.Session(main.engine) as session:
         actions = [event.action for event in session.query(main.SecurityAuditEvent).order_by(main.SecurityAuditEvent.id).all()]
         assert actions[-1] == "deployment.cancelled"
+
+
+def test_admin_and_worker_credentials_are_not_interchangeable():
+    # An admin credential must not authorize an internal worker operation.
+    admin_on_worker = client.post(
+        "/internal/worker/claim",
+        headers={"X-Worker-Token": "test-admin-token"},
+    )
+    assert admin_on_worker.status_code == 401
+
+    # A worker credential must not authorize control-plane administration.
+    worker_on_admin = client.get(
+        "/api/apps",
+        headers={"X-Admin-Token": "test-worker-token"},
+    )
+    assert worker_on_admin.status_code == 401
