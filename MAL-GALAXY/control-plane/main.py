@@ -72,7 +72,36 @@ class DeploymentEvent(Base):
 
 
 Base.metadata.create_all(engine)
-app = FastAPI(title="MAL GALAXY Control Plane", version="0.3.0")
+_production_mode = os.getenv("MAL_GALAXY_ENV", "development").lower() == "production"
+app = FastAPI(
+    title="MAL GALAXY Control Plane",
+    version="0.4.0",
+    docs_url=None if _production_mode else "/docs",
+    redoc_url=None if _production_mode else "/redoc",
+    openapi_url=None if _production_mode else "/openapi.json",
+)
+
+
+@app.middleware("http")
+async def galaxy_security_headers(request, call_next):
+    """Apply conservative browser protections to dashboard and API responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; base-uri 'self'; object-src 'none'; "
+        "frame-ancestors 'none'; form-action 'self'; "
+        "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'",
+    )
+    if request.url.path.startswith(("/api/", "/internal/")):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    if _production_mode and request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 
 class AppInput(BaseModel):
