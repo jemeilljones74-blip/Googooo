@@ -84,6 +84,8 @@ def test_worker_authentication_and_build_result():
     headers = {"X-Worker-Token": "test-worker-token"}
     claimed = client.post("/internal/worker/claim", headers=headers)
     assert claimed.status_code == 200
+    headers["X-Worker-Lease-Token"] = claimed.json()["job"]["lease_token"]
+    assert claimed.json()["job"]["lease_duration_seconds"] == 120
     assert claimed.json()["job"]["id"] == deployment["id"]
     assert claimed.json()["job"]["application"]["repository"] == application["repository"]
     assert claimed.json()["job"]["application"]["runtime"] == application["runtime"]
@@ -119,7 +121,8 @@ def test_worker_rejects_missing_or_mismatched_release_dna():
     application = create_application()
     deployment = client.post(f"/api/apps/{application['id']}/deploy").json()
     headers = {"X-Worker-Token": "test-worker-token"}
-    client.post("/internal/worker/claim", headers=headers)
+    claim = client.post("/internal/worker/claim", headers=headers)
+    headers["X-Worker-Lease-Token"] = claim.json()["job"]["lease_token"]
     digest = "sha256:" + "d" * 64
     missing = client.post(
         f"/internal/worker/deployments/{deployment['id']}/result",
@@ -152,13 +155,56 @@ def test_worker_rejects_invalid_image_digest():
     application = create_application()
     deployment = client.post(f"/api/apps/{application['id']}/deploy").json()
     headers = {"X-Worker-Token": "test-worker-token"}
-    client.post("/internal/worker/claim", headers=headers)
+    claim = client.post("/internal/worker/claim", headers=headers)
+    headers["X-Worker-Lease-Token"] = claim.json()["job"]["lease_token"]
     response = client.post(
         f"/internal/worker/deployments/{deployment['id']}/result",
         headers=headers,
         json={"status": "image_ready", "image_digest": "latest"},
     )
     assert response.status_code == 422
+
+
+
+def test_worker_heartbeat_renews_lease_and_result_requires_token():
+    application = create_application()
+    deployment = client.post(f"/api/apps/{application['id']}/deploy").json()
+    worker = {"X-Worker-Token": "test-worker-token"}
+    claim = client.post("/internal/worker/claim", headers=worker).json()["job"]
+    heartbeat = client.post(
+        f"/internal/worker/deployments/{deployment['id']}/heartbeat",
+        headers={**worker, "X-Worker-Lease-Token": claim["lease_token"]},
+        json={"progress": "source fetched"},
+    )
+    assert heartbeat.status_code == 200
+    assert heartbeat.json()["status"] == "building"
+    missing_lease = client.post(
+        f"/internal/worker/deployments/{deployment['id']}/result",
+        headers=worker,
+        json={"status": "failed", "error": "test"},
+    )
+    assert missing_lease.status_code == 401
+
+
+def test_expired_worker_lease_is_reclaimed_with_new_token():
+    application = create_application()
+    deployment = client.post(f"/api/apps/{application['id']}/deploy").json()
+    worker = {"X-Worker-Token": "test-worker-token"}
+    first = client.post("/internal/worker/claim", headers=worker).json()["job"]
+    with main.Session(main.engine) as session:
+        record = session.get(main.Deployment, deployment["id"])
+        record.lease_expires_at = main.now() - main.timedelta(seconds=1)
+        session.commit()
+    second = client.post("/internal/worker/claim", headers=worker).json()["job"]
+    assert second["id"] == deployment["id"]
+    assert second["attempt_count"] == 2
+    assert second["lease_token"] != first["lease_token"]
+    stale = client.post(
+        f"/internal/worker/deployments/{deployment['id']}/heartbeat",
+        headers={**worker, "X-Worker-Lease-Token": first["lease_token"]},
+        json={"progress": "stale worker"},
+    )
+    assert stale.status_code == 401
 
 
 def test_cancel_queued_deployment():
