@@ -28,6 +28,9 @@
 - Deployment admission now requires a valid trusted Ed25519 manifest; it binds application identity, registered repository, requested commit (when supplied), runtime and the exact immutable image digest. Verified signed manifests are persisted in a dedicated release-attestation table with manifest hash and key ID.
 - CI compile step includes the new DNA module and tests; pytest discovers both control-plane and DNA test suites.
 - Local operations and hybrid production runbook.
+- Ubuntu 24.04 cloud-init baseline for a first MAL-controlled Linux host: key-only SSH, UFW deny-inbound baseline, Fail2ban and unattended security updates.
+- Single-node bootstrap script: generates unique random PostgreSQL/admin/worker secrets with restrictive file permissions and starts the existing private Docker Compose control-plane + PostgreSQL stack.
+- Infrastructure bring-up guide documents cloud VM and owned-hardware paths, minimum development sizing, private-only network boundary and release gates.
 
 ## Additional worker-lease implementation
 
@@ -38,10 +41,10 @@
 ## Verification status
 - GitHub Actions run #86 completed successfully for the latest worker-lease commit queried on this branch. The `control-plane` job passed dependency installation, Python compilation, and the complete pytest suite: **25 passed, 1 deprecation warning, 0 failures**.
 - The passing run #86 suite used SQLite and includes worker lease/heartbeat/reclaim and DNA provenance regression tests. Run #88 was associated with the pre-PostgreSQL workflow revision, so its PostgreSQL-only concurrency test was skipped. The corrected PostgreSQL 16-backed workflow is now executing as run #90; its result is pending. Neither CI run proves a production deployment.
-- Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed.
+- Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed. The new bootstrap script and cloud-init configuration are repository assets, not evidence of a running server.
 
 ## Not yet operational
-- No MAL GALAXY production host/cluster has been provisioned.
+- No MAL GALAXY production host/cluster has been provisioned. The new cloud-init and bootstrap assets are committed, but have not been executed against a real host.
 - No isolated BuildKit executor or OCI registry is connected; the worker contract is specified but no code-executing worker is deployed.
 - No live application scheduler/runtime, ingress, custom domains or TLS automation.
 - Admin and worker APIs still use shared service tokens rather than end-user identity, MFA, organization RBAC or tenant isolation. Production mode now rejects weak or reused service tokens. Browser security headers are a baseline only; no WAF, rate limiting, KMS, centralized security monitoring or incident-response system is connected.
