@@ -35,3 +35,7 @@ backups/
 *.key
 *.p12
 *.pfx
+
+# MAL GALAXY local registry credentials and persistent state
+MAL-GALAXY/registry/auth/
+MAL-GALAXY/registry/data/
