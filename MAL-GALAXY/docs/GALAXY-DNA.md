@@ -26,3 +26,9 @@ MAL GALAXY DNA is an independent provenance and integrity component. It borrows 
 
 ## Current implementation boundary
 The manifest, canonicalization, hashing, Ed25519 signing/verification library and unit tests are implemented. The control-plane API, build worker and registry are not yet integrated with this library. No production signing key is generated or provisioned.
+
+
+## Control-plane integration (release 0.4 development)
+The admin-authenticated endpoint `POST /api/dna/verify` now accepts a signed manifest and verifies it against `MAL_GALAXY_DNA_PUBLIC_KEY`. It returns the verified source and artifact descriptors, rejects tampered/untrusted manifests with HTTP 422, and returns HTTP 503 when no trusted key is configured. This is a verification endpoint only: it does not yet authorize a deployment or prove that the builder was isolated.
+
+Configure the trusted public key as a base64-encoded 32-byte Ed25519 public key in the control-plane environment. Keep the corresponding private key in a KMS/secret manager used only by a trusted signing service. Never configure the private key in the public API container or commit it to Git.
