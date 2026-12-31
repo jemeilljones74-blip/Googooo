@@ -18,3 +18,4 @@ jobs:
       - name: Run API and queue tests
         working-directory: MAL-GALAXY/control-plane
         run: pytest -q
+
