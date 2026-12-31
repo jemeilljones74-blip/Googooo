@@ -19,6 +19,7 @@ client = TestClient(main.app, headers={"X-Admin-Token": "test-admin-token"})
 
 def reset_db():
     with main.Session(main.engine) as session:
+        session.execute(delete(main.SecurityAuditEvent))
         session.execute(delete(main.DeploymentEvent))
         session.execute(delete(main.ReleaseAttestation))
         session.execute(delete(main.Deployment))
@@ -213,3 +214,18 @@ def test_production_rejects_shared_admin_and_worker_credentials(monkeypatch):
     with pytest.raises(main.HTTPException) as exc:
         main.require_admin("A" * 48)
     assert exc.value.status_code == 503
+
+
+def test_privileged_operations_write_security_audit_events():
+    application = create_application()
+    deployment = client.post(f"/api/apps/{application['id']}/deploy").json()
+    with main.Session(main.engine) as session:
+        events = session.query(main.SecurityAuditEvent).order_by(main.SecurityAuditEvent.id).all()
+        assert [event.action for event in events] == ["application.created", "deployment.queued"]
+        assert all(len(event.event_sha256) == 64 for event in events)
+        assert events[0].actor == "admin-service-token"
+    cancelled = client.post(f"/api/deployments/{deployment['id']}/cancel")
+    assert cancelled.status_code == 200
+    with main.Session(main.engine) as session:
+        actions = [event.action for event in session.query(main.SecurityAuditEvent).order_by(main.SecurityAuditEvent.id).all()]
+        assert actions[-1] == "deployment.cancelled"
