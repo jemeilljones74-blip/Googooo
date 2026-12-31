@@ -406,7 +406,7 @@ def claim_build():
         # suitable for local tests only and does not provide production queue semantics.
         query = select(Deployment).where(
             (Deployment.status == "queued") |
-            ((Deployment.status == "building") & (Deployment.lease_expires_at < current))
+            ((Deployment.status == "building") & ((Deployment.lease_expires_at.is_(None)) | (Deployment.lease_expires_at < current)))
         ).order_by(Deployment.id.asc()).with_for_update(skip_locked=True)
         d = s.scalar(query)
         if not d:
