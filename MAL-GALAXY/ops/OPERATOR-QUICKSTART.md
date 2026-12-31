@@ -16,6 +16,15 @@ cp .env.example .env
 
 Edit `.env` locally. Generate fresh random values for `POSTGRES_PASSWORD`, `MAL_GALAXY_ADMIN_TOKEN`, and `MAL_GALAXY_WORKER_TOKEN`. Set `DATABASE_URL` to use the same database password and the Compose service hostname `db`. Do not commit `.env`.
 
+Run the local preflight before starting containers:
+
+```bash
+chmod 600 .env
+bash ops/preflight.sh
+```
+
+The preflight checks Docker/Compose availability, required secret lengths and separation, PostgreSQL URL configuration, the separate signer environment file, file permissions, and Compose syntax. It never prints secret values and does not provision cloud infrastructure.
+
 Generate a dedicated GALAXY DNA key pair using the repository script. Keep the private key in a protected secret store; the control plane receives only the public verification key. Follow the signer setup instructions in the repository and create the local signer environment file with restrictive permissions.
 
 Start the private foundation:
