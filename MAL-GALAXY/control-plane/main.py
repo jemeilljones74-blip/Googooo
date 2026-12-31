@@ -129,7 +129,7 @@ migrate_deployment_leases()
 _production_mode = os.getenv("MAL_GALAXY_ENV", "development").lower() == "production"
 app = FastAPI(
     title="MAL GALAXY Control Plane",
-    version="0.4.0",
+    version="0.5.0",
     docs_url=None if _production_mode else "/docs",
     redoc_url=None if _production_mode else "/redoc",
     openapi_url=None if _production_mode else "/openapi.json",
@@ -304,12 +304,14 @@ def verify_release_dna(data: DNAVerifyInput):
 def platform_info():
     return {
         "name": "MAL GALAXY",
-        "release": "0.4.0",
+        "release": "0.5.0",
         "infrastructure": "hybrid",
         "control_plane": "available",
         "admin_authentication": "required",
         "release_dna": "signature-verification-endpoint; trusted public key required",
-        "build_worker": "external authenticated worker required",
+        "build_worker": "external authenticated worker required; 120-second renewable leases",
+        "worker_lease_seconds": 120,
+        "worker_lease_recovery": "expired claims can be reclaimed; result and heartbeat require claim token",
         "runtime_orchestrator": "not configured",
         "production_ready": False,
     }
@@ -579,7 +581,7 @@ def dashboard():
     return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MAL GALAXY</title><style>
 :root{color-scheme:dark}body{font:15px system-ui;background:#091321;color:#edf3f8;margin:0}header{padding:24px;background:#12253b;border-bottom:1px solid #34485d}main{max-width:1100px;margin:28px auto;padding:0 16px}.panel{background:#15283d;border:1px solid #30465e;border-radius:12px;padding:18px;margin:14px 0}input,select,button{padding:10px;margin:4px;border-radius:7px;border:1px solid #536b82;background:#0d1b2a;color:white}button{cursor:pointer;background:#c5a15b;color:#17283b;font-weight:bold}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #34485d}.muted{color:#a7b8c9}.warn{color:#f2d28c}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body><header><b>MAL GALAXY</b><br><span class="muted">APPLICATION & CLOUD INFRASTRUCTURE PLATFORM · HYBRID</span></header><main>
-<section class="panel"><h2>Application control center</h2><p class="warn">Control-plane release 0.3. Admin API authentication is required. Build jobs enter an authenticated worker queue. Image creation and live runtime rollout require separately provisioned worker and runtime infrastructure.</p>
+<section class="panel"><h2>Application control center</h2><p class="warn">Control-plane release 0.5.0. Admin API authentication is required. Build jobs enter an authenticated worker queue. Image creation and live runtime rollout require separately provisioned worker and runtime infrastructure.</p>
 <form id="f"><input name="name" placeholder="Application name" required><input name="repository" placeholder="HTTPS GitHub/GitLab URL" required><input name="branch" value="main"><select name="runtime"><option>python</option><option>node</option><option>static</option><option>docker</option></select><button>Register application</button></form><p id="msg" class="muted"></p><p><input id="adminToken" type="password" placeholder="MAL GALAXY admin token"><button onclick="saveToken()">Save session token</button></p></section>
 <section class="panel"><h3>Applications</h3><table><thead><tr><th>Name</th><th>Runtime</th><th>State</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></section>
 <section class="panel"><h3>Deployment queue and history</h3><pre id="deploys">Loading…</pre></section>
