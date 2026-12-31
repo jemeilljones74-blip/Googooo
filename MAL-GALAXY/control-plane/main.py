@@ -3,6 +3,8 @@ import hashlib
 import json
 import os
 import re
+import secrets
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -24,6 +26,9 @@ engine = create_engine(
 
 def now():
     return datetime.now(timezone.utc)
+
+
+_request_id: ContextVar[str] = ContextVar("mal_galaxy_request_id", default="")
 
 
 class Base(DeclarativeBase):
@@ -98,7 +103,13 @@ app = FastAPI(
 @app.middleware("http")
 async def galaxy_security_headers(request, call_next):
     """Apply conservative browser protections to dashboard and API responses."""
-    response = await call_next(request)
+    request_id = secrets.token_hex(16)
+    token = _request_id.set(request_id)
+    try:
+        response = await call_next(request)
+    finally:
+        _request_id.reset(token)
+    response.headers["X-Request-ID"] = request_id
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -160,18 +171,19 @@ def add_security_audit(session, action: str, resource_type: str, resource_id: st
     # Deterministic digest supports later integrity checks; export/anchor the ledger
     # externally because a database administrator could otherwise rewrite rows and hashes.
     created = now()
+    audit_details = {**(details or {}), "request_id": _request_id.get()}
     payload = {
         "actor": "admin-service-token",
         "action": action,
         "resource_type": resource_type,
         "resource_id": str(resource_id),
-        "details": details or {},
+        "details": audit_details,
         "created_at": created.isoformat(),
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     session.add(SecurityAuditEvent(
         actor=payload["actor"], action=action, resource_type=resource_type,
-        resource_id=str(resource_id), details_json=json.dumps(payload["details"], sort_keys=True),
+        resource_id=str(resource_id), details_json=json.dumps(audit_details, sort_keys=True),
         event_sha256=hashlib.sha256(encoded).hexdigest(), created_at=created,
     ))
 
