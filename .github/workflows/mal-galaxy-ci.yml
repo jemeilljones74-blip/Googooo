@@ -46,6 +46,8 @@ jobs:
           cache-dependency-path: MAL-GALAXY/requirements.txt
       - name: Install dependencies
         run: python -m pip install -r MAL-GALAXY/requirements.txt
+      - name: Validate infrastructure bootstrap shell syntax
+        run: bash -n MAL-GALAXY/infra/bootstrap-single-node.sh
       - name: Compile control-plane modules
         working-directory: MAL-GALAXY/control-plane
         run: python -m compileall -q main.py test_main.py galaxy_dna.py test_galaxy_dna.py
