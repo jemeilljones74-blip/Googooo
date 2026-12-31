@@ -50,6 +50,8 @@ jobs:
         run: bash -n MAL-GALAXY/infra/bootstrap-single-node.sh
       - name: Validate private registry bootstrap shell syntax
         run: bash -n MAL-GALAXY/registry/bootstrap-registry.sh
+      - name: Validate private host preflight shell syntax
+        run: bash -n MAL-GALAXY/ops/preflight.sh
       - name: Compile control-plane modules
         working-directory: MAL-GALAXY/control-plane
         run: python -m compileall -q main.py test_main.py galaxy_dna.py test_galaxy_dna.py galaxy_signer.py
