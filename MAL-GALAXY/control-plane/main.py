@@ -1,4 +1,5 @@
 import hmac
+import hashlib
 import json
 import os
 import re
@@ -60,6 +61,18 @@ class ReleaseAttestation(Base):
     manifest_sha256: Mapped[str] = mapped_column(String(64))
     key_id: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SecurityAuditEvent(Base):
+    __tablename__ = "security_audit_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    actor: Mapped[str] = mapped_column(String(80), nullable=False)
+    action: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    resource_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    resource_id: Mapped[str] = mapped_column(String(120), default="")
+    details_json: Mapped[str] = mapped_column(Text, default="{}")
+    event_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 
 
 class DeploymentEvent(Base):
@@ -143,7 +156,27 @@ def add_event(session, deployment_id, event_type, message):
     ))
 
 
-def _configured_service_secret(name: str) -> str:
+def add_security_audit(session, action: str, resource_type: str, resource_id: str = "", details: dict | None = None):
+    # Deterministic digest supports later integrity checks; export/anchor the ledger
+    # externally because a database administrator could otherwise rewrite rows and hashes.
+    created = now()
+    payload = {
+        "actor": "admin-service-token",
+        "action": action,
+        "resource_type": resource_type,
+        "resource_id": str(resource_id),
+        "details": details or {},
+        "created_at": created.isoformat(),
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    session.add(SecurityAuditEvent(
+        actor=payload["actor"], action=action, resource_type=resource_type,
+        resource_id=str(resource_id), details_json=json.dumps(payload["details"], sort_keys=True),
+        event_sha256=hashlib.sha256(encoded).hexdigest(), created_at=created,
+    ))
+
+
+def _configured_service_secret(name: str):
     value = os.getenv(name, "")
     if not value:
         raise HTTPException(503, f"Service authentication is disabled: {name} is not configured")
@@ -226,6 +259,8 @@ def create_app(data: AppInput):
             raise HTTPException(409, "Application name already exists")
         x = Application(**data.model_dump())
         s.add(x)
+        s.flush()
+        add_security_audit(s, "application.created", "application", x.id, {"name": x.name, "runtime": x.runtime})
         s.commit()
         s.refresh(x)
         return app_out(x)
@@ -237,6 +272,7 @@ def delete_app(app_id: int):
         x = s.get(Application, app_id)
         if not x:
             raise HTTPException(404, "Application not found")
+        add_security_audit(s, "application.deleted", "application", x.id, {"name": x.name})
         s.delete(x)
         s.commit()
 
@@ -251,6 +287,7 @@ def request_deploy(app_id: int, commit_ref: str = ""):
         s.add(d)
         s.flush()
         add_event(s, d.id, "queued", "Deployment accepted into the MAL GALAXY build queue.")
+        add_security_audit(s, "deployment.queued", "deployment", d.id, {"application_id": x.id, "commit_ref_supplied": bool(commit_ref)})
         x.status = "deployment-queued"
         s.commit()
         s.refresh(d)
@@ -392,6 +429,7 @@ def cancel_deployment(deployment_id: int):
             raise HTTPException(409, f"Cannot cancel deployment in state {d.status}")
         d.status = "cancelled"
         d.updated_at = now()
+        add_security_audit(s, "deployment.cancelled", "deployment", d.id, {"previous_status": d.status})
         add_event(s, d.id, "cancelled", "Deployment cancelled in the control plane. A worker already running must honor cancellation polling.")
         s.commit()
         s.refresh(d)
