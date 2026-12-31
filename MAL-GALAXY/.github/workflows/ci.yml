@@ -1,0 +1,16 @@
+name: MAL GALAXY CI
+on:
+  push:
+    branches: [mal-galaxy/release-1]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r MAL-GALAXY/requirements.txt pytest httpx
+      - run: cd MAL-GALAXY/control-plane && python -m compileall -q main.py
