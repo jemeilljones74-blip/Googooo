@@ -1,74 +1,256 @@
+import hmac
 import os
+import re
 from datetime import datetime, timezone
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, String, Integer, DateTime, select
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
+from typing import Literal
 
-url=os.getenv("DATABASE_URL","sqlite:///./mal_galaxy.db")
-engine=create_engine(url,connect_args={"check_same_thread":False} if url.startswith("sqlite") else {},pool_pre_ping=True)
-class Base(DeclarativeBase): pass
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field, HttpUrl
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, create_engine, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./mal_galaxy.db")
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    pool_pre_ping=True,
+)
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
 class Application(Base):
-    __tablename__="applications"
-    id:Mapped[int]=mapped_column(Integer,primary_key=True)
-    name:Mapped[str]=mapped_column(String(100),unique=True,index=True)
-    repository:Mapped[str]=mapped_column(String(500))
-    branch:Mapped[str]=mapped_column(String(120),default="main")
-    runtime:Mapped[str]=mapped_column(String(30),default="python")
-    status:Mapped[str]=mapped_column(String(30),default="registered")
-    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
+    __tablename__ = "applications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    repository: Mapped[str] = mapped_column(String(500))
+    branch: Mapped[str] = mapped_column(String(120), default="main")
+    runtime: Mapped[str] = mapped_column(String(30), default="python")
+    status: Mapped[str] = mapped_column(String(30), default="registered")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class Deployment(Base):
-    __tablename__="deployments"
-    id:Mapped[int]=mapped_column(Integer,primary_key=True)
-    app_id:Mapped[int]=mapped_column(Integer,index=True)
-    status:Mapped[str]=mapped_column(String(30),default="queued")
-    commit_ref:Mapped[str]=mapped_column(String(160),default="")
-    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
+    __tablename__ = "deployments"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    app_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(30), default="queued", index=True)
+    commit_ref: Mapped[str] = mapped_column(String(160), default="")
+    image_digest: Mapped[str] = mapped_column(String(200), default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class DeploymentEvent(Base):
+    __tablename__ = "deployment_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    deployment_id: Mapped[int] = mapped_column(ForeignKey("deployments.id", ondelete="CASCADE"), index=True)
+    event_type: Mapped[str] = mapped_column(String(40))
+    message: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 Base.metadata.create_all(engine)
-app=FastAPI(title="MAL GALAXY Control Plane",version="0.1.0")
+app = FastAPI(title="MAL GALAXY Control Plane", version="0.2.0")
+
+
 class AppInput(BaseModel):
-    name:str=Field(min_length=2,max_length=100,pattern=r"^[a-zA-Z0-9][a-zA-Z0-9-]*$")
-    repository:str=Field(min_length=1,max_length=500)
-    branch:str="main"
-    runtime:str=Field(default="python",pattern=r"^(python|node|static|docker)$")
-def out(x): return {"id":x.id,"name":x.name,"repository":x.repository,"branch":x.branch,"runtime":x.runtime,"status":x.status,"created_at":x.created_at.isoformat()}
+    name: str = Field(min_length=2, max_length=100, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9-]*$")
+    repository: str = Field(min_length=1, max_length=500)
+    branch: str = Field(default="main", min_length=1, max_length=120)
+    runtime: Literal["python", "node", "static", "docker"] = "python"
+
+
+class WorkerResult(BaseModel):
+    status: Literal["image_ready", "failed"]
+    image_digest: str = Field(default="", max_length=200)
+    error: str = Field(default="", max_length=4000)
+
+
+def app_out(x):
+    return {
+        "id": x.id, "name": x.name, "repository": x.repository, "branch": x.branch,
+        "runtime": x.runtime, "status": x.status, "created_at": x.created_at.isoformat(),
+    }
+
+
+def deployment_out(d):
+    return {
+        "id": d.id, "app_id": d.app_id, "status": d.status, "commit_ref": d.commit_ref,
+        "image_digest": d.image_digest, "error": d.error,
+        "created_at": d.created_at.isoformat(), "updated_at": d.updated_at.isoformat(),
+    }
+
+
+def add_event(session, deployment_id, event_type, message):
+    session.add(DeploymentEvent(
+        deployment_id=deployment_id, event_type=event_type, message=message[:4000]
+    ))
+
+
+def require_worker(x_worker_token: str = Header(default="")):
+    expected = os.getenv("MAL_GALAXY_WORKER_TOKEN", "")
+    if not expected:
+        raise HTTPException(503, "Worker API is disabled: MAL_GALAXY_WORKER_TOKEN is not configured")
+    if not hmac.compare_digest(x_worker_token, expected):
+        raise HTTPException(401, "Invalid worker token")
+
+
 @app.get("/health")
-def health(): return {"status":"ok","service":"MAL GALAXY","mode":"control-plane-only"}
+def health():
+    return {"status": "ok", "service": "MAL GALAXY", "mode": "control-plane-with-worker-queue"}
+
+
+@app.get("/api/platform")
+def platform_info():
+    return {
+        "name": "MAL GALAXY",
+        "release": "0.2.0",
+        "infrastructure": "hybrid",
+        "control_plane": "available",
+        "build_worker": "external authenticated worker required",
+        "runtime_orchestrator": "not configured",
+        "production_ready": False,
+    }
+
+
 @app.get("/api/apps")
 def list_apps():
-    with Session(engine) as s: return [out(x) for x in s.scalars(select(Application).order_by(Application.id.desc())).all()]
-@app.post("/api/apps",status_code=201)
-def create_app(data:AppInput):
     with Session(engine) as s:
-        if s.scalar(select(Application).where(Application.name==data.name)): raise HTTPException(409,"Application name already exists")
-        x=Application(**data.model_dump());s.add(x);s.commit();s.refresh(x);return out(x)
-@app.delete("/api/apps/{app_id}",status_code=204)
-def delete_app(app_id:int):
+        return [app_out(x) for x in s.scalars(select(Application).order_by(Application.id.desc())).all()]
+
+
+@app.post("/api/apps", status_code=201)
+def create_app(data: AppInput):
+    if not data.repository.startswith(("https://github.com/", "https://gitlab.com/")):
+        raise HTTPException(422, "Repository must be an HTTPS GitHub or GitLab URL")
     with Session(engine) as s:
-        x=s.get(Application,app_id)
-        if not x: raise HTTPException(404,"Application not found")
-        s.delete(x);s.commit()
-@app.post("/api/apps/{app_id}/deploy",status_code=201)
-def request_deploy(app_id:int,commit_ref:str=""):
+        if s.scalar(select(Application).where(Application.name == data.name)):
+            raise HTTPException(409, "Application name already exists")
+        x = Application(**data.model_dump())
+        s.add(x)
+        s.commit()
+        s.refresh(x)
+        return app_out(x)
+
+
+@app.delete("/api/apps/{app_id}", status_code=204)
+def delete_app(app_id: int):
     with Session(engine) as s:
-        x=s.get(Application,app_id)
-        if not x: raise HTTPException(404,"Application not found")
-        d=Deployment(app_id=app_id,commit_ref=commit_ref[:160],status="queued")
-        s.add(d);x.status="deployment-requested";s.commit();s.refresh(d)
-        return {"id":d.id,"app_id":d.app_id,"status":d.status,"commit_ref":d.commit_ref,"note":"Queued in control plane only. Build and runtime workers are not yet connected."}
+        x = s.get(Application, app_id)
+        if not x:
+            raise HTTPException(404, "Application not found")
+        s.delete(x)
+        s.commit()
+
+
+@app.post("/api/apps/{app_id}/deploy", status_code=201)
+def request_deploy(app_id: int, commit_ref: str = ""):
+    with Session(engine) as s:
+        x = s.get(Application, app_id)
+        if not x:
+            raise HTTPException(404, "Application not found")
+        d = Deployment(app_id=app_id, commit_ref=commit_ref[:160], status="queued")
+        s.add(d)
+        s.flush()
+        add_event(s, d.id, "queued", "Deployment accepted into the MAL GALAXY build queue.")
+        x.status = "deployment-queued"
+        s.commit()
+        s.refresh(d)
+        return deployment_out(d)
+
+
 @app.get("/api/deployments")
 def list_deployments():
     with Session(engine) as s:
-        return [{"id":d.id,"app_id":d.app_id,"status":d.status,"commit_ref":d.commit_ref,"created_at":d.created_at.isoformat()} for d in s.scalars(select(Deployment).order_by(Deployment.id.desc())).all()]
+        return [deployment_out(d) for d in s.scalars(select(Deployment).order_by(Deployment.id.desc())).all()]
 
-from fastapi.responses import HTMLResponse
+
+@app.get("/api/deployments/{deployment_id}/events")
+def deployment_events(deployment_id: int):
+    with Session(engine) as s:
+        if not s.get(Deployment, deployment_id):
+            raise HTTPException(404, "Deployment not found")
+        events = s.scalars(
+            select(DeploymentEvent).where(DeploymentEvent.deployment_id == deployment_id)
+            .order_by(DeploymentEvent.id.asc())
+        ).all()
+        return [{"id": e.id, "type": e.event_type, "message": e.message, "created_at": e.created_at.isoformat()} for e in events]
+
+
+@app.post("/internal/worker/claim", dependencies=[Depends(require_worker)])
+def claim_build():
+    with Session(engine) as s:
+        d = s.scalar(select(Deployment).where(Deployment.status == "queued").order_by(Deployment.id.asc()).with_for_update(skip_locked=True))
+        if not d:
+            return {"job": None}
+        d.status = "building"
+        d.updated_at = now()
+        add_event(s, d.id, "building", "Authenticated worker claimed this build job.")
+        s.commit()
+        return {"job": deployment_out(d)}
+
+
+@app.post("/internal/worker/deployments/{deployment_id}/result", dependencies=[Depends(require_worker)])
+def report_build_result(deployment_id: int, result: WorkerResult):
+    with Session(engine) as s:
+        d = s.get(Deployment, deployment_id)
+        if not d:
+            raise HTTPException(404, "Deployment not found")
+        if d.status != "building":
+            raise HTTPException(409, f"Cannot report a result while deployment is {d.status}")
+        if result.status == "image_ready":
+            if not re.fullmatch(r"sha256:[a-f0-9]{64}", result.image_digest):
+                raise HTTPException(422, "image_digest must be a sha256 OCI digest")
+            d.status = "image_ready"
+            d.image_digest = result.image_digest
+            add_event(s, d.id, "image_ready", "Worker reported a built image by immutable digest. Runtime rollout is still pending.")
+        else:
+            d.status = "build_failed"
+            d.error = result.error
+            add_event(s, d.id, "build_failed", result.error or "Build worker reported failure.")
+        d.updated_at = now()
+        s.commit()
+        s.refresh(d)
+        return deployment_out(d)
+
+
+@app.post("/api/deployments/{deployment_id}/cancel")
+def cancel_deployment(deployment_id: int):
+    with Session(engine) as s:
+        d = s.get(Deployment, deployment_id)
+        if not d:
+            raise HTTPException(404, "Deployment not found")
+        if d.status not in ("queued", "building"):
+            raise HTTPException(409, f"Cannot cancel deployment in state {d.status}")
+        d.status = "cancelled"
+        d.updated_at = now()
+        add_event(s, d.id, "cancelled", "Deployment cancelled in the control plane. A worker already running must honor cancellation polling.")
+        s.commit()
+        s.refresh(d)
+        return deployment_out(d)
+
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
-    return """<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MAL GALAXY</title><style>
-body{font:15px system-ui;background:#0b1421;color:#edf3f8;margin:0}header{padding:24px;background:#12253b;border-bottom:1px solid #34485d}main{max-width:1100px;margin:28px auto;padding:0 16px}.panel{background:#15283d;border:1px solid #30465e;border-radius:12px;padding:18px;margin:14px 0}input,select,button{padding:10px;margin:4px;border-radius:7px;border:1px solid #536b82;background:#0d1b2a;color:white}button{cursor:pointer;background:#c5a15b;color:#17283b;font-weight:bold}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #34485d}small{color:#a7b8c9}.warn{color:#f2d28c}</style></head><body><header><b>MAL GALAXY</b><br><small>APPLICATION & CLOUD INFRASTRUCTURE PLATFORM</small></header><main><section class='panel'><h2>Application control center</h2><p class='warn'>Release 1 control-plane preview. Deployment requests are queued as records; isolated build workers and live container execution are not connected yet.</p><form id='f'><input name='name' placeholder='Application name' required><input name='repository' placeholder='GitHub repository URL' required><input name='branch' value='main'><select name='runtime'><option>python</option><option>node</option><option>static</option><option>docker</option></select><button>Register application</button></form></section><section class='panel'><h3>Applications</h3><table><thead><tr><th>Name</th><th>Runtime</th><th>State</th><th>Action</th></tr></thead><tbody id='rows'></tbody></table></section><section class='panel'><h3>Recent deployment requests</h3><pre id='deploys'>Loading…</pre></section></main><script>
-async function req(u,o){let r=await fetch(u,{headers:{'Content-Type':'application/json'},...o});if(!r.ok)throw Error(await r.text());return r.status===204?null:r.json()}
-async function load(){let a=await req('/api/apps'),d=await req('/api/deployments');document.getElementById('rows').innerHTML=a.map(x=>'<tr><td>'+x.name+'</td><td>'+x.runtime+'</td><td>'+x.status+'</td><td><button onclick="deploy('+x.id+')">Queue deploy</button></td></tr>').join('')||'<tr><td colspan=4>No applications registered.</td></tr>';document.getElementById('deploys').textContent=JSON.stringify(d,null,2)}
-document.getElementById('f').onsubmit=async e=>{e.preventDefault();try{await req('/api/apps',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});e.target.reset();load()}catch(x){alert(x.message)}};
-async function deploy(id){try{await req('/api/apps/'+id+'/deploy',{method:'POST'});load()}catch(x){alert(x.message)}}load();
+    return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MAL GALAXY</title><style>
+:root{color-scheme:dark}body{font:15px system-ui;background:#091321;color:#edf3f8;margin:0}header{padding:24px;background:#12253b;border-bottom:1px solid #34485d}main{max-width:1100px;margin:28px auto;padding:0 16px}.panel{background:#15283d;border:1px solid #30465e;border-radius:12px;padding:18px;margin:14px 0}input,select,button{padding:10px;margin:4px;border-radius:7px;border:1px solid #536b82;background:#0d1b2a;color:white}button{cursor:pointer;background:#c5a15b;color:#17283b;font-weight:bold}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #34485d}.muted{color:#a7b8c9}.warn{color:#f2d28c}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body><header><b>MAL GALAXY</b><br><span class="muted">APPLICATION & CLOUD INFRASTRUCTURE PLATFORM · HYBRID</span></header><main>
+<section class="panel"><h2>Application control center</h2><p class="warn">Control-plane release 0.2. Build jobs enter an authenticated worker queue. Image creation and live runtime rollout require separately provisioned worker and runtime infrastructure.</p>
+<form id="f"><input name="name" placeholder="Application name" required><input name="repository" placeholder="HTTPS GitHub/GitLab URL" required><input name="branch" value="main"><select name="runtime"><option>python</option><option>node</option><option>static</option><option>docker</option></select><button>Register application</button></form><p id="msg" class="muted"></p></section>
+<section class="panel"><h3>Applications</h3><table><thead><tr><th>Name</th><th>Runtime</th><th>State</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section class="panel"><h3>Deployment queue and history</h3><pre id="deploys">Loading…</pre></section>
+<section class="panel"><h3>Platform readiness</h3><pre id="platform">Loading…</pre></section></main><script>
+async function req(u,o){let r=await fetch(u,{headers:{"Content-Type":"application/json"},...o});if(!r.ok)throw Error((await r.json()).detail||r.statusText);return r.status===204?null:r.json()}
+async function load(){let [a,d,p]=await Promise.all([req("/api/apps"),req("/api/deployments"),req("/api/platform")]);document.getElementById("rows").innerHTML=a.map(x=>"<tr><td>"+x.name+"</td><td>"+x.runtime+"</td><td>"+x.status+"</td><td><button onclick='deploy("+x.id+")'>Queue build</button></td></tr>").join("")||"<tr><td colspan=4>No applications registered.</td></tr>";document.getElementById("deploys").textContent=JSON.stringify(d,null,2);document.getElementById("platform").textContent=JSON.stringify(p,null,2)}
+document.getElementById("f").onsubmit=async e=>{e.preventDefault();try{await req("/api/apps",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});document.getElementById("msg").textContent="Application registered.";e.target.reset();await load()}catch(x){document.getElementById("msg").textContent=x.message}};
+async function deploy(id){try{await req("/api/apps/"+id+"/deploy",{method:"POST"});await load()}catch(x){alert(x.message)}}load();
 </script></body></html>"""
