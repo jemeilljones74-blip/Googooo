@@ -33,3 +33,18 @@ The registry port is bound to host loopback only (`127.0.0.1:5000`); containers 
 - Use separate credentials per automation identity; rotate them.
 - Pin images by immutable digest and enforce GALAXY DNA verification before runtime admission.
 - This registry does not yet provide per-tenant repository authorization, OIDC, retention automation, replication, or a managed secret backend. Do not treat it as the final production registry.
+
+
+## Host-side bootstrap
+
+On the MAL GALAXY Linux host, from the repository root, run:
+
+```bash
+bash MAL-GALAXY/registry/bootstrap-registry.sh
+```
+
+The script prompts for a registry username and password, creates a bcrypt htpasswd entry under `MAL-GALAXY/registry/auth/htpasswd`, refuses to overwrite existing credentials, and starts the Compose registry profile. The credential directory and file are created with restrictive permissions. The file is intentionally excluded from Git; verify the repository ignore rules before use.
+
+The registry is bound to loopback port 5000 only. It is not exposed to the internet. Remote build workers require a separately configured private network path and TLS/authenticated gateway. Do not disable TLS verification or mark the registry as an insecure registry on remote workers.
+
+This script has been added to CI shell-syntax validation. Actual registry startup and authenticated push/pull still require execution on a provisioned Linux host and are not yet claimed as verified.
