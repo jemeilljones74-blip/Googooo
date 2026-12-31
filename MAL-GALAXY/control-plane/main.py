@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, HttpUrl
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, create_engine, select, text as sql_text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, create_engine, inspect, select, text as sql_text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
@@ -104,6 +104,28 @@ class DeploymentEvent(Base):
 
 
 Base.metadata.create_all(engine)
+
+
+def migrate_deployment_leases():
+    """Idempotently add worker lease columns to databases created by earlier releases."""
+    with engine.begin() as connection:
+        existing = {column["name"] for column in inspect(connection).get_columns("deployments")}
+        dialect = connection.dialect.name
+        timestamp_type = "TIMESTAMP WITH TIME ZONE" if dialect == "postgresql" else "DATETIME"
+        additions = {
+            "lease_token_hash": "VARCHAR(64) NOT NULL DEFAULT ''",
+            "lease_expires_at": f"{timestamp_type} NULL",
+            "heartbeat_at": f"{timestamp_type} NULL",
+            "attempt_count": "INTEGER NOT NULL DEFAULT 0",
+        }
+        for column_name, definition in additions.items():
+            if column_name not in existing:
+                connection.execute(sql_text(
+                    f"ALTER TABLE deployments ADD COLUMN {column_name} {definition}"
+                ))
+
+
+migrate_deployment_leases()
 _production_mode = os.getenv("MAL_GALAXY_ENV", "development").lower() == "production"
 app = FastAPI(
     title="MAL GALAXY Control Plane",
