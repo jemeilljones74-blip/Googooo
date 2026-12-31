@@ -59,6 +59,9 @@ def test_worker_authentication_and_build_result():
     claimed = client.post("/internal/worker/claim", headers=headers)
     assert claimed.status_code == 200
     assert claimed.json()["job"]["id"] == deployment["id"]
+    assert claimed.json()["job"]["application"]["repository"] == application["repository"]
+    assert claimed.json()["job"]["application"]["runtime"] == application["runtime"]
+    assert claimed.json()["job"]["instructions"]["require_signed_galaxy_dna_manifest"] is True
     digest = "sha256:" + "a" * 64
     key = Ed25519PrivateKey.generate()
     private = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
