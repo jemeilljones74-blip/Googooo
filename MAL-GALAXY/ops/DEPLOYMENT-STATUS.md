@@ -8,6 +8,7 @@
 
 ## Implemented in repository
 - Structured security audit ledger records privileged application creation/deletion and deployment queue/cancellation operations; records include actor label, action, resource, metadata, timestamp and SHA-256 event digest. Regression tests added. This is not immutable storage; external independently permissioned audit anchoring remains outstanding.
+- Server-generated `X-Request-ID` values are returned on HTTP responses and bound into privileged security-audit metadata, enabling request-to-event correlation without recording authorization headers or request bodies. Regression test committed; CI pending.
 - Admin and worker credentials are explicitly tested as non-interchangeable: admin credentials are rejected by internal worker endpoints, and worker credentials are rejected by administrative API endpoints. The new regression test is committed; CI execution remains pending.
 - FastAPI control-plane API and browser dashboard.
 - Application registry and deployment queue/history.
