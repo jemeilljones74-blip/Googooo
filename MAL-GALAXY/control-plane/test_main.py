@@ -1,6 +1,7 @@
 import os
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test_mal_galaxy.db")
 os.environ["MAL_GALAXY_WORKER_TOKEN"] = "test-worker-token"
+os.environ["MAL_GALAXY_ADMIN_TOKEN"] = "test-admin-token"
 
 from fastapi.testclient import TestClient
 from sqlalchemy import delete
@@ -8,7 +9,7 @@ from sqlalchemy import delete
 import main
 
 
-client = TestClient(main.app)
+client = TestClient(main.app, headers={"X-Admin-Token": "test-admin-token"})
 
 
 def reset_db():
@@ -95,3 +96,9 @@ def test_repository_must_be_supported_https_url():
         "name": "bad-repo", "repository": "file:///etc/passwd", "branch": "main"
     })
     assert response.status_code == 422
+
+
+def test_admin_api_requires_token():
+    unauthenticated = TestClient(main.app)
+    response = unauthenticated.get("/api/apps")
+    assert response.status_code == 401
