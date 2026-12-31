@@ -16,7 +16,7 @@ Scope: MAL GALAXY only. LUMEN remains a separate product and security boundary.
 ## Current verified implementation boundary
 
 The repository currently contains:
-- Separate admin and worker service-token checks; production mode rejects credentials shorter than 32 characters and rejects reuse of the same admin and worker secret.
+- Separate admin and worker service-token checks; production mode rejects credentials shorter than 32 characters and rejects reuse of the same admin and worker secret. Regression coverage now explicitly rejects using the admin credential on worker endpoints and the worker credential on admin endpoints.
 - Ed25519-signed GALAXY DNA release manifests, SHA-256 artifact digests, trusted-public-key verification, and deployment admission checks binding application, repository, requested commit, runtime, and exact image digest.
 - Persisted release attestations and deployment event records.
 - Baseline browser response headers and production disabling of interactive API documentation.
