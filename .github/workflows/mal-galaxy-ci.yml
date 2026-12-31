@@ -75,7 +75,22 @@ jobs:
           sed -i "s|^DATABASE_URL=.*|DATABASE_URL=postgresql+psycopg://mal_galaxy:${db_password}@db:5432/mal_galaxy|" .env
           chmod 600 .env
           docker compose config --quiet
-          cleanup() { docker compose down -v --remove-orphans; rm -f .env; }
+          install -d -m 0700 registry/auth
+          registry_password="$(openssl rand -hex 32)"
+          docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn galaxy "$registry_password" > registry/auth/htpasswd
+          chmod 0600 registry/auth/htpasswd
+          docker compose --profile registry config --quiet
+          docker compose --profile registry up -d registry
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --user "galaxy:$registry_password" http://127.0.0.1:5000/v2/ >/dev/null; then
+              echo "MAL GALAXY authenticated private OCI registry health check passed."
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent --user "galaxy:$registry_password" http://127.0.0.1:5000/v2/ >/dev/null
+          unset registry_password
+          cleanup() { docker compose --profile registry down -v --remove-orphans; rm -f .env; rm -rf registry/auth; }
           trap cleanup EXIT
           docker compose up --build -d
           for attempt in $(seq 1 40); do
