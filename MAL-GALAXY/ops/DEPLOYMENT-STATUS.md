@@ -78,3 +78,11 @@
 - Added `MAL-GALAXY/infra/.env.example`: placeholder-only environment template; no real secrets committed.
 - Re-read both new files and the existing Compose file from `mal-galaxy/release-1` after commit.
 - This is a repository implementation milestone only. No VM, cloud account, DNS, public IP, reverse proxy, production runtime or build worker was provisioned. A real host and account-owner configuration are still required.
+
+
+## Platform implementation contract — 2026-12-31
+
+- Added `MAL-GALAXY/architecture/PLATFORM-IMPLEMENTATION-PLAN.md` defining the target control plane, OIDC/MFA identity, tenant isolation, disposable rootless BuildKit builders, private OCI registry, GALAXY DNA release admission, Kubernetes runtime, public gateway, domain verification, TLS, and production acceptance tests.
+- This is an architecture and security contract, not a claim that those services are implemented or provisioned.
+- Current blockers remain: PostgreSQL concurrency and Compose CI acceptance; provisioned compute; production identity and tenancy; isolated build and registry; runtime scheduler; gateway/domain/TLS; operational recovery and independent security review.
+- Public ingress remains intentionally disabled until all mandatory security and operational gates pass.
