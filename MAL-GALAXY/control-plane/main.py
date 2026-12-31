@@ -60,3 +60,15 @@ def request_deploy(app_id:int,commit_ref:str=""):
 def list_deployments():
     with Session(engine) as s:
         return [{"id":d.id,"app_id":d.app_id,"status":d.status,"commit_ref":d.commit_ref,"created_at":d.created_at.isoformat()} for d in s.scalars(select(Deployment).order_by(Deployment.id.desc())).all()]
+
+from fastapi.responses import HTMLResponse
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard():
+    return """<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MAL GALAXY</title><style>
+body{font:15px system-ui;background:#0b1421;color:#edf3f8;margin:0}header{padding:24px;background:#12253b;border-bottom:1px solid #34485d}main{max-width:1100px;margin:28px auto;padding:0 16px}.panel{background:#15283d;border:1px solid #30465e;border-radius:12px;padding:18px;margin:14px 0}input,select,button{padding:10px;margin:4px;border-radius:7px;border:1px solid #536b82;background:#0d1b2a;color:white}button{cursor:pointer;background:#c5a15b;color:#17283b;font-weight:bold}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #34485d}small{color:#a7b8c9}.warn{color:#f2d28c}</style></head><body><header><b>MAL GALAXY</b><br><small>APPLICATION & CLOUD INFRASTRUCTURE PLATFORM</small></header><main><section class='panel'><h2>Application control center</h2><p class='warn'>Release 1 control-plane preview. Deployment requests are queued as records; isolated build workers and live container execution are not connected yet.</p><form id='f'><input name='name' placeholder='Application name' required><input name='repository' placeholder='GitHub repository URL' required><input name='branch' value='main'><select name='runtime'><option>python</option><option>node</option><option>static</option><option>docker</option></select><button>Register application</button></form></section><section class='panel'><h3>Applications</h3><table><thead><tr><th>Name</th><th>Runtime</th><th>State</th><th>Action</th></tr></thead><tbody id='rows'></tbody></table></section><section class='panel'><h3>Recent deployment requests</h3><pre id='deploys'>Loading…</pre></section></main><script>
+async function req(u,o){let r=await fetch(u,{headers:{'Content-Type':'application/json'},...o});if(!r.ok)throw Error(await r.text());return r.status===204?null:r.json()}
+async function load(){let a=await req('/api/apps'),d=await req('/api/deployments');document.getElementById('rows').innerHTML=a.map(x=>'<tr><td>'+x.name+'</td><td>'+x.runtime+'</td><td>'+x.status+'</td><td><button onclick="deploy('+x.id+')">Queue deploy</button></td></tr>').join('')||'<tr><td colspan=4>No applications registered.</td></tr>';document.getElementById('deploys').textContent=JSON.stringify(d,null,2)}
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();try{await req('/api/apps',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});e.target.reset();load()}catch(x){alert(x.message)}};
+async function deploy(id){try{await req('/api/apps/'+id+'/deploy',{method:'POST'});load()}catch(x){alert(x.message)}}load();
+</script></body></html>"""
