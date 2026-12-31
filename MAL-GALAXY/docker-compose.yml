@@ -22,6 +22,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      MAL_GALAXY_ADMIN_TOKEN: ${MAL_GALAXY_ADMIN_TOKEN:?Set admin token in .env}
       MAL_GALAXY_WORKER_TOKEN: ${MAL_GALAXY_WORKER_TOKEN:?Set worker token in .env}
       PORT: 8000
     depends_on:
