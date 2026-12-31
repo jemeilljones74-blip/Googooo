@@ -17,7 +17,16 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from galaxy_dna import canonical_json, sha256_hex, verify_manifest
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./mal_galaxy.db")
+def normalize_database_url(value: str) -> str:
+    """Use the installed psycopg 3 driver for Render/Postgres connection URLs."""
+    if value.startswith("postgres://"):
+        return "postgresql+psycopg://" + value.removeprefix("postgres://")
+    if value.startswith("postgresql://"):
+        return "postgresql+psycopg://" + value.removeprefix("postgresql://")
+    return value
+
+
+DATABASE_URL = normalize_database_url(os.getenv("DATABASE_URL", "sqlite:///./mal_galaxy.db"))
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
