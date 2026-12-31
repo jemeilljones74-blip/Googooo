@@ -24,6 +24,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       MAL_GALAXY_ADMIN_TOKEN: ${MAL_GALAXY_ADMIN_TOKEN:?Set admin token in .env}
       MAL_GALAXY_WORKER_TOKEN: ${MAL_GALAXY_WORKER_TOKEN:?Set worker token in .env}
+      MAL_GALAXY_DNA_PUBLIC_KEY: ${MAL_GALAXY_DNA_PUBLIC_KEY:?Set DNA public key in .env.public}
       PORT: 8000
     depends_on:
       db:
@@ -32,6 +33,22 @@ services:
       - "127.0.0.1:8000:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [control]
+  dna-signer:
+    build:
+      context: ..
+      dockerfile: MAL-GALAXY/Dockerfile
+    restart: unless-stopped
+    command: ["uvicorn", "galaxy_signer:app", "--host", "0.0.0.0", "--port", "8010"]
+    env_file:
+      - .env.signer
+    expose:
+      - "8010"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health')"]
       interval: 15s
       timeout: 5s
       retries: 5
