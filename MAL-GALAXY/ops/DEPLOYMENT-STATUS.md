@@ -21,7 +21,7 @@
 - Shared admin-token authentication gate on platform/app/deployment API routes; dashboard stores the token in sessionStorage for the browser session.
 - Admin token and worker token supplied separately through environment variables; example env file and runbook updated.
 - Environment template and secret-excluding .gitignore.
-- API tests and GitHub Actions CI workflow.
+- API tests and GitHub Actions CI workflow, including PostgreSQL-backed tests, shell syntax validation, Docker Compose configuration validation, and a private API + PostgreSQL container-stack smoke test with an HTTP health check.
 - Production service-auth hardening: admin and worker credentials must be at least 32 characters and distinct when production mode is enabled; constant-time comparisons retained; regression tests added and CI-verified in run #86.
 - MAL GALAXY DNA browser security baseline: CSP, anti-framing/content-type/referrer/permissions headers, no-store API responses, and production-mode API documentation disabling; regression tests added and CI-verified in run #86.
 - Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
@@ -41,7 +41,7 @@
 ## Verification status
 - GitHub Actions run #86 completed successfully for the latest worker-lease commit queried on this branch. The `control-plane` job passed dependency installation, Python compilation, and the complete pytest suite: **25 passed, 1 deprecation warning, 0 failures**.
 - The passing run #86 suite used SQLite and includes worker lease/heartbeat/reclaim and DNA provenance regression tests. Run #88 was associated with the pre-PostgreSQL workflow revision, so its PostgreSQL-only concurrency test was skipped. The corrected PostgreSQL 16-backed workflow is now executing as run #90; its result is pending. Neither CI run proves a production deployment.
-- Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed. The new bootstrap script and cloud-init configuration are repository assets, not evidence of a running server.
+- Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed. CI now executes a real Compose build/start/health-check/teardown workflow; that new step is committed but its run result has not yet been verified. The new bootstrap script and cloud-init configuration are repository assets, not evidence of a running server.
 
 ## Not yet operational
 - No MAL GALAXY production host/cluster has been provisioned. The new cloud-init and bootstrap assets are committed, but have not been executed against a real host.
@@ -55,7 +55,7 @@
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
 
 ## Next engineering sequence
-1. PostgreSQL 16 CI validation is now configured, including a concurrent two-worker/two-job claim regression test. GitHub Actions run #90 is in progress; confirm its result, then execute Compose stack smoke tests.
+1. Confirm the latest CI run, including PostgreSQL concurrency and the new Docker Compose end-to-end smoke test; fix any failures before provisioning production capacity.
 2. Implement user/org identity, RBAC and tenant isolation.
 3. Implement isolated BuildKit worker with per-job resource/network limits and cancellation.
 4. Connect private OCI registry and immutable image provenance.
