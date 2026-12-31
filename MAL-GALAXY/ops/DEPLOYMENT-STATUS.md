@@ -68,3 +68,10 @@
 - Added a dedicated GitHub Actions workflow for control-plane and DNA tests; the latest workflow revision provisions PostgreSQL 16 as a CI service and runs the suite against it.
 - Added `MAL-GALAXY/ops/RENDER-PROVISIONING.md` with provisioning and acceptance steps.
 - These are repository-side deployment preparations only. Render provisioning, billing approval, live startup, and internal connectivity are not yet verified. GitHub Actions CI is verified separately (run #86).
+
+
+## First-host infrastructure package
+- Added `MAL-GALAXY/infra/README.md`: first-host architecture, staging bring-up sequence, release gates, safety boundaries and Proxmox expansion path.
+- Added `MAL-GALAXY/infra/.env.example`: placeholder-only environment template; no real secrets committed.
+- Re-read both new files and the existing Compose file from `mal-galaxy/release-1` after commit.
+- This is a repository implementation milestone only. No VM, cloud account, DNS, public IP, reverse proxy, production runtime or build worker was provisioned. A real host and account-owner configuration are still required.
