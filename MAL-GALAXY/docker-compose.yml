@@ -20,8 +20,6 @@ services:
       context: ..
       dockerfile: MAL-GALAXY/Dockerfile
     restart: unless-stopped
-    env_file:
-      - .env.public
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       MAL_GALAXY_ADMIN_TOKEN: ${MAL_GALAXY_ADMIN_TOKEN:?Set admin token in .env}
