@@ -1,4 +1,5 @@
 import os
+import json
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test_mal_galaxy.db")
 os.environ["MAL_GALAXY_WORKER_TOKEN"] = "test-worker-token"
 os.environ["MAL_GALAXY_ADMIN_TOKEN"] = "test-admin-token"
@@ -261,4 +262,4 @@ def test_request_id_is_returned_and_bound_to_security_audit_event():
         event = session.query(main.SecurityAuditEvent).filter_by(
             action="application.created"
         ).one()
-        assert __import__("json").loads(event.details_json)["request_id"] == request_id
+        assert json.loads(event.details_json)["request_id"] == request_id
