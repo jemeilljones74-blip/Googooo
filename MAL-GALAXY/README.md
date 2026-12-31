@@ -1,20 +1,45 @@
-# MAL GALAXY — Release 1
+# MAL GALAXY — Release 0.2
 
 Owner: Jemeill Llamar Jones  
 Enterprise: MANSA AURUM LUMEN VENTURES, INC.
 
-MAL GALAXY is an independent application deployment platform. This repository branch is dedicated to MAL GALAXY and does not change LUMEN application code.
+MAL GALAXY is an independent application platform initiative. Its source, release branch, architecture and operations are separate from LUMEN.
 
-## Release 1 scope
-- Application registry and configuration
-- Deployment request and history records
-- Runtime selection (Python, Node.js, static, Docker)
-- Health and status dashboard
-- Deployment logs and lifecycle controls
-- Control-plane API
+## Implemented in this release
+- Persistent application registry using SQLAlchemy (SQLite for local development; PostgreSQL through DATABASE_URL).
+- Application registration/list/delete API and dashboard.
+- Deployment request queue and deployment history.
+- Authenticated worker claim/result endpoints using a shared worker token.
+- Immutable OCI image digest validation (sha256 digest format).
+- Deployment event history and queued/building/image_ready/build_failed/cancelled states.
+- Cancellation endpoint for queued/building jobs.
+- API test suite and CI test job.
 
-## Engineering truth
-The first release is a control-plane foundation. It does not yet build arbitrary repositories or execute containers. A production PaaS requires isolated build workers, an image registry, runtime orchestration, ingress/DNS/TLS, secret management, authentication/RBAC, quotas, observability, backups and security testing.
+## Run locally
+From the repository root:
 
-## Safety
-Never store deployment secrets in source code or ordinary application records. Never run untrusted builds on the control-plane host. Build jobs must execute in disposable isolated workers with resource limits and no privileged host access.
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r MAL-GALAXY/requirements.txt
+cd MAL-GALAXY/control-plane
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000. Health is at /health; API documentation is at /docs.
+
+## Hybrid infrastructure target
+- MAL-owned control plane and product code.
+- Dedicated compute nodes for isolated builds and application runtime.
+- MAL-controlled object storage/registry and PostgreSQL data services.
+- Optional owned physical servers added as capacity, not as a requirement for the first deployment.
+
+## Worker protocol
+Set MAL_GALAXY_WORKER_TOKEN to a long random secret in the control-plane environment. A trusted worker sends it in the X-Worker-Token header to POST /internal/worker/claim and POST /internal/worker/deployments/{id}/result.
+
+The current worker API is a queue contract, not a build executor. A worker must not be connected until it runs each build in a disposable, resource-limited, unprivileged sandbox. Never mount the host Docker socket into untrusted build jobs. Do not put tokens or application secrets in Git.
+
+## Current verified scope and outstanding production gates
+This release implements control-plane records and the authenticated build-queue protocol. It does not yet build source repositories, publish images, launch live containers, provision databases, route custom domains, issue TLS certificates, or provide production user authentication/tenant isolation. The dashboard/API is a development foundation and must not be exposed publicly until authentication, authorization, rate limiting, CSRF/CORS policy, secret management and security review are complete.
+
+Next platform milestones: sandboxed BuildKit workers; OCI registry; runtime scheduler (Kubernetes or Nomad); ingress/DNS/TLS; user/org RBAC; vault-backed environment secrets; log/metrics pipeline; persistent volumes and database provisioning; backups/restore; usage metering and capacity controls.
