@@ -43,6 +43,23 @@ def create_application():
     return response.json()
 
 
+def test_readiness_probe_confirms_database_connectivity():
+    response = client.get("/ready")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready"
+    assert response.json()["database"] == "reachable"
+
+
+def test_readiness_probe_fails_when_database_is_unavailable(monkeypatch):
+    def unavailable():
+        raise main.SQLAlchemyError("database unavailable")
+
+    monkeypatch.setattr(main.engine, "connect", unavailable)
+    response = client.get("/ready")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "MAL GALAXY database is not ready"
+
+
 def test_register_application_and_queue_deployment():
     application = create_application()
     queued = client.post(f"/api/apps/{application['id']}/deploy")
