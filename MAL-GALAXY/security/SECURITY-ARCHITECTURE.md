@@ -100,3 +100,10 @@ These controls are code-level foundations. They do not establish that a producti
 6. Connect private registry, runtime admission, secrets manager, monitoring, and tested recovery.
 
 Do not mark any gate complete based only on this document. Each gate requires code, automated tests, operational configuration, and recorded verification evidence.
+
+
+## Implemented audit-ledger increment
+
+The control plane now writes structured security-audit records for privileged application creation, application deletion, deployment queueing, and deployment cancellation. Records include the service-token actor label, action, resource type/ID, bounded metadata, timestamp, and a SHA-256 event digest. Regression coverage checks the expected events and digest format.
+
+Limitations: the actor is a shared service-token identity, not an individual human. The digest is not a tamper-proof chain or independent immutable storage; a database administrator could rewrite records and recompute hashes. Production acceptance still requires per-user/workload identities, external append-only/WORM or independently permissioned audit export, integrity anchoring, access monitoring, and retention controls. Do not describe this ledger as immutable.
