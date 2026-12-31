@@ -37,7 +37,7 @@
 
 ## Verification status
 - GitHub Actions run #86 completed successfully for the latest worker-lease commit queried on this branch. The `control-plane` job passed dependency installation, Python compilation, and the complete pytest suite: **25 passed, 1 deprecation warning, 0 failures**.
-- The passing run #86 suite used SQLite and includes worker lease/heartbeat/reclaim and DNA provenance regression tests. A new PostgreSQL 16-backed CI run (#88) now exercises actual PostgreSQL row-lock semantics and concurrent worker claims; its result is pending. Neither CI run proves a production deployment.
+- The passing run #86 suite used SQLite and includes worker lease/heartbeat/reclaim and DNA provenance regression tests. Run #88 was associated with the pre-PostgreSQL workflow revision, so its PostgreSQL-only concurrency test was skipped. The corrected PostgreSQL 16-backed workflow is now executing as run #90; its result is pending. Neither CI run proves a production deployment.
 - Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed.
 
 ## Not yet operational
@@ -52,7 +52,7 @@
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
 
 ## Next engineering sequence
-1. PostgreSQL 16 CI validation is now configured, including a concurrent two-worker/two-job claim regression test. GitHub Actions run #88 is in progress; confirm its result, then execute Compose stack smoke tests.
+1. PostgreSQL 16 CI validation is now configured, including a concurrent two-worker/two-job claim regression test. GitHub Actions run #90 is in progress; confirm its result, then execute Compose stack smoke tests.
 2. Implement user/org identity, RBAC and tenant isolation.
 3. Implement isolated BuildKit worker with per-job resource/network limits and cancellation.
 4. Connect private OCI registry and immutable image provenance.
