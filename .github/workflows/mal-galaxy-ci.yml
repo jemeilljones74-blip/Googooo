@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
 jobs:
-  syntax:
+  control-plane:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,4 +13,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r MAL-GALAXY/requirements.txt
-      - run: cd MAL-GALAXY/control-plane && python -m compileall -q main.py
+      - name: Compile control plane
+        run: cd MAL-GALAXY/control-plane && python -m compileall -q main.py test_main.py
+      - name: Run API and queue tests
+        working-directory: MAL-GALAXY/control-plane
+        run: pytest -q
