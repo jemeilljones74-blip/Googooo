@@ -20,11 +20,12 @@ services:
       context: ..
       dockerfile: MAL-GALAXY/Dockerfile
     restart: unless-stopped
+    env_file:
+      - .env.public
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       MAL_GALAXY_ADMIN_TOKEN: ${MAL_GALAXY_ADMIN_TOKEN:?Set admin token in .env}
       MAL_GALAXY_WORKER_TOKEN: ${MAL_GALAXY_WORKER_TOKEN:?Set worker token in .env}
-      MAL_GALAXY_DNA_PUBLIC_KEY: ${MAL_GALAXY_DNA_PUBLIC_KEY:?Set DNA public key in .env.public}
       PORT: 8000
     depends_on:
       db:
