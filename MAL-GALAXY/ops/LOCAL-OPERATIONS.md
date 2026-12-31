@@ -2,10 +2,10 @@
 
 ## Start the control plane and PostgreSQL
 1. Copy .env.example to .env in this directory.
-2. Replace both example passwords/tokens with long random values. Keep .env out of Git.
+2. Replace the database password, admin token and worker token with distinct long random values. Keep .env out of Git.
 3. From this directory run: docker compose up --build -d
 4. Check: docker compose ps
-5. Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs
+5. Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs. Enter the MAL_GALAXY_ADMIN_TOKEN in the dashboard to use the protected API.
 6. Health check: curl http://127.0.0.1:8000/health
 7. Stop: docker compose down. Preserve data with the named volume; use docker compose down -v only when intentionally deleting the local database.
 
