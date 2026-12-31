@@ -223,6 +223,15 @@ def report_build_result(deployment_id: int, result: WorkerResult):
         return deployment_out(d)
 
 
+@app.get("/internal/worker/deployments/{deployment_id}", dependencies=[Depends(require_worker)])
+def worker_deployment_status(deployment_id: int):
+    with Session(engine) as s:
+        d = s.get(Deployment, deployment_id)
+        if not d:
+            raise HTTPException(404, "Deployment not found")
+        return {"id": d.id, "status": d.status, "cancelled": d.status == "cancelled"}
+
+
 @app.post("/api/deployments/{deployment_id}/cancel")
 def cancel_deployment(deployment_id: int):
     with Session(engine) as s:
