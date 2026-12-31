@@ -9,7 +9,7 @@
 ## Implemented in repository
 - Structured security audit ledger records privileged application creation/deletion and deployment queue/cancellation operations; records include actor label, action, resource, metadata, timestamp and SHA-256 event digest. Regression tests added. This is not immutable storage; external independently permissioned audit anchoring remains outstanding.
 - Server-generated `X-Request-ID` values are returned on HTTP responses and bound into privileged security-audit metadata, enabling request-to-event correlation without recording authorization headers or request bodies. Regression test committed; CI pending.
-- Admin and worker credentials are explicitly tested as non-interchangeable: admin credentials are rejected by internal worker endpoints, and worker credentials are rejected by administrative API endpoints. The new regression test is committed; CI execution remains pending.
+- Admin and worker credentials are explicitly tested as non-interchangeable: admin credentials are rejected by internal worker endpoints, and worker credentials are rejected by administrative API endpoints. The regression test is committed and passed in GitHub Actions run #86.
 - FastAPI control-plane API and browser dashboard.
 - Application registry and deployment queue/history.
 - Authenticated worker claim/result contract, OCI digest validation, event history, cancellation and worker cancellation polling.
@@ -22,21 +22,22 @@
 - Admin token and worker token supplied separately through environment variables; example env file and runbook updated.
 - Environment template and secret-excluding .gitignore.
 - API tests and GitHub Actions CI workflow.
-- Production service-auth hardening: admin and worker credentials must be at least 32 characters and distinct when production mode is enabled; constant-time comparisons retained; regression tests added (CI pending).\n- MAL GALAXY DNA browser security baseline: CSP, anti-framing/content-type/referrer/permissions headers, no-store API responses, and production-mode API documentation disabling; regression tests added (CI pending).\n- Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
+- Production service-auth hardening: admin and worker credentials must be at least 32 characters and distinct when production mode is enabled; constant-time comparisons retained; regression tests added and CI-verified in run #86.
+- MAL GALAXY DNA browser security baseline: CSP, anti-framing/content-type/referrer/permissions headers, no-store API responses, and production-mode API documentation disabling; regression tests added (CI pending).
+- Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
 - Deployment admission now requires a valid trusted Ed25519 manifest; it binds application identity, registered repository, requested commit (when supplied), runtime and the exact immutable image digest. Verified signed manifests are persisted in a dedicated release-attestation table with manifest hash and key ID.
 - CI compile step includes the new DNA module and tests; pytest discovers both control-plane and DNA test suites.
 - Local operations and hybrid production runbook.
 
 ## Additional worker-lease implementation
 
-- Worker queue reliability improvement (repository implementation; CI pending): deployments now receive a 120-second lease with a one-time random claim token; only the matching token can heartbeat or report a result; the stored token is SHA-256 hashed; heartbeats renew the lease; expired or legacy lease-less building jobs can be reclaimed; each claim increments an attempt counter; lease metadata is cleared after terminal build results.
+- Worker queue reliability improvement (implemented and CI-verified in GitHub Actions run #86): deployments now receive a 120-second lease with a one-time random claim token; only the matching token can heartbeat or report a result; the stored token is SHA-256 hashed; heartbeats renew the lease; expired or legacy lease-less building jobs can be reclaimed; each claim increments an attempt counter; lease metadata is cleared after terminal build results.
 - Added idempotent startup migration for existing deployment tables to add lease metadata columns. PostgreSQL is the required production queue database; SQLite is for development/tests and does not provide equivalent concurrent SKIP LOCKED worker semantics.
 - Added regression tests for heartbeat, missing lease-token rejection, expired-lease reclaim, and stale-worker token rejection. These tests are committed but not claimed passed until the dedicated GitHub Actions workflow reports success.
 
 ## Verification status
-- Latest security-audit ledger changes are committed; CI result is pending and no test pass is claimed.
-- Earlier CI run #5 passed compile and API/queue tests.
-- Additional worker polling, local-stack, admin-authentication, DNA provenance and DNA-test changes were committed after the earlier successful run. A fresh CI result for the latest DNA commit is not yet returned; do not treat the new suite as passed until GitHub Actions reports success.
+- GitHub Actions run #86 completed successfully for the latest worker-lease commit queried on this branch. The `control-plane` job passed dependency installation, Python compilation, and the complete pytest suite: **25 passed, 1 deprecation warning, 0 failures**.
+- The passing suite includes the worker lease/heartbeat/reclaim and DNA provenance regression tests. This is CI evidence using the workflow's SQLite test database; it does not prove PostgreSQL concurrent-claim behavior or a production deployment.
 - Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed.
 
 ## Not yet operational
@@ -44,7 +45,8 @@
 - No isolated BuildKit executor or OCI registry is connected; the worker contract is specified but no code-executing worker is deployed.
 - No live application scheduler/runtime, ingress, custom domains or TLS automation.
 - Admin and worker APIs still use shared service tokens rather than end-user identity, MFA, organization RBAC or tenant isolation. Production mode now rejects weak or reused service tokens. Browser security headers are a baseline only; no WAF, rate limiting, KMS, centralized security monitoring or incident-response system is connected.
-- GALAXY DNA cybersecurity is not yet a complete production security system. The current implemented protections cover release provenance and baseline browser response headers only.\n- GALAXY DNA is now enforced at worker-result/deployment admission and signed manifests are persisted for audit. It is not yet wired to a real isolated builder or private OCI registry, and no production signing keys are provisioned.
+- GALAXY DNA cybersecurity is not yet a complete production security system. The current implemented protections cover release provenance and baseline browser response headers only.
+- GALAXY DNA is now enforced at worker-result/deployment admission and signed manifests are persisted for audit. It is not yet wired to a real isolated builder or private OCI registry, and no production signing keys are provisioned.
 - No managed database provisioning, object storage, persistent application volumes, tested backup/restore, metrics/logging pipeline or metering.
 - The worker API is a queue contract, not a source-code builder. Keep the control plane private until authentication and security gates pass.
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
@@ -65,4 +67,4 @@
 - Added PostgreSQL URL normalization for the psycopg 3 driver included in the application dependencies.
 - Added a dedicated GitHub Actions workflow for control-plane and DNA tests.
 - Added `MAL-GALAXY/ops/RENDER-PROVISIONING.md` with provisioning and acceptance steps.
-- These are repository-side deployment preparations only. Render provisioning, billing approval, live startup, internal connectivity, and a successful CI run are not yet verified.
+- These are repository-side deployment preparations only. Render provisioning, billing approval, live startup, and internal connectivity are not yet verified. GitHub Actions CI is verified separately (run #86).
