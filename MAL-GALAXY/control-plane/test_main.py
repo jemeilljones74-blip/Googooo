@@ -59,14 +59,63 @@ def test_worker_authentication_and_build_result():
     assert claimed.status_code == 200
     assert claimed.json()["job"]["id"] == deployment["id"]
     digest = "sha256:" + "a" * 64
+    key = Ed25519PrivateKey.generate()
+    private = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+    private_b64 = base64.b64encode(private).decode("ascii")
+    os.environ["MAL_GALAXY_DNA_PUBLIC_KEY"] = public_key_b64(private_b64)
+    manifest = build_release_manifest(
+        application_id=str(application["id"]), application_name=application["name"],
+        source_repository=application["repository"], source_commit="c" * 40,
+        runtime=application["runtime"], builder="test-builder",
+        artifacts=[{"name": "image", "sha256": digest.removeprefix("sha256:"), "size_bytes": 100}],
+        created_at="2026-12-30T12:00:00Z",
+    )
+    signed = sign_manifest(manifest, private_b64)
     completed = client.post(
         f"/internal/worker/deployments/{deployment['id']}/result",
         headers=headers,
-        json={"status": "image_ready", "image_digest": digest},
+        json={"status": "image_ready", "image_digest": digest, "manifest": signed},
     )
     assert completed.status_code == 200
     assert completed.json()["status"] == "image_ready"
     assert completed.json()["image_digest"] == digest
+    with main.Session(main.engine) as session:
+        attestation = session.query(main.ReleaseAttestation).filter_by(deployment_id=deployment["id"]).one()
+        assert attestation.manifest_sha256
+        assert attestation.key_id == signed["signature"]["key_id"]
+
+
+def test_worker_rejects_missing_or_mismatched_release_dna():
+    application = create_application()
+    deployment = client.post(f"/api/apps/{application['id']}/deploy").json()
+    headers = {"X-Worker-Token": "test-worker-token"}
+    client.post("/internal/worker/claim", headers=headers)
+    digest = "sha256:" + "d" * 64
+    missing = client.post(
+        f"/internal/worker/deployments/{deployment['id']}/result",
+        headers=headers,
+        json={"status": "image_ready", "image_digest": digest},
+    )
+    assert missing.status_code == 422
+    key = Ed25519PrivateKey.generate()
+    private = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+    private_b64 = base64.b64encode(private).decode("ascii")
+    os.environ["MAL_GALAXY_DNA_PUBLIC_KEY"] = public_key_b64(private_b64)
+    manifest = build_release_manifest(
+        application_id=str(application["id"]), application_name=application["name"],
+        source_repository="https://github.com/attacker/other-app", source_commit="e" * 40,
+        runtime=application["runtime"], builder="test-builder",
+        artifacts=[{"name": "image", "sha256": digest.removeprefix("sha256:"), "size_bytes": 100}],
+    )
+    signed = sign_manifest(manifest, private_b64)
+    mismatch = client.post(
+        f"/internal/worker/deployments/{deployment['id']}/result",
+        headers=headers,
+        json={"status": "image_ready", "image_digest": digest, "manifest": signed},
+    )
+    assert mismatch.status_code == 422
+    with main.Session(main.engine) as session:
+        assert session.query(main.ReleaseAttestation).filter_by(deployment_id=deployment["id"]).count() == 0
 
 
 def test_worker_rejects_invalid_image_digest():
