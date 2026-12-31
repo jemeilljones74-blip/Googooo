@@ -19,7 +19,7 @@
 - Admin token and worker token supplied separately through environment variables; example env file and runbook updated.
 - Environment template and secret-excluding .gitignore.
 - API tests and GitHub Actions CI workflow.
-- Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
+- MAL GALAXY DNA browser security baseline: CSP, anti-framing/content-type/referrer/permissions headers, no-store API responses, and production-mode API documentation disabling; regression tests added (CI pending).\n- Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
 - Deployment admission now requires a valid trusted Ed25519 manifest; it binds application identity, registered repository, requested commit (when supplied), runtime and the exact immutable image digest. Verified signed manifests are persisted in a dedicated release-attestation table with manifest hash and key ID.
 - CI compile step includes the new DNA module and tests; pytest discovers both control-plane and DNA test suites.
 - Local operations and hybrid production runbook.
@@ -33,8 +33,8 @@
 - No MAL GALAXY production host/cluster has been provisioned.
 - No isolated BuildKit executor or OCI registry is connected; the worker contract is specified but no code-executing worker is deployed.
 - No live application scheduler/runtime, ingress, custom domains or TLS automation.
-- Admin authentication is currently a single shared token, not end-user identity, organization RBAC, tenant isolation or a production secret manager.
-- GALAXY DNA is now enforced at worker-result/deployment admission and signed manifests are persisted for audit. It is not yet wired to a real isolated builder or private OCI registry, and no production signing keys are provisioned.
+- Admin authentication is currently a single shared token, not end-user identity, MFA, organization RBAC or tenant isolation. Browser security headers are a baseline only; no WAF, rate limiting, KMS, centralized security monitoring or incident-response system is connected.
+- GALAXY DNA cybersecurity is not yet a complete production security system. The current implemented protections cover release provenance and baseline browser response headers only.\n- GALAXY DNA is now enforced at worker-result/deployment admission and signed manifests are persisted for audit. It is not yet wired to a real isolated builder or private OCI registry, and no production signing keys are provisioned.
 - No managed database provisioning, object storage, persistent application volumes, tested backup/restore, metrics/logging pipeline or metering.
 - The worker API is a queue contract, not a source-code builder. Keep the control plane private until authentication and security gates pass.
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
