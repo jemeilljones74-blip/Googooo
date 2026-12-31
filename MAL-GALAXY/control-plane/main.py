@@ -11,7 +11,8 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, HttpUrl
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, create_engine, select
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, create_engine, select, text as sql_text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from galaxy_dna import canonical_json, sha256_hex, verify_manifest
@@ -220,7 +221,24 @@ def require_worker(x_worker_token: str = Header(default="")):
 
 @app.get("/health")
 def health():
+    """Liveness probe: confirms the web process can answer requests."""
     return {"status": "ok", "service": "MAL GALAXY", "mode": "control-plane-with-worker-queue"}
+
+
+@app.get("/ready")
+def readiness():
+    """Readiness probe: confirms the configured database can serve control-plane traffic."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(sql_text("SELECT 1"))
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "MAL GALAXY database is not ready") from exc
+    return {
+        "status": "ready",
+        "service": "MAL GALAXY",
+        "database": "reachable",
+        "mode": "production" if _production_mode else "development",
+    }
 
 
 @app.post("/api/dna/verify", dependencies=[Depends(require_admin)])
@@ -245,7 +263,7 @@ def verify_release_dna(data: DNAVerifyInput):
 def platform_info():
     return {
         "name": "MAL GALAXY",
-        "release": "0.3.0",
+        "release": "0.4.0",
         "infrastructure": "hybrid",
         "control_plane": "available",
         "admin_authentication": "required",
