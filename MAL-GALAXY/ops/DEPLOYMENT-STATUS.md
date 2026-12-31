@@ -106,3 +106,13 @@
 - New files: `MAL-GALAXY/registry/config.yml`, `MAL-GALAXY/registry/README.md`.
 - Compose, CI, and ignore updates are committed. The registry integration test result is pending the new CI run; no registry service is claimed running outside CI.
 - This is a single-node development/staging registry, not yet a production multi-tenant registry. TLS, per-tenant authorization, automated credential rotation, and managed secret storage remain release gates.
+
+## Verified CI run #128 — 2026-12-31
+
+- Workflow run ID: `52987057078`
+- Commit tested: `838467f5bec524ac4d14d1b446bb65d9cdd2c24b`
+- Overall job conclusion: **success**.
+- All 10 substantive steps completed successfully, including dependency install, shell syntax checks for host and registry bootstrap, Python compilation, control-plane and GALAXY DNA tests, Compose config validation, private PostgreSQL/API stack smoke test, and container cleanup.
+- Evidence: https://github.com/jemeilljones74-blip/Googooo/actions/runs/52987057078
+- This is CI evidence only. It does not prove a persistent production deployment or the existence of an isolated build executor, multi-tenant identity, runtime scheduler, public gateway, custom domain, or live application.
+- Next gate remains implementation and adversarial testing of the disposable rootless build executor, followed by private registry integration and runtime admission. Keep public ingress disabled until user identity, tenant isolation, and runtime isolation are independently tested.
