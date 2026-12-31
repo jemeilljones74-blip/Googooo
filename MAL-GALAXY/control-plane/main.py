@@ -427,9 +427,10 @@ def cancel_deployment(deployment_id: int):
             raise HTTPException(404, "Deployment not found")
         if d.status not in ("queued", "building"):
             raise HTTPException(409, f"Cannot cancel deployment in state {d.status}")
+        previous_status = d.status
         d.status = "cancelled"
         d.updated_at = now()
-        add_security_audit(s, "deployment.cancelled", "deployment", d.id, {"previous_status": d.status})
+        add_security_audit(s, "deployment.cancelled", "deployment", d.id, {"previous_status": previous_status})
         add_event(s, d.id, "cancelled", "Deployment cancelled in the control plane. A worker already running must honor cancellation polling.")
         s.commit()
         s.refresh(d)
