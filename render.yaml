@@ -31,6 +31,7 @@ projects:
                 fromDatabase:
                   name: mal-galaxy-postgres
                   property: connectionString
+        databases:
           - name: mal-galaxy-postgres
             databaseName: mal_galaxy
             user: mal_galaxy
