@@ -86,3 +86,12 @@
 - This is an architecture and security contract, not a claim that those services are implemented or provisioned.
 - Current blockers remain: PostgreSQL concurrency and Compose CI acceptance; provisioned compute; production identity and tenancy; isolated build and registry; runtime scheduler; gateway/domain/TLS; operational recovery and independent security review.
 - Public ingress remains intentionally disabled until all mandatory security and operational gates pass.
+
+## Latest CI verification — 2026-12-31 (supersedes earlier pending CI notes)
+
+- GitHub Actions run **#107** (run ID `52957950180`) completed with overall job conclusion **success**.
+- Verified steps: dependency installation; infrastructure bootstrap shell syntax; control-plane compilation; control-plane and GALAXY DNA tests; Docker Compose configuration validation; private API + PostgreSQL stack build/start and HTTP health smoke test.
+- Cleanup completed successfully, including stopping the Compose containers.
+- Workflow run: https://github.com/jemeilljones74-blip/Googooo/actions/runs/52957950180
+- This verifies the CI environment and the tested private stack only. It does not verify a separately provisioned production host, isolated source-code builder, private OCI registry, runtime scheduler, public gateway, custom domain, TLS, or live customer application.
+- Next implementation focus: turn the currently documented isolated-builder contract into a separately deployed rootless build executor. Do not execute untrusted repository source in the control-plane container or on a privileged host worker.
