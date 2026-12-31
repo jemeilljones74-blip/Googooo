@@ -7,6 +7,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 import main
+from galaxy_dna import build_release_manifest, public_key_b64, sha256_hex, sign_manifest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives import serialization
+import base64
 
 
 client = TestClient(main.app, headers={"X-Admin-Token": "test-admin-token"})
@@ -102,3 +106,24 @@ def test_admin_api_requires_token():
     unauthenticated = TestClient(main.app)
     response = unauthenticated.get("/api/apps")
     assert response.status_code == 401
+
+
+def test_admin_can_verify_galaxy_dna_release_manifest():
+    key = Ed25519PrivateKey.generate()
+    private = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+    private_b64 = base64.b64encode(private).decode("ascii")
+    os.environ["MAL_GALAXY_DNA_PUBLIC_KEY"] = public_key_b64(private_b64)
+    manifest = build_release_manifest(
+        application_id="app-1", application_name="demo",
+        source_repository="https://github.com/example/demo", source_commit="a" * 40,
+        runtime="python", builder="test-builder",
+        artifacts=[{"name": "image", "sha256": sha256_hex(b"image"), "size_bytes": 5}],
+        created_at="2026-12-30T12:00:00Z",
+    )
+    signed = sign_manifest(manifest, private_b64)
+    response = client.post("/api/dna/verify", json={"manifest": signed})
+    assert response.status_code == 200
+    assert response.json()["verified"] is True
+    signed["source"]["commit"] = "b" * 40
+    tampered = client.post("/api/dna/verify", json={"manifest": signed})
+    assert tampered.status_code == 422
