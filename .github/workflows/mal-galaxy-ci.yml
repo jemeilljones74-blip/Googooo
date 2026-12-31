@@ -52,7 +52,7 @@ jobs:
         run: bash -n MAL-GALAXY/registry/bootstrap-registry.sh
       - name: Compile control-plane modules
         working-directory: MAL-GALAXY/control-plane
-        run: python -m compileall -q main.py test_main.py galaxy_dna.py test_galaxy_dna.py
+        run: python -m compileall -q main.py test_main.py galaxy_dna.py test_galaxy_dna.py galaxy_signer.py
       - name: Run control-plane and DNA tests
         working-directory: MAL-GALAXY/control-plane
         env:
@@ -76,6 +76,7 @@ jobs:
           db_password="$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)"
           sed -i "s|^DATABASE_URL=.*|DATABASE_URL=postgresql+psycopg://mal_galaxy:${db_password}@db:5432/mal_galaxy|" .env
           chmod 600 .env
+          python infra/generate-dna-signing-keys.py
           docker compose config --quiet
           install -d -m 0700 registry/auth
           registry_password="$(openssl rand -hex 32)"
