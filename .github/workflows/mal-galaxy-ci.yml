@@ -14,7 +14,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r MAL-GALAXY/requirements.txt
       - name: Compile control plane
-        run: cd MAL-GALAXY/control-plane && python -m compileall -q main.py test_main.py
+        run: cd MAL-GALAXY/control-plane && python -m compileall -q main.py test_main.py galaxy_dna.py test_galaxy_dna.py
       - name: Run API and queue tests
         working-directory: MAL-GALAXY/control-plane
         run: pytest -q
