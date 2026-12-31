@@ -1,26 +1,42 @@
 name: MAL GALAXY CI
+
 on:
   push:
-    branches: [mal-galaxy/release-1]
+    branches:
+      - mal-galaxy/release-1
+    paths:
+      - "MAL-GALAXY/**"
+      - "render.yaml"
+      - ".github/workflows/mal-galaxy-ci.yml"
   pull_request:
-    branches: [main]
+    paths:
+      - "MAL-GALAXY/**"
+      - "render.yaml"
+      - ".github/workflows/mal-galaxy-ci.yml"
+
+permissions:
+  contents: read
+
 jobs:
   control-plane:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r MAL-GALAXY/requirements.txt
-      - name: Compile control plane
-        run: cd MAL-GALAXY/control-plane && python -m compileall -q main.py test_main.py galaxy_dna.py test_galaxy_dna.py
-      - name: Run API and queue tests
+          cache: pip
+          cache-dependency-path: MAL-GALAXY/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r MAL-GALAXY/requirements.txt
+      - name: Compile control-plane modules
         working-directory: MAL-GALAXY/control-plane
-        run: pytest -q
-
-
-
-
-
-
+        run: python -m compileall -q main.py test_main.py galaxy_dna.py test_galaxy_dna.py
+      - name: Run control-plane and DNA tests
+        working-directory: MAL-GALAXY/control-plane
+        env:
+          MAL_GALAXY_ENV: test
+        run: python -m pytest -q
