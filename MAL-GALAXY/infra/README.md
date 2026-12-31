@@ -16,10 +16,17 @@ Use a single Linux host for the first controlled deployment. Keep the platform p
 
 For virtualization owned by MAL, Proxmox VE is a possible later host layer. It supports KVM virtual machines, LXC containers, clustering, networking and multiple storage backends. Do not install a bare-metal hypervisor on a computer containing data you need: its installer repartitions selected disks.
 
+## Automated host baseline and bootstrap
+
+- For a new Ubuntu 24.04 VM, provide `cloud-init/ubuntu-24.04.yaml` as the instance's user-data. It installs Docker, Compose, UFW, Fail2ban and unattended security updates; SSH is key-only and inbound traffic is denied except SSH.
+- On an existing Ubuntu 24.04 host, review and apply the cloud-init settings manually rather than blindly overwriting SSH or firewall policy.
+- After cloning the repository, run `sudo bash MAL-GALAXY/infra/bootstrap-single-node.sh`. It creates a protected `.env` with unique cryptographically random database, admin and worker secrets, then starts the private Compose stack. It refuses to overwrite an existing `.env`.
+- The bootstrap prints the admin token once. Save it in a password manager immediately. It does not configure public ingress or DNS.
+
 ## Local / staging bring-up
 
 1. Provision a Linux VM with the resources above.
-2. Install Docker Engine and the Compose plugin using the operating system's official instructions.
+2. Install Docker Engine and the Compose plugin using the operating system's official instructions, or use the cloud-init profile for a fresh Ubuntu 24.04 host.
 3. Clone this repository and check out `mal-galaxy/release-1`.
 4. Copy `MAL-GALAXY/infra/.env.example` to `MAL-GALAXY/.env`; generate unique random secrets for every required variable. Never commit `.env`.
 5. From the repository root, run:
