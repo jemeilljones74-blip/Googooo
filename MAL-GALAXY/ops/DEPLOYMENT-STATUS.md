@@ -18,6 +18,7 @@
 - Environment template and secret-excluding .gitignore.
 - API tests and GitHub Actions CI workflow.
 - Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
+- Deployment admission now requires a valid trusted Ed25519 manifest; it binds application identity, registered repository, requested commit (when supplied), runtime and the exact immutable image digest. Verified signed manifests are persisted in a dedicated release-attestation table with manifest hash and key ID.
 - CI compile step includes the new DNA module and tests; pytest discovers both control-plane and DNA test suites.
 - Local operations and hybrid production runbook.
 
@@ -31,7 +32,7 @@
 - No isolated BuildKit executor or OCI registry is connected.
 - No live application scheduler/runtime, ingress, custom domains or TLS automation.
 - Admin authentication is currently a single shared token, not end-user identity, organization RBAC, tenant isolation or a production secret manager.
-- GALAXY DNA is a standalone library only; it is not yet wired into the build worker, image registry, deployment admission or runtime audit flow. No production signing keys are provisioned.
+- GALAXY DNA is now enforced at worker-result/deployment admission and signed manifests are persisted for audit. It is not yet wired to a real isolated builder or private OCI registry, and no production signing keys are provisioned.
 - No managed database provisioning, object storage, persistent application volumes, tested backup/restore, metrics/logging pipeline or metering.
 - The worker API is a queue contract, not a source-code builder. Keep the control plane private until authentication and security gates pass.
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
