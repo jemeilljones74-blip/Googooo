@@ -36,8 +36,21 @@ services:
       timeout: 5s
       retries: 5
     networks: [control]
+  registry:
+    image: registry:2.8
+    profiles: ["registry"]
+    restart: unless-stopped
+    command: ["/etc/docker/registry/config.yml"]
+    volumes:
+      - ./registry/config.yml:/etc/docker/registry/config.yml:ro
+      - ./registry/auth:/run/registry-auth:ro
+      - mal_galaxy_registry:/var/lib/registry
+    ports:
+      - "127.0.0.1:5000:5000"
+    networks: [control]
 networks:
   control:
     driver: bridge
 volumes:
   mal_galaxy_pgdata:
+  mal_galaxy_registry:
