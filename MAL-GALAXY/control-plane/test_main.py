@@ -85,6 +85,9 @@ def test_cancel_queued_deployment():
     assert cancelled.json()["status"] == "cancelled"
     events = client.get(f"/api/deployments/{deployment['id']}/events").json()
     assert [event["type"] for event in events] == ["queued", "cancelled"]
+    worker_status = client.get(f"/internal/worker/deployments/{deployment['id']}", headers={"X-Worker-Token": "test-worker-token"})
+    assert worker_status.status_code == 200
+    assert worker_status.json()["cancelled"] is True
 
 
 def test_repository_must_be_supported_https_url():
