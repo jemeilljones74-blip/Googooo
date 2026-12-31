@@ -13,6 +13,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 import base64
 import pytest
+from concurrent.futures import ThreadPoolExecutor
 
 
 client = TestClient(main.app, headers={"X-Admin-Token": "test-admin-token"})
@@ -332,3 +333,28 @@ def test_request_id_is_returned_and_bound_to_security_audit_event():
             action="application.created"
         ).one()
         assert json.loads(event.details_json)["request_id"] == request_id
+
+
+
+@pytest.mark.skipif(main.engine.dialect.name != "postgresql", reason="PostgreSQL row-lock semantics required")
+def test_postgres_concurrent_workers_claim_distinct_jobs():
+    application = create_application()
+    first = client.post(f"/api/apps/{application['id']}/deploy").json()
+    second = client.post(f"/api/apps/{application['id']}/deploy").json()
+    assert first["id"] != second["id"]
+
+    def claim_once():
+        worker_client = TestClient(
+            main.app, headers={"X-Worker-Token": "test-worker-token"}
+        )
+        response = worker_client.post("/internal/worker/claim")
+        assert response.status_code == 200
+        return response.json()["job"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(claim_once) for _ in range(2)]
+        claimed = [future.result(timeout=15) for future in futures]
+
+    claimed_ids = {job["id"] for job in claimed if job is not None}
+    assert claimed_ids == {first["id"], second["id"]}
+    assert all(job["attempt_count"] == 1 for job in claimed)
