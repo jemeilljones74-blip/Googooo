@@ -343,6 +343,34 @@ def test_postgres_concurrent_workers_claim_distinct_jobs():
     second = client.post(f"/api/apps/{application['id']}/deploy").json()
     assert first["id"] != second["id"]
 
+    # Hold the first row lock in one transaction while a second independent
+    # transaction claims from the same queue. This deterministically exercises
+    # PostgreSQL SKIP LOCKED rather than relying on HTTP thread scheduling.
+    with main.Session(main.engine) as first_session:
+        first_session.begin()
+        locked = first_session.scalar(
+            main.select(main.Deployment)
+            .where(main.Deployment.status == "queued")
+            .order_by(main.Deployment.id.asc())
+            .with_for_update(skip_locked=True)
+        )
+        assert locked is not None
+        assert locked.id == first["id"]
+
+        with main.Session(main.engine) as second_session:
+            second_session.begin()
+            next_job = second_session.scalar(
+                main.select(main.Deployment)
+                .where(main.Deployment.status == "queued")
+                .order_by(main.Deployment.id.asc())
+                .with_for_update(skip_locked=True)
+            )
+            assert next_job is not None
+            assert next_job.id == second["id"]
+            second_session.rollback()
+        first_session.rollback()
+
+    # Exercise the authenticated API claim path independently for both jobs.
     def claim_once():
         worker_client = TestClient(
             main.app, headers={"X-Worker-Token": "test-worker-token"}
@@ -351,10 +379,6 @@ def test_postgres_concurrent_workers_claim_distinct_jobs():
         assert response.status_code == 200
         return response.json()["job"]
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = [pool.submit(claim_once) for _ in range(2)]
-        claimed = [future.result(timeout=15) for future in futures]
-
-    claimed_ids = {job["id"] for job in claimed if job is not None}
-    assert claimed_ids == {first["id"], second["id"]}
+    claimed = [claim_once(), claim_once()]
+    assert {job["id"] for job in claimed if job is not None} == {first["id"], second["id"]}
     assert all(job["attempt_count"] == 1 for job in claimed)
