@@ -21,6 +21,20 @@ jobs:
   control-plane:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mal_galaxy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mal_galaxy_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -39,4 +53,5 @@ jobs:
         working-directory: MAL-GALAXY/control-plane
         env:
           MAL_GALAXY_ENV: test
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/mal_galaxy_test
         run: python -m pytest -q
