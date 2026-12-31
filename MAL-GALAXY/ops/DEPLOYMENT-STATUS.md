@@ -10,6 +10,8 @@
 - FastAPI control-plane API and browser dashboard.
 - Application registry and deployment queue/history.
 - Authenticated worker claim/result contract, OCI digest validation, event history, cancellation and worker cancellation polling.
+- Worker claim now includes registered application build metadata (repository, branch, runtime, requested commit) and explicit immutable-image/DNA requirements.
+- Secure isolated build-worker contract documented, including rootless ephemeral execution, resource/network limits, short-lived credentials, independent signing service, scan gates and cancellation cleanup.
 - SQLAlchemy persistence with SQLite development default and PostgreSQL support.
 - Docker image definition.
 - Local Docker Compose stack for API + PostgreSQL, persistent database volume, health checks and loopback-only API port.
@@ -29,7 +31,7 @@
 
 ## Not yet operational
 - No MAL GALAXY production host/cluster has been provisioned.
-- No isolated BuildKit executor or OCI registry is connected.
+- No isolated BuildKit executor or OCI registry is connected; the worker contract is specified but no code-executing worker is deployed.
 - No live application scheduler/runtime, ingress, custom domains or TLS automation.
 - Admin authentication is currently a single shared token, not end-user identity, organization RBAC, tenant isolation or a production secret manager.
 - GALAXY DNA is now enforced at worker-result/deployment admission and signed manifests are persisted for audit. It is not yet wired to a real isolated builder or private OCI registry, and no production signing keys are provisioned.
