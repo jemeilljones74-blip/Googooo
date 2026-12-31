@@ -8,7 +8,7 @@
 
 ## Implemented in repository
 - Structured security audit ledger records privileged application creation/deletion and deployment queue/cancellation operations; records include actor label, action, resource, metadata, timestamp and SHA-256 event digest. Regression tests added. This is not immutable storage; external independently permissioned audit anchoring remains outstanding.
-- Server-generated `X-Request-ID` values are returned on HTTP responses and bound into privileged security-audit metadata, enabling request-to-event correlation without recording authorization headers or request bodies. Regression test committed; CI pending.
+- Server-generated `X-Request-ID` values are returned on HTTP responses and bound into privileged security-audit metadata, enabling request-to-event correlation without recording authorization headers or request bodies. Regression test committed and CI-verified in run #86.
 - Admin and worker credentials are explicitly tested as non-interchangeable: admin credentials are rejected by internal worker endpoints, and worker credentials are rejected by administrative API endpoints. The regression test is committed and passed in GitHub Actions run #86.
 - FastAPI control-plane API and browser dashboard.
 - Application registry and deployment queue/history.
@@ -23,7 +23,7 @@
 - Environment template and secret-excluding .gitignore.
 - API tests and GitHub Actions CI workflow.
 - Production service-auth hardening: admin and worker credentials must be at least 32 characters and distinct when production mode is enabled; constant-time comparisons retained; regression tests added and CI-verified in run #86.
-- MAL GALAXY DNA browser security baseline: CSP, anti-framing/content-type/referrer/permissions headers, no-store API responses, and production-mode API documentation disabling; regression tests added (CI pending).
+- MAL GALAXY DNA browser security baseline: CSP, anti-framing/content-type/referrer/permissions headers, no-store API responses, and production-mode API documentation disabling; regression tests added and CI-verified in run #86.
 - Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
 - Deployment admission now requires a valid trusted Ed25519 manifest; it binds application identity, registered repository, requested commit (when supplied), runtime and the exact immutable image digest. Verified signed manifests are persisted in a dedicated release-attestation table with manifest hash and key ID.
 - CI compile step includes the new DNA module and tests; pytest discovers both control-plane and DNA test suites.
@@ -33,11 +33,11 @@
 
 - Worker queue reliability improvement (implemented and CI-verified in GitHub Actions run #86): deployments now receive a 120-second lease with a one-time random claim token; only the matching token can heartbeat or report a result; the stored token is SHA-256 hashed; heartbeats renew the lease; expired or legacy lease-less building jobs can be reclaimed; each claim increments an attempt counter; lease metadata is cleared after terminal build results.
 - Added idempotent startup migration for existing deployment tables to add lease metadata columns. PostgreSQL is the required production queue database; SQLite is for development/tests and does not provide equivalent concurrent SKIP LOCKED worker semantics.
-- Added regression tests for heartbeat, missing lease-token rejection, expired-lease reclaim, and stale-worker token rejection. These tests are committed but not claimed passed until the dedicated GitHub Actions workflow reports success.
+- Added regression tests for heartbeat, missing lease-token rejection, expired-lease reclaim, and stale-worker token rejection. These tests passed in run #86 (25 passed, 1 warning).
 
 ## Verification status
 - GitHub Actions run #86 completed successfully for the latest worker-lease commit queried on this branch. The `control-plane` job passed dependency installation, Python compilation, and the complete pytest suite: **25 passed, 1 deprecation warning, 0 failures**.
-- The passing suite includes the worker lease/heartbeat/reclaim and DNA provenance regression tests. This is CI evidence using the workflow's SQLite test database; it does not prove PostgreSQL concurrent-claim behavior or a production deployment.
+- The passing run #86 suite used SQLite and includes worker lease/heartbeat/reclaim and DNA provenance regression tests. A new PostgreSQL 16-backed CI run (#88) now exercises actual PostgreSQL row-lock semantics and concurrent worker claims; its result is pending. Neither CI run proves a production deployment.
 - Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed.
 
 ## Not yet operational
@@ -52,7 +52,7 @@
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
 
 ## Next engineering sequence
-1. Verify the worker-lease changes in CI and test concurrent claims against PostgreSQL; execute Compose stack smoke tests.
+1. PostgreSQL 16 CI validation is now configured, including a concurrent two-worker/two-job claim regression test. GitHub Actions run #88 is in progress; confirm its result, then execute Compose stack smoke tests.
 2. Implement user/org identity, RBAC and tenant isolation.
 3. Implement isolated BuildKit worker with per-job resource/network limits and cancellation.
 4. Connect private OCI registry and immutable image provenance.
@@ -65,6 +65,6 @@
 - Corrected `render.yaml` to use Render's supported root-level `services` and `databases` resources; the previous nested `projects/environments` structure was not a valid Render Blueprint.
 - Configured a private control-plane service and private PostgreSQL 16 database in Ohio, with independently generated service credentials and an operator-supplied DNA public verification key.
 - Added PostgreSQL URL normalization for the psycopg 3 driver included in the application dependencies.
-- Added a dedicated GitHub Actions workflow for control-plane and DNA tests.
+- Added a dedicated GitHub Actions workflow for control-plane and DNA tests; the latest workflow revision provisions PostgreSQL 16 as a CI service and runs the suite against it.
 - Added `MAL-GALAXY/ops/RENDER-PROVISIONING.md` with provisioning and acceptance steps.
 - These are repository-side deployment preparations only. Render provisioning, billing approval, live startup, and internal connectivity are not yet verified. GitHub Actions CI is verified separately (run #86).
