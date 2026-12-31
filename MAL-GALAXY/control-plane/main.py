@@ -1,4 +1,5 @@
 import hmac
+import json
 import os
 import re
 from datetime import datetime, timezone
@@ -10,7 +11,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
-from galaxy_dna import verify_manifest
+from galaxy_dna import canonical_json, sha256_hex, verify_manifest
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./mal_galaxy.db")
 engine = create_engine(
@@ -51,6 +52,16 @@ class Deployment(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class ReleaseAttestation(Base):
+    __tablename__ = "release_attestations"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    deployment_id: Mapped[int] = mapped_column(ForeignKey("deployments.id", ondelete="CASCADE"), unique=True, index=True)
+    manifest_json: Mapped[str] = mapped_column(Text)
+    manifest_sha256: Mapped[str] = mapped_column(String(64))
+    key_id: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class DeploymentEvent(Base):
     __tablename__ = "deployment_events"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -78,6 +89,7 @@ class DNAVerifyInput(BaseModel):
 class WorkerResult(BaseModel):
     status: Literal["image_ready", "failed"]
     image_digest: str = Field(default="", max_length=200)
+    manifest: dict | None = None
     error: str = Field(default="", max_length=4000)
 
 
@@ -244,9 +256,46 @@ def report_build_result(deployment_id: int, result: WorkerResult):
         if result.status == "image_ready":
             if not re.fullmatch(r"sha256:[a-f0-9]{64}", result.image_digest):
                 raise HTTPException(422, "image_digest must be a sha256 OCI digest")
+            if not result.manifest:
+                raise HTTPException(422, "A signed MAL GALAXY DNA release manifest is required")
+            trusted_key = os.getenv("MAL_GALAXY_DNA_PUBLIC_KEY", "")
+            if not trusted_key:
+                raise HTTPException(503, "Release admission is disabled: MAL_GALAXY_DNA_PUBLIC_KEY is not configured")
+            try:
+                verify_manifest(result.manifest, trusted_key)
+            except ValueError as exc:
+                raise HTTPException(422, f"Release DNA verification failed: {exc}") from exc
+            app_record = s.get(Application, d.app_id)
+            if not app_record:
+                raise HTTPException(409, "Deployment application no longer exists")
+            source = result.manifest.get("source", {})
+            application = result.manifest.get("application", {})
+            build = result.manifest.get("build", {})
+            artifacts = result.manifest.get("artifacts", [])
+            if application.get("id") != str(app_record.id) or application.get("name") != app_record.name:
+                raise HTTPException(422, "Release DNA application identity does not match this deployment")
+            if source.get("repository") != app_record.repository:
+                raise HTTPException(422, "Release DNA source repository does not match the registered application")
+            if d.commit_ref and source.get("commit") != d.commit_ref:
+                raise HTTPException(422, "Release DNA source commit does not match the requested deployment commit")
+            if build.get("runtime") != app_record.runtime:
+                raise HTTPException(422, "Release DNA runtime does not match the registered application")
+            image_hex = result.image_digest.removeprefix("sha256:")
+            if not any(isinstance(item, dict) and item.get("name") == "image" and item.get("sha256") == image_hex for item in artifacts):
+                raise HTTPException(422, "Release DNA must attest the exact reported image digest as artifact 'image'")
+            manifest_json = canonical_json(result.manifest).decode("utf-8")
+            manifest_hash = sha256_hex(manifest_json.encode("utf-8"))
+            attestation = ReleaseAttestation(
+                deployment_id=d.id,
+                manifest_json=manifest_json,
+                manifest_sha256=manifest_hash,
+                key_id=result.manifest["signature"]["key_id"],
+            )
+            s.add(attestation)
             d.status = "image_ready"
             d.image_digest = result.image_digest
-            add_event(s, d.id, "image_ready", "Worker reported a built image by immutable digest. Runtime rollout is still pending.")
+            add_event(s, d.id, "dna_verified", f"Signed release DNA verified; manifest_sha256={manifest_hash}; key_id={attestation.key_id}.")
+            add_event(s, d.id, "image_ready", "Verified immutable image accepted. Runtime rollout is still pending.")
         else:
             d.status = "build_failed"
             d.error = result.error
