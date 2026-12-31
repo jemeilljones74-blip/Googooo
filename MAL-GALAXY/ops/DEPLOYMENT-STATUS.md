@@ -7,6 +7,7 @@
 - Hybrid strategy: MAL-owned control plane and software; dedicated/cloud compute initially; owned physical servers can join as capacity expands.
 
 ## Implemented in repository
+- Structured security audit ledger records privileged application creation/deletion and deployment queue/cancellation operations; records include actor label, action, resource, metadata, timestamp and SHA-256 event digest. Regression tests added. This is not immutable storage; external independently permissioned audit anchoring remains outstanding.
 - FastAPI control-plane API and browser dashboard.
 - Application registry and deployment queue/history.
 - Authenticated worker claim/result contract, OCI digest validation, event history, cancellation and worker cancellation polling.
@@ -25,6 +26,7 @@
 - Local operations and hybrid production runbook.
 
 ## Verification status
+- Latest security-audit ledger changes are committed; CI result is pending and no test pass is claimed.
 - Earlier CI run #5 passed compile and API/queue tests.
 - Additional worker polling, local-stack, admin-authentication, DNA provenance and DNA-test changes were committed after the earlier successful run. A fresh CI result for the latest DNA commit is not yet returned; do not treat the new suite as passed until GitHub Actions reports success.
 - Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed.
