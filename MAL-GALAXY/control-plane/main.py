@@ -10,6 +10,8 @@ from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
+from galaxy_dna import verify_manifest
+
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./mal_galaxy.db")
 engine = create_engine(
     DATABASE_URL,
@@ -69,6 +71,10 @@ class AppInput(BaseModel):
     runtime: Literal["python", "node", "static", "docker"] = "python"
 
 
+class DNAVerifyInput(BaseModel):
+    manifest: dict
+
+
 class WorkerResult(BaseModel):
     status: Literal["image_ready", "failed"]
     image_digest: str = Field(default="", max_length=200)
@@ -117,6 +123,24 @@ def health():
     return {"status": "ok", "service": "MAL GALAXY", "mode": "control-plane-with-worker-queue"}
 
 
+@app.post("/api/dna/verify", dependencies=[Depends(require_admin)])
+def verify_release_dna(data: DNAVerifyInput):
+    trusted_key = os.getenv("MAL_GALAXY_DNA_PUBLIC_KEY", "")
+    if not trusted_key:
+        raise HTTPException(503, "DNA verification is disabled: MAL_GALAXY_DNA_PUBLIC_KEY is not configured")
+    try:
+        verify_manifest(data.manifest, trusted_key)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {
+        "verified": True,
+        "schema": data.manifest.get("schema"),
+        "key_id": data.manifest.get("signature", {}).get("key_id"),
+        "source": data.manifest.get("source"),
+        "artifacts": data.manifest.get("artifacts"),
+    }
+
+
 @app.get("/api/platform", dependencies=[Depends(require_admin)])
 def platform_info():
     return {
@@ -125,6 +149,7 @@ def platform_info():
         "infrastructure": "hybrid",
         "control_plane": "available",
         "admin_authentication": "required",
+        "release_dna": "signature-verification-endpoint; trusted public key required",
         "build_worker": "external authenticated worker required",
         "runtime_orchestrator": "not configured",
         "production_ready": False,
