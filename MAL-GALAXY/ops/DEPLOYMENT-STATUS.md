@@ -51,3 +51,12 @@
 5. Implement runtime scheduler adapter (Kubernetes first; portable adapter for Nomad).
 6. Add domains/TLS, managed databases/storage, logs/metrics, backups/restore and usage metering.
 7. Provision staging capacity, complete security review, and then production acceptance.
+
+## Hosting portability and provisioning corrections
+
+- Corrected `render.yaml` to use Render's supported root-level `services` and `databases` resources; the previous nested `projects/environments` structure was not a valid Render Blueprint.
+- Configured a private control-plane service and private PostgreSQL 16 database in Ohio, with independently generated service credentials and an operator-supplied DNA public verification key.
+- Added PostgreSQL URL normalization for the psycopg 3 driver included in the application dependencies.
+- Added a dedicated GitHub Actions workflow for control-plane and DNA tests.
+- Added `MAL-GALAXY/ops/RENDER-PROVISIONING.md` with provisioning and acceptance steps.
+- These are repository-side deployment preparations only. Render provisioning, billing approval, live startup, internal connectivity, and a successful CI run are not yet verified.
