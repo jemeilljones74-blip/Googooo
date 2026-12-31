@@ -27,6 +27,12 @@
 - CI compile step includes the new DNA module and tests; pytest discovers both control-plane and DNA test suites.
 - Local operations and hybrid production runbook.
 
+## Additional worker-lease implementation
+
+- Worker queue reliability improvement (repository implementation; CI pending): deployments now receive a 120-second lease with a one-time random claim token; only the matching token can heartbeat or report a result; the stored token is SHA-256 hashed; heartbeats renew the lease; expired or legacy lease-less building jobs can be reclaimed; each claim increments an attempt counter; lease metadata is cleared after terminal build results.
+- Added idempotent startup migration for existing deployment tables to add lease metadata columns. PostgreSQL is the required production queue database; SQLite is for development/tests and does not provide equivalent concurrent SKIP LOCKED worker semantics.
+- Added regression tests for heartbeat, missing lease-token rejection, expired-lease reclaim, and stale-worker token rejection. These tests are committed but not claimed passed until the dedicated GitHub Actions workflow reports success.
+
 ## Verification status
 - Latest security-audit ledger changes are committed; CI result is pending and no test pass is claimed.
 - Earlier CI run #5 passed compile and API/queue tests.
@@ -44,7 +50,7 @@
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
 
 ## Next engineering sequence
-1. Verify newest CI and execute Compose stack smoke tests.
+1. Verify the worker-lease changes in CI and test concurrent claims against PostgreSQL; execute Compose stack smoke tests.
 2. Implement user/org identity, RBAC and tenant isolation.
 3. Implement isolated BuildKit worker with per-job resource/network limits and cancellation.
 4. Connect private OCI registry and immutable image provenance.
