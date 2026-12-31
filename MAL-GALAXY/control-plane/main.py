@@ -240,9 +240,33 @@ def claim_build():
             return {"job": None}
         d.status = "building"
         d.updated_at = now()
+        app_record = s.get(Application, d.app_id)
+        if not app_record:
+            d.status = "build_failed"
+            d.error = "Registered application was not found."
+            add_event(s, d.id, "build_failed", d.error)
+            s.commit()
+            return {"job": None}
         add_event(s, d.id, "building", "Authenticated worker claimed this build job.")
         s.commit()
-        return {"job": deployment_out(d)}
+        return {
+            "job": {
+                **deployment_out(d),
+                "application": {
+                    "id": app_record.id,
+                    "name": app_record.name,
+                    "repository": app_record.repository,
+                    "branch": app_record.branch,
+                    "runtime": app_record.runtime,
+                },
+                "instructions": {
+                    "checkout_commit": d.commit_ref or None,
+                    "require_immutable_image_digest": True,
+                    "require_signed_galaxy_dna_manifest": True,
+                    "execute_untrusted_source_only_in_isolated_ephemeral_builder": True,
+                },
+            }
+        }
 
 
 @app.post("/internal/worker/deployments/{deployment_id}/result", dependencies=[Depends(require_worker)])
