@@ -60,3 +60,10 @@ These are baseline browser protections, not a complete cybersecurity system. The
 Implemented in source: Ed25519 release provenance verification/admission and persistence; browser security response headers; API no-store policy; production-mode docs disabling; tests authored for the new header/cache behavior.
 
 Not yet verified or deployed: a fresh CI run for these changes, production HTTPS/HSTS behavior behind the actual ingress, identity/MFA/RBAC, tenant boundaries, WAF/rate limiting, KMS, private registry, scanner, runtime sandbox, monitoring and incident-response controls. Do not treat the platform as production-secure until these gates are implemented, independently tested and deployed.
+
+
+## Production service-credential hardening
+
+The control plane now fails closed in production if the admin or worker service credential is missing, shorter than 32 characters, or shared between the two service identities. Credential comparison uses constant-time `hmac.compare_digest`. Development/test mode retains short test credentials so local automated tests remain practical.
+
+This is an interim service-to-service authentication safeguard, not a replacement for individual user identity, MFA, scoped OAuth/OIDC service identities, credential rotation, or a managed secrets vault. Production credentials must be generated independently with a cryptographically secure random generator and injected through a secret manager; do not commit them or paste them into source code.
