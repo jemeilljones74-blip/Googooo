@@ -143,18 +143,32 @@ def add_event(session, deployment_id, event_type, message):
     ))
 
 
+def _configured_service_secret(name: str) -> str:
+    value = os.getenv(name, "")
+    if not value:
+        raise HTTPException(503, f"Service authentication is disabled: {name} is not configured")
+    # Production requires independently generated high-entropy credentials.
+    if _production_mode and len(value) < 32:
+        raise HTTPException(503, f"Production configuration rejected: {name} must contain at least 32 characters")
+    return value
+
+
 def require_admin(x_admin_token: str = Header(default="")):
-    expected = os.getenv("MAL_GALAXY_ADMIN_TOKEN", "")
-    if not expected:
-        raise HTTPException(503, "Admin API is disabled: MAL_GALAXY_ADMIN_TOKEN is not configured")
+    expected = _configured_service_secret("MAL_GALAXY_ADMIN_TOKEN")
+    if _production_mode:
+        worker_secret = _configured_service_secret("MAL_GALAXY_WORKER_TOKEN")
+        if hmac.compare_digest(expected, worker_secret):
+            raise HTTPException(503, "Production configuration rejected: admin and worker credentials must be different")
     if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, "Invalid admin token")
 
 
 def require_worker(x_worker_token: str = Header(default="")):
-    expected = os.getenv("MAL_GALAXY_WORKER_TOKEN", "")
-    if not expected:
-        raise HTTPException(503, "Worker API is disabled: MAL_GALAXY_WORKER_TOKEN is not configured")
+    expected = _configured_service_secret("MAL_GALAXY_WORKER_TOKEN")
+    if _production_mode:
+        admin_secret = _configured_service_secret("MAL_GALAXY_ADMIN_TOKEN")
+        if hmac.compare_digest(expected, admin_secret):
+            raise HTTPException(503, "Production configuration rejected: admin and worker credentials must be different")
     if not hmac.compare_digest(x_worker_token, expected):
         raise HTTPException(401, "Invalid worker token")
 
