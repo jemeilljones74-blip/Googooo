@@ -95,3 +95,14 @@
 - Workflow run: https://github.com/jemeilljones74-blip/Googooo/actions/runs/52957950180
 - This verifies the CI environment and the tested private stack only. It does not verify a separately provisioned production host, isolated source-code builder, private OCI registry, runtime scheduler, public gateway, custom domain, TLS, or live customer application.
 - Next implementation focus: turn the currently documented isolated-builder contract into a separately deployed rootless build executor. Do not execute untrusted repository source in the control-plane container or on a privileged host worker.
+
+## Private OCI registry development milestone — 2026-12-31
+
+- Added an opt-in Docker Distribution 2.8 registry service to the Compose stack under the `registry` profile.
+- Registry storage uses a dedicated persistent Docker volume; host port 5000 is bound to loopback only; the service shares the private Compose control network.
+- Added bcrypt htpasswd authentication configuration. Credentials are generated on the host/CI and mounted read-only; local auth files and registry data are excluded from Git.
+- Added registry operator instructions and explicit TLS/tenant-authorization/secret-management production limitations.
+- Extended GitHub Actions Compose smoke test to create ephemeral registry credentials, validate the registry-profile Compose configuration, start the registry, and verify authenticated `/v2/` access.
+- New files: `MAL-GALAXY/registry/config.yml`, `MAL-GALAXY/registry/README.md`.
+- Compose, CI, and ignore updates are committed. The registry integration test result is pending the new CI run; no registry service is claimed running outside CI.
+- This is a single-node development/staging registry, not yet a production multi-tenant registry. TLS, per-tenant authorization, automated credential rotation, and managed secret storage remain release gates.
