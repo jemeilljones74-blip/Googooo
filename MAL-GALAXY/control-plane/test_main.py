@@ -11,6 +11,7 @@ from galaxy_dna import build_release_manifest, public_key_b64, sha256_hex, sign_
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 import base64
+import pytest
 
 
 client = TestClient(main.app, headers={"X-Admin-Token": "test-admin-token"})
@@ -195,3 +196,20 @@ def test_api_responses_are_not_cacheable():
     response = client.get("/api/apps")
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_production_rejects_short_service_credentials(monkeypatch):
+    monkeypatch.setattr(main, "_production_mode", True)
+    monkeypatch.setenv("MAL_GALAXY_ADMIN_TOKEN", "short")
+    with pytest.raises(main.HTTPException) as exc:
+        main.require_admin("short")
+    assert exc.value.status_code == 503
+
+
+def test_production_rejects_shared_admin_and_worker_credentials(monkeypatch):
+    monkeypatch.setattr(main, "_production_mode", True)
+    monkeypatch.setenv("MAL_GALAXY_ADMIN_TOKEN", "A" * 48)
+    monkeypatch.setenv("MAL_GALAXY_WORKER_TOKEN", "A" * 48)
+    with pytest.raises(main.HTTPException) as exc:
+        main.require_admin("A" * 48)
+    assert exc.value.status_code == 503
