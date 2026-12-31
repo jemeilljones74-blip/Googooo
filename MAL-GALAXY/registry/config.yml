@@ -1,0 +1,23 @@
+version: 0.1
+log:
+  level: info
+  fields:
+    service: mal-galaxy-private-registry
+storage:
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true
+http:
+  addr: 0.0.0.0:5000
+  headers:
+    X-Content-Type-Options: ["nosniff"]
+auth:
+  htpasswd:
+    realm: MAL-GALAXY-Private-Registry
+    path: /run/registry-auth/htpasswd
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
