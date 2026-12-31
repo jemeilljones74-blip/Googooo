@@ -96,6 +96,14 @@ def add_event(session, deployment_id, event_type, message):
     ))
 
 
+def require_admin(x_admin_token: str = Header(default="")):
+    expected = os.getenv("MAL_GALAXY_ADMIN_TOKEN", "")
+    if not expected:
+        raise HTTPException(503, "Admin API is disabled: MAL_GALAXY_ADMIN_TOKEN is not configured")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, "Invalid admin token")
+
+
 def require_worker(x_worker_token: str = Header(default="")):
     expected = os.getenv("MAL_GALAXY_WORKER_TOKEN", "")
     if not expected:
@@ -109,26 +117,27 @@ def health():
     return {"status": "ok", "service": "MAL GALAXY", "mode": "control-plane-with-worker-queue"}
 
 
-@app.get("/api/platform")
+@app.get("/api/platform", dependencies=[Depends(require_admin)])
 def platform_info():
     return {
         "name": "MAL GALAXY",
-        "release": "0.2.0",
+        "release": "0.3.0",
         "infrastructure": "hybrid",
         "control_plane": "available",
+        "admin_authentication": "required",
         "build_worker": "external authenticated worker required",
         "runtime_orchestrator": "not configured",
         "production_ready": False,
     }
 
 
-@app.get("/api/apps")
+@app.get("/api/apps", dependencies=[Depends(require_admin)])
 def list_apps():
     with Session(engine) as s:
         return [app_out(x) for x in s.scalars(select(Application).order_by(Application.id.desc())).all()]
 
 
-@app.post("/api/apps", status_code=201)
+@app.post("/api/apps", status_code=201, dependencies=[Depends(require_admin)])
 def create_app(data: AppInput):
     if not data.repository.startswith(("https://github.com/", "https://gitlab.com/")):
         raise HTTPException(422, "Repository must be an HTTPS GitHub or GitLab URL")
@@ -142,7 +151,7 @@ def create_app(data: AppInput):
         return app_out(x)
 
 
-@app.delete("/api/apps/{app_id}", status_code=204)
+@app.delete("/api/apps/{app_id}", status_code=204, dependencies=[Depends(require_admin)])
 def delete_app(app_id: int):
     with Session(engine) as s:
         x = s.get(Application, app_id)
@@ -152,7 +161,7 @@ def delete_app(app_id: int):
         s.commit()
 
 
-@app.post("/api/apps/{app_id}/deploy", status_code=201)
+@app.post("/api/apps/{app_id}/deploy", status_code=201, dependencies=[Depends(require_admin)])
 def request_deploy(app_id: int, commit_ref: str = ""):
     with Session(engine) as s:
         x = s.get(Application, app_id)
@@ -168,13 +177,13 @@ def request_deploy(app_id: int, commit_ref: str = ""):
         return deployment_out(d)
 
 
-@app.get("/api/deployments")
+@app.get("/api/deployments", dependencies=[Depends(require_admin)])
 def list_deployments():
     with Session(engine) as s:
         return [deployment_out(d) for d in s.scalars(select(Deployment).order_by(Deployment.id.desc())).all()]
 
 
-@app.get("/api/deployments/{deployment_id}/events")
+@app.get("/api/deployments/{deployment_id}/events", dependencies=[Depends(require_admin)])
 def deployment_events(deployment_id: int):
     with Session(engine) as s:
         if not s.get(Deployment, deployment_id):
@@ -232,7 +241,7 @@ def worker_deployment_status(deployment_id: int):
         return {"id": d.id, "status": d.status, "cancelled": d.status == "cancelled"}
 
 
-@app.post("/api/deployments/{deployment_id}/cancel")
+@app.post("/api/deployments/{deployment_id}/cancel", dependencies=[Depends(require_admin)])
 def cancel_deployment(deployment_id: int):
     with Session(engine) as s:
         d = s.get(Deployment, deployment_id)
@@ -254,11 +263,12 @@ def dashboard():
 :root{color-scheme:dark}body{font:15px system-ui;background:#091321;color:#edf3f8;margin:0}header{padding:24px;background:#12253b;border-bottom:1px solid #34485d}main{max-width:1100px;margin:28px auto;padding:0 16px}.panel{background:#15283d;border:1px solid #30465e;border-radius:12px;padding:18px;margin:14px 0}input,select,button{padding:10px;margin:4px;border-radius:7px;border:1px solid #536b82;background:#0d1b2a;color:white}button{cursor:pointer;background:#c5a15b;color:#17283b;font-weight:bold}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #34485d}.muted{color:#a7b8c9}.warn{color:#f2d28c}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body><header><b>MAL GALAXY</b><br><span class="muted">APPLICATION & CLOUD INFRASTRUCTURE PLATFORM · HYBRID</span></header><main>
 <section class="panel"><h2>Application control center</h2><p class="warn">Control-plane release 0.2. Build jobs enter an authenticated worker queue. Image creation and live runtime rollout require separately provisioned worker and runtime infrastructure.</p>
-<form id="f"><input name="name" placeholder="Application name" required><input name="repository" placeholder="HTTPS GitHub/GitLab URL" required><input name="branch" value="main"><select name="runtime"><option>python</option><option>node</option><option>static</option><option>docker</option></select><button>Register application</button></form><p id="msg" class="muted"></p></section>
+<form id="f"><input name="name" placeholder="Application name" required><input name="repository" placeholder="HTTPS GitHub/GitLab URL" required><input name="branch" value="main"><select name="runtime"><option>python</option><option>node</option><option>static</option><option>docker</option></select><button>Register application</button></form><p id="msg" class="muted"></p><p><input id="adminToken" type="password" placeholder="MAL GALAXY admin token"><button onclick="saveToken()">Save session token</button></p></section>
 <section class="panel"><h3>Applications</h3><table><thead><tr><th>Name</th><th>Runtime</th><th>State</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></section>
 <section class="panel"><h3>Deployment queue and history</h3><pre id="deploys">Loading…</pre></section>
 <section class="panel"><h3>Platform readiness</h3><pre id="platform">Loading…</pre></section></main><script>
-async function req(u,o){let r=await fetch(u,{headers:{"Content-Type":"application/json"},...o});if(!r.ok)throw Error((await r.json()).detail||r.statusText);return r.status===204?null:r.json()}
+function saveToken(){sessionStorage.setItem("malGalaxyAdminToken",document.getElementById("adminToken").value);load().catch(e=>document.getElementById("msg").textContent=e.message)}
+async function req(u,o){let r=await fetch(u,{headers:{"Content-Type":"application/json","X-Admin-Token":sessionStorage.getItem("malGalaxyAdminToken")||""},...o});if(!r.ok)throw Error((await r.json()).detail||r.statusText);return r.status===204?null:r.json()}
 async function load(){let [a,d,p]=await Promise.all([req("/api/apps"),req("/api/deployments"),req("/api/platform")]);document.getElementById("rows").innerHTML=a.map(x=>"<tr><td>"+x.name+"</td><td>"+x.runtime+"</td><td>"+x.status+"</td><td><button onclick='deploy("+x.id+")'>Queue build</button></td></tr>").join("")||"<tr><td colspan=4>No applications registered.</td></tr>";document.getElementById("deploys").textContent=JSON.stringify(d,null,2);document.getElementById("platform").textContent=JSON.stringify(p,null,2)}
 document.getElementById("f").onsubmit=async e=>{e.preventDefault();try{await req("/api/apps",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});document.getElementById("msg").textContent="Application registered.";e.target.reset();await load()}catch(x){document.getElementById("msg").textContent=x.message}};
 async function deploy(id){try{await req("/api/apps/"+id+"/deploy",{method:"POST"});await load()}catch(x){alert(x.message)}}load();
