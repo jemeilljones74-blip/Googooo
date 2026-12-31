@@ -43,6 +43,12 @@ def create_application():
     return response.json()
 
 
+def test_hosted_postgres_urls_use_psycopg3_driver():
+    assert main.normalize_database_url("postgres://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
+    assert main.normalize_database_url("postgresql://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
+    assert main.normalize_database_url("sqlite:///./test.db") == "sqlite:///./test.db"
+
+
 def test_readiness_probe_confirms_database_connectivity():
     response = client.get("/ready")
     assert response.status_code == 200
