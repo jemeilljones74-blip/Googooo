@@ -17,11 +17,13 @@
 - Admin token and worker token supplied separately through environment variables; example env file and runbook updated.
 - Environment template and secret-excluding .gitignore.
 - API tests and GitHub Actions CI workflow.
+- Independent MAL GALAXY DNA release-provenance library: canonical release manifests, SHA-256 artifact-set digests, Ed25519 signing/verification, and tests for tampering, untrusted keys and invalid artifacts.
+- CI compile step includes the new DNA module and tests; pytest discovers both control-plane and DNA test suites.
 - Local operations and hybrid production runbook.
 
 ## Verification status
 - Earlier CI run #5 passed compile and API/queue tests.
-- Additional worker polling, local-stack, admin-authentication and auth-test changes were committed after that run. A fresh CI result for release 0.3 is not yet confirmed; workflow lookup returned no run for the latest trigger commit.
+- Additional worker polling, local-stack, admin-authentication, DNA provenance and DNA-test changes were committed after the earlier successful run. A fresh CI result for the latest DNA commit is not yet returned; do not treat the new suite as passed until GitHub Actions reports success.
 - Docker Compose deployment has not been executed in this environment; no local runtime verification is claimed.
 
 ## Not yet operational
@@ -29,6 +31,7 @@
 - No isolated BuildKit executor or OCI registry is connected.
 - No live application scheduler/runtime, ingress, custom domains or TLS automation.
 - Admin authentication is currently a single shared token, not end-user identity, organization RBAC, tenant isolation or a production secret manager.
+- GALAXY DNA is a standalone library only; it is not yet wired into the build worker, image registry, deployment admission or runtime audit flow. No production signing keys are provisioned.
 - No managed database provisioning, object storage, persistent application volumes, tested backup/restore, metrics/logging pipeline or metering.
 - The worker API is a queue contract, not a source-code builder. Keep the control plane private until authentication and security gates pass.
 - Therefore this is an expanding development foundation, not yet a live Railway-equivalent service.
