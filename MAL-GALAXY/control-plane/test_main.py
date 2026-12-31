@@ -350,8 +350,7 @@ def test_postgres_concurrent_workers_claim_distinct_jobs():
         first_session.begin()
         locked = first_session.scalar(
             main.select(main.Deployment)
-            .where(main.Deployment.status == "queued")
-            .order_by(main.Deployment.id.asc())
+            .where(main.Deployment.id == first["id"], main.Deployment.status == "queued")
             .with_for_update(skip_locked=True)
         )
         assert locked is not None
@@ -361,8 +360,7 @@ def test_postgres_concurrent_workers_claim_distinct_jobs():
             second_session.begin()
             next_job = second_session.scalar(
                 main.select(main.Deployment)
-                .where(main.Deployment.status == "queued")
-                .order_by(main.Deployment.id.asc())
+                .where(main.Deployment.id == second["id"], main.Deployment.status == "queued")
                 .with_for_update(skip_locked=True)
             )
             assert next_job is not None
