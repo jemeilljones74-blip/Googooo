@@ -1,0 +1,40 @@
+# MAL GALAXY — independent Render deployment blueprint.
+# Deploy this Blueprint from the mal-galaxy/release-1 branch.
+# The control plane is intentionally private until individual user auth,
+# RBAC, tenant isolation, and a public ingress gateway are production-ready.
+projects:
+  - name: MAL GALAXY
+    environments:
+      - name: production
+        networking:
+          isolation: enabled
+        permissions:
+          protection: enabled
+        services:
+          - type: pserv
+            name: mal-galaxy-control-plane
+            runtime: docker
+            plan: 0.5c-512mb
+            region: ohio
+            dockerfilePath: ./MAL-GALAXY/Dockerfile
+            dockerContext: .
+            envVars:
+              - key: PORT
+                value: "10000"
+              - key: MAL_GALAXY_ENV
+                value: production
+              - key: MAL_GALAXY_ADMIN_TOKEN
+                generateValue: true
+              - key: MAL_GALAXY_WORKER_TOKEN
+                generateValue: true
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: mal-galaxy-postgres
+                  property: connectionString
+          - name: mal-galaxy-postgres
+            databaseName: mal_galaxy
+            user: mal_galaxy
+            plan: basic-256mb
+            region: ohio
+            postgresMajorVersion: "16"
+            ipAllowList: []
