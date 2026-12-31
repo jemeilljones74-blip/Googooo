@@ -5,7 +5,7 @@ import os
 import re
 import secrets
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -64,6 +64,10 @@ class Deployment(Base):
     commit_ref: Mapped[str] = mapped_column(String(160), default="")
     image_digest: Mapped[str] = mapped_column(String(200), default="")
     error: Mapped[str] = mapped_column(Text, default="")
+    lease_token_hash: Mapped[str] = mapped_column(String(64), default="")
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -156,6 +160,10 @@ class WorkerResult(BaseModel):
     error: str = Field(default="", max_length=4000)
 
 
+class WorkerHeartbeat(BaseModel):
+    progress: str = Field(default="", max_length=500)
+
+
 def app_out(x):
     return {
         "id": x.id, "name": x.name, "repository": x.repository, "branch": x.branch,
@@ -167,6 +175,8 @@ def deployment_out(d):
     return {
         "id": d.id, "app_id": d.app_id, "status": d.status, "commit_ref": d.commit_ref,
         "image_digest": d.image_digest, "error": d.error,
+        "attempt_count": d.attempt_count,
+        "lease_expires_at": d.lease_expires_at.isoformat() if d.lease_expires_at else None,
         "created_at": d.created_at.isoformat(), "updated_at": d.updated_at.isoformat(),
     }
 
@@ -351,26 +361,62 @@ def deployment_events(deployment_id: int):
         return [{"id": e.id, "type": e.event_type, "message": e.message, "created_at": e.created_at.isoformat()} for e in events]
 
 
+def _lease_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _require_deployment_lease(deployment: Deployment, token: str):
+    if not token or not deployment.lease_token_hash:
+        raise HTTPException(401, "A valid worker lease token is required")
+    if not hmac.compare_digest(deployment.lease_token_hash, _lease_hash(token)):
+        raise HTTPException(401, "Worker lease token does not match this deployment")
+    if not deployment.lease_expires_at or deployment.lease_expires_at <= now():
+        raise HTTPException(409, "Worker lease has expired; reclaim the deployment")
+    if deployment.status != "building":
+        raise HTTPException(409, f"Deployment is not building (state: {deployment.status})")
+
+
 @app.post("/internal/worker/claim", dependencies=[Depends(require_worker)])
 def claim_build():
     with Session(engine) as s:
-        d = s.scalar(select(Deployment).where(Deployment.status == "queued").order_by(Deployment.id.asc()).with_for_update(skip_locked=True))
+        current = now()
+        # PostgreSQL uses SKIP LOCKED to coordinate concurrent workers. SQLite is
+        # suitable for local tests only and does not provide production queue semantics.
+        query = select(Deployment).where(
+            (Deployment.status == "queued") |
+            ((Deployment.status == "building") & (Deployment.lease_expires_at < current))
+        ).order_by(Deployment.id.asc()).with_for_update(skip_locked=True)
+        d = s.scalar(query)
         if not d:
             return {"job": None}
-        d.status = "building"
-        d.updated_at = now()
         app_record = s.get(Application, d.app_id)
         if not app_record:
             d.status = "build_failed"
             d.error = "Registered application was not found."
+            d.lease_token_hash = ""
+            d.lease_expires_at = None
             add_event(s, d.id, "build_failed", d.error)
             s.commit()
             return {"job": None}
-        add_event(s, d.id, "building", "Authenticated worker claimed this build job.")
+        reclaimed = d.status == "building"
+        lease_token = secrets.token_urlsafe(32)
+        d.status = "building"
+        d.lease_token_hash = _lease_hash(lease_token)
+        d.lease_expires_at = current + timedelta(seconds=120)
+        d.heartbeat_at = current
+        d.attempt_count += 1
+        d.updated_at = current
+        add_event(
+            s, d.id, "lease_reclaimed" if reclaimed else "building",
+            "Expired worker lease reclaimed." if reclaimed else "Authenticated worker claimed build job with a 120-second lease."
+        )
         s.commit()
+        s.refresh(d)
         return {
             "job": {
                 **deployment_out(d),
+                "lease_token": lease_token,
+                "lease_duration_seconds": 120,
                 "application": {
                     "id": app_record.id,
                     "name": app_record.name,
@@ -383,19 +429,43 @@ def claim_build():
                     "require_immutable_image_digest": True,
                     "require_signed_galaxy_dna_manifest": True,
                     "execute_untrusted_source_only_in_isolated_ephemeral_builder": True,
+                    "heartbeat_interval_seconds": 30,
                 },
             }
         }
 
 
-@app.post("/internal/worker/deployments/{deployment_id}/result", dependencies=[Depends(require_worker)])
-def report_build_result(deployment_id: int, result: WorkerResult):
+@app.post("/internal/worker/deployments/{deployment_id}/heartbeat", dependencies=[Depends(require_worker)])
+def worker_heartbeat(
+    deployment_id: int,
+    data: WorkerHeartbeat,
+    x_worker_lease_token: str = Header(default="")
+):
     with Session(engine) as s:
         d = s.get(Deployment, deployment_id)
         if not d:
             raise HTTPException(404, "Deployment not found")
-        if d.status != "building":
-            raise HTTPException(409, f"Cannot report a result while deployment is {d.status}")
+        _require_deployment_lease(d, x_worker_lease_token)
+        current = now()
+        d.heartbeat_at = current
+        d.lease_expires_at = current + timedelta(seconds=120)
+        d.updated_at = current
+        add_event(s, d.id, "heartbeat", data.progress or "Worker lease renewed.")
+        s.commit()
+        return {"id": d.id, "status": d.status, "lease_expires_at": d.lease_expires_at.isoformat()}
+
+
+@app.post("/internal/worker/deployments/{deployment_id}/result", dependencies=[Depends(require_worker)])
+def report_build_result(
+    deployment_id: int,
+    result: WorkerResult,
+    x_worker_lease_token: str = Header(default="")
+):
+    with Session(engine) as s:
+        d = s.get(Deployment, deployment_id)
+        if not d:
+            raise HTTPException(404, "Deployment not found")
+        _require_deployment_lease(d, x_worker_lease_token)
         if result.status == "image_ready":
             if not re.fullmatch(r"sha256:[a-f0-9]{64}", result.image_digest):
                 raise HTTPException(422, "image_digest must be a sha256 OCI digest")
@@ -443,6 +513,9 @@ def report_build_result(deployment_id: int, result: WorkerResult):
             d.status = "build_failed"
             d.error = result.error
             add_event(s, d.id, "build_failed", result.error or "Build worker reported failure.")
+        d.lease_token_hash = ""
+        d.lease_expires_at = None
+        d.heartbeat_at = None
         d.updated_at = now()
         s.commit()
         s.refresh(d)
