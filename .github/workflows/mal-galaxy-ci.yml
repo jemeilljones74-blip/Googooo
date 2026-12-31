@@ -83,7 +83,7 @@ jobs:
           docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn galaxy "$registry_password" > registry/auth/htpasswd
           chmod 0600 registry/auth/htpasswd
           docker compose --profile registry config --quiet
-          cleanup() { docker compose --profile registry down -v --remove-orphans; rm -f .env; rm -rf registry/auth; }
+          cleanup() { docker compose --profile registry down -v --remove-orphans; rm -f .env .env.signer .env.public; rm -rf registry/auth; }
           trap cleanup EXIT
           docker compose --profile registry up -d registry
           registry_ready=false
@@ -106,7 +106,8 @@ jobs:
           docker compose up --build -d
           for attempt in $(seq 1 40); do
             if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then
-              echo "MAL GALAXY private API health check passed."
+              docker compose exec -T dna-signer python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health')"
+              echo "MAL GALAXY private API and DNA signer health checks passed."
               exit 0
             fi
             sleep 3
