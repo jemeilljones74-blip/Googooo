@@ -19,6 +19,7 @@ client = TestClient(main.app, headers={"X-Admin-Token": "test-admin-token"})
 def reset_db():
     with main.Session(main.engine) as session:
         session.execute(delete(main.DeploymentEvent))
+        session.execute(delete(main.ReleaseAttestation))
         session.execute(delete(main.Deployment))
         session.execute(delete(main.Application))
         session.commit()
