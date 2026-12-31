@@ -245,3 +245,20 @@ def test_admin_and_worker_credentials_are_not_interchangeable():
         headers={"X-Admin-Token": "test-worker-token"},
     )
     assert worker_on_admin.status_code == 401
+
+def test_request_id_is_returned_and_bound_to_security_audit_event():
+    response = client.post("/api/apps", json={
+        "name": "correlated-app",
+        "repository": "https://github.com/example/correlated-app",
+        "branch": "main",
+        "runtime": "python",
+    })
+    assert response.status_code == 201
+    request_id = response.headers.get("X-Request-ID", "")
+    assert len(request_id) == 32
+    assert all(char in "0123456789abcdef" for char in request_id)
+    with main.Session(main.engine) as session:
+        event = session.query(main.SecurityAuditEvent).filter_by(
+            action="application.created"
+        ).one()
+        assert __import__("json").loads(event.details_json)["request_id"] == request_id
