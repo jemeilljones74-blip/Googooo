@@ -392,7 +392,10 @@ def _require_deployment_lease(deployment: Deployment, token: str):
         raise HTTPException(401, "A valid worker lease token is required")
     if not hmac.compare_digest(deployment.lease_token_hash, _lease_hash(token)):
         raise HTTPException(401, "Worker lease token does not match this deployment")
-    if not deployment.lease_expires_at or deployment.lease_expires_at <= now():
+    expires_at = deployment.lease_expires_at
+    if expires_at and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if not expires_at or expires_at <= now():
         raise HTTPException(409, "Worker lease has expired; reclaim the deployment")
     if deployment.status != "building":
         raise HTTPException(409, f"Deployment is not building (state: {deployment.status})")
