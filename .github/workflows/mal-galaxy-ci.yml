@@ -82,18 +82,26 @@ jobs:
           docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn galaxy "$registry_password" > registry/auth/htpasswd
           chmod 0600 registry/auth/htpasswd
           docker compose --profile registry config --quiet
+          cleanup() { docker compose --profile registry down -v --remove-orphans; rm -f .env; rm -rf registry/auth; }
+          trap cleanup EXIT
           docker compose --profile registry up -d registry
+          registry_ready=false
           for attempt in $(seq 1 20); do
             if curl --fail --silent --user "galaxy:$registry_password" http://127.0.0.1:5000/v2/ >/dev/null; then
-              echo "MAL GALAXY authenticated private OCI registry health check passed."
+              registry_ready=true
               break
             fi
             sleep 2
           done
-          curl --fail --silent --user "galaxy:$registry_password" http://127.0.0.1:5000/v2/ >/dev/null
+          test "$registry_ready" = true
+          echo "$registry_password" | docker login 127.0.0.1:5000 --username galaxy --password-stdin
+          docker pull busybox:1.36
+          docker tag busybox:1.36 127.0.0.1:5000/galaxy-ci/smoke:latest
+          docker push 127.0.0.1:5000/galaxy-ci/smoke:latest
+          docker image rm 127.0.0.1:5000/galaxy-ci/smoke:latest
+          docker pull 127.0.0.1:5000/galaxy-ci/smoke:latest
+          docker logout 127.0.0.1:5000
           unset registry_password
-          cleanup() { docker compose --profile registry down -v --remove-orphans; rm -f .env; rm -rf registry/auth; }
-          trap cleanup EXIT
           docker compose up --build -d
           for attempt in $(seq 1 40); do
             if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then
