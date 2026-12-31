@@ -180,3 +180,18 @@ def test_admin_can_verify_galaxy_dna_release_manifest():
     signed["source"]["commit"] = "b" * 40
     tampered = client.post("/api/dna/verify", json={"manifest": signed})
     assert tampered.status_code == 422
+
+
+def test_security_headers_protect_dashboard_and_api_responses():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+
+
+def test_api_responses_are_not_cacheable():
+    response = client.get("/api/apps")
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
